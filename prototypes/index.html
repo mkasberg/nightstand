@@ -1,0 +1,855 @@
+<title>Nightstand Prototypes</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Barlow+Condensed:wght@500;600;700&family=Rubik:wght@400;500;700&family=Inter:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: a dark "bedroom" gallery of device frames, each drawn at exactly 960×480 and scaled to fit.
+   Single dark look on purpose: reviewing night mode on a white page would be misleading. */
+:root {
+  color-scheme: dark;
+  /* gallery */
+  --ground: #0f0e13;
+  --panel: #18161e;
+  --line: #2b2833;
+  --ink: #ece8f2;
+  --muted: #9c96a9;
+  --accent: #f0a65a;
+  --font-head: "Outfit", "Segoe UI", system-ui, sans-serif;
+  --font-ui: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  /* on-device app UI */
+  --a-bg: #121017;
+  --a-rail: #0e0c12;
+  --a-surface: #1c1923;
+  --a-surface2: #24202d;
+  --a-surface3: #2e2938;
+  --a-line: #2c2835;
+  --a-ink: #f1edf6;
+  --a-muted: #a49eb2;
+  --a-dim: #6f6980;
+  --a-accent: #f2a65a;
+  --a-accent-ink: #2a1606;
+  --a-accent-soft: rgba(242,166,90,.16);
+  --night-red: #4d0000;
+}
+[hidden] { display: none !important; }
+html, body { background: var(--ground); color: var(--ink); }
+body {
+  font-family: var(--font-ui);
+  font-size: 15px;
+  line-height: 1.5;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 40px 80px;
+}
+.wrap { max-width: 1000px; margin: 0 auto; display: flex; flex-direction: column; gap: 56px; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* ---------- gallery chrome ---------- */
+.top { display: flex; flex-direction: column; gap: 14px; }
+.eyebrow { margin: 0; font-size: 12px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); }
+h1 { margin: 0; font: 700 clamp(30px, 5vw, 44px)/1.1 var(--font-head); text-wrap: balance; }
+.lede { margin: 0; max-width: 65ch; color: var(--muted); }
+.toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.toolbar .lbl { color: var(--muted); font-size: 13px; margin-right: 4px; }
+.chip-btn {
+  font: 500 13px var(--font-ui); color: var(--muted); background: var(--panel);
+  border: 1px solid var(--line); border-radius: 999px; height: 34px; padding: 0 14px; cursor: pointer;
+}
+.chip-btn[aria-pressed="true"] { color: var(--ground); background: var(--ink); border-color: var(--ink); }
+.toc { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13.5px; }
+.toc a { color: var(--ink); text-decoration: none; border-bottom: 1px solid var(--line); }
+.toc a:hover { border-color: var(--accent); }
+
+.shot { display: flex; flex-direction: column; gap: 14px; scroll-margin-top: 24px; }
+.shot-head { display: flex; flex-direction: column; gap: 6px; }
+.shot-head h2 { margin: 0; font: 600 24px/1.2 var(--font-head); text-wrap: balance; }
+.shot-head p { margin: 0; max-width: 70ch; color: var(--muted); }
+.frames { display: flex; flex-direction: column; gap: 28px; }
+.frame { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.caption { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 16px; font-size: 13.5px; color: var(--muted); }
+.caption b { color: var(--ink); font-weight: 600; }
+.caption a { color: var(--accent); text-decoration: none; white-space: nowrap; }
+.caption a:hover { text-decoration: underline; }
+.controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 13.5px; color: var(--muted); }
+.controls input[type="range"] { flex: 1 1 220px; min-width: 0; accent-color: var(--accent); }
+.controls output { font-variant-numeric: tabular-nums; color: var(--ink); min-width: 16ch; }
+
+.frame-wrap { position: relative; width: 100%; height: 516px; }
+.frame-wrap.actual { overflow-x: auto; }
+.device {
+  position: absolute; top: 0; left: 0;
+  width: 996px; height: 516px; padding: 18px;
+  background: #060608; border-radius: 26px;
+  box-shadow: 0 0 0 1px #24212b, 0 20px 50px rgba(0,0,0,.5);
+  transform: scale(var(--s, 1)); transform-origin: 0 0;
+}
+
+.questions { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 24px 24px 8px; }
+.questions h2 { margin: 0 0 12px; font: 600 22px var(--font-head); }
+.questions ol { margin: 0; padding-left: 20px; max-width: 75ch; }
+.questions li { margin-bottom: 14px; }
+.questions li b { color: var(--ink); }
+.questions li span { color: var(--muted); }
+.note { color: var(--muted); font-size: 13.5px; max-width: 75ch; margin: 0; }
+
+/* solo (full-screen) view */
+.solo-back { display: none; }
+body.solo { overflow: hidden; }
+body.solo .top, body.solo .questions, body.solo .note, body.solo .shot-head, body.solo .caption, body.solo .controls { display: none; }
+body.solo .shot:not(.has-solo), body.solo .frame:not(.has-solo) { display: none; }
+.frame-wrap.is-solo { position: fixed; inset: 0; height: auto !important; background: #000; z-index: 50; }
+.frame-wrap.is-solo .device {
+  padding: 0; border-radius: 0; box-shadow: none; width: 960px; height: 480px;
+  left: 50%; top: 50%; transform: translate(-50%, -50%) scale(var(--s, 1)); transform-origin: center;
+}
+body.solo .solo-back {
+  display: grid; place-items: center; position: fixed; z-index: 60;
+  top: calc(8px + env(safe-area-inset-top, 0px)); right: calc(8px + env(safe-area-inset-right, 0px));
+  width: 40px; height: 40px; border-radius: 50%; background: rgba(255,255,255,.12); color: #fff;
+  text-decoration: none; font-size: 22px; opacity: .35; transition: opacity .2s;
+}
+body.solo .solo-back:hover, body.solo .solo-back:focus-visible { opacity: 1; }
+
+/* ---------- device screens (fixed 960×480) ---------- */
+.screen { position: relative; width: 960px; height: 480px; overflow: hidden; font-family: var(--font-ui); color: #fff; background: #000; border-radius: 4px; }
+:where(.screen) button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; padding: 0; }
+:where(.screen) a { color: inherit; text-decoration: none; }
+.screen svg.i { width: 20px; height: 20px; flex: none; }
+.bg { position: absolute; inset: 0; background-size: cover; background-position: center; }
+.scrim { position: absolute; inset: 0;
+  background:
+    radial-gradient(ellipse 520px 300px at 0 0, rgba(0,0,0,.5), transparent 70%),
+    linear-gradient(to top, rgba(0,0,0,.35), transparent 45%); }
+.shadowed { text-shadow: 0 1px 3px rgba(0,0,0,.45), 0 0 18px rgba(0,0,0,.2); }
+
+/* weather */
+.wx { position: absolute; top: 24px; left: 28px; width: 330px; }
+.wx-row { display: flex; align-items: center; gap: 12px; }
+.wx-row svg.w { width: 62px; height: 62px; flex: none; filter: drop-shadow(0 1px 3px rgba(0,0,0,.35)); }
+.wx-label { font: 600 13px var(--font-ui); letter-spacing: .12em; text-transform: uppercase; opacity: .85; }
+.wx-temps { font: 600 36px/1.05 var(--font-head); font-variant-numeric: tabular-nums; }
+.wx-temps .lo { font-weight: 400; font-size: 26px; opacity: .8; margin-left: 6px; }
+.wx-desc { font: 400 16.5px/1.35 var(--font-ui); margin: 8px 0 0; max-width: 320px; }
+.wx-tmrw { margin-top: 16px; opacity: .92; }
+.wx-tmrw svg.w { width: 36px; height: 36px; }
+.wx-tmrw .wx-label { font-size: 11px; }
+.wx-tmrw .wx-temps { font-size: 21px; }
+.wx-tmrw .wx-temps .lo { font-size: 16px; }
+.wx-tmrw .wx-desc { font-size: 13.5px; margin-top: 4px; }
+
+.next { position: absolute; top: 26px; right: 30px; display: flex; gap: 8px; align-items: center; font: 500 17px var(--font-ui); opacity: .9; }
+.next svg.i { width: 18px; height: 18px; }
+
+/* day layouts */
+.clock-a { position: absolute; left: 0; right: 0; bottom: 44px; text-align: center; }
+.clock-a .time { font: 700 188px/.85 "Outfit", sans-serif; letter-spacing: -.02em; display: flex; justify-content: center; align-items: flex-start; font-variant-numeric: tabular-nums; }
+.ampm { font-size: .24em; font-weight: 600; letter-spacing: .02em; margin: .12em 0 0 .14em; }
+.clock-a .date { font: 500 30px var(--font-ui); margin-top: 12px; }
+
+.clock-b { position: absolute; right: 44px; bottom: 30px; text-align: right; }
+.clock-b .date { font: 500 28px "Rubik", sans-serif; margin-bottom: 4px; }
+.clock-b .time { font: 700 170px/.86 "Rubik", sans-serif; display: flex; justify-content: flex-end; align-items: flex-start; letter-spacing: -.02em; }
+
+.panel-c { position: absolute; left: 0; top: 0; bottom: 0; width: 340px; padding: 26px 26px 26px 28px;
+  background: rgba(12,10,20,.42); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+  border-right: 1px solid rgba(255,255,255,.08); display: flex; flex-direction: column; }
+.panel-c .wx { position: static; width: auto; }
+.panel-c .wx-row svg.w { width: 74px; height: 74px; }
+.panel-c .wx-temps { font-size: 42px; }
+.panel-c .wx-desc { font-size: 17px; }
+.panel-c .next { position: static; margin-top: auto; font-size: 16px; }
+.clock-c { position: absolute; left: 340px; right: 0; top: 0; bottom: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.clock-c .time { font: 700 280px/.8 "Barlow Condensed", sans-serif; display: flex; align-items: flex-start; }
+.clock-c .ampm { font-weight: 600; font-size: .19em; margin-top: .1em; }
+.clock-c .date { font: 500 28px var(--font-ui); margin-top: 22px; }
+
+/* night */
+.clock-night { position: absolute; inset: 0; display: grid; place-items: center; font: 700 250px/1 "Outfit", sans-serif; letter-spacing: -.01em;
+  color: transparent; -webkit-text-stroke: 2.5px var(--night-red); font-variant-numeric: tabular-nums; }
+
+/* sunrise */
+.sr-shade { position: absolute; inset: 0; background: #000; opacity: var(--shade, 1); }
+.sr-night { opacity: var(--n, 1); -webkit-text-stroke-color: var(--stroke, var(--night-red)); color: var(--fillc, transparent); }
+.sr-day { position: absolute; inset: 0; opacity: var(--d, 0); }
+.sr-pill { position: absolute; top: 22px; right: 26px; display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px;
+  border-radius: 20px; background: rgba(0,0,0,.35); border: 1px solid rgba(255,255,255,.25); font: 500 15px var(--font-ui); }
+.sr-pill svg.i { width: 18px; height: 18px; color: #ffd36b; }
+
+/* ringing */
+.dim { position: absolute; inset: 0; background: rgba(6,6,12,.5); }
+.ring-top { position: absolute; top: 38px; left: 0; right: 0; text-align: center; }
+.ring-label { display: inline-flex; gap: 10px; align-items: center; font: 500 20px var(--font-ui); }
+.ring-label svg.i { animation: wiggle 1.2s ease-in-out infinite; }
+@keyframes wiggle { 0%,60%,100% { transform: rotate(0) } 10%,30%,50% { transform: rotate(-14deg) } 20%,40% { transform: rotate(14deg) } }
+.ring-time { font: 700 150px/.9 "Outfit", sans-serif; margin-top: 10px; display: flex; justify-content: center; align-items: flex-start; letter-spacing: -.02em; }
+.ring-btns { position: absolute; left: 0; right: 0; bottom: 58px; display: flex; justify-content: center; gap: 28px; }
+.rb { width: 360px; height: 118px; border-radius: 28px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font: 600 34px "Outfit", sans-serif; }
+.rb small { font: 500 16px var(--font-ui); opacity: .8; }
+.rb.snooze { background: rgba(255,255,255,.16); border: 1.5px solid rgba(255,255,255,.38); color: #fff; }
+.rb.dismiss { background: var(--a-accent); color: var(--a-accent-ink); }
+.ring-hint { position: absolute; bottom: 20px; left: 0; right: 0; text-align: center; font: 500 14px var(--font-ui); color: rgba(255,255,255,.78); }
+
+/* quick menu */
+.menu-veil { position: absolute; inset: 0; background: rgba(8,6,12,.62); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; }
+.menu-title { font: 500 20px var(--font-ui); opacity: .85; }
+.tiles { display: grid; grid-template-columns: repeat(4, 170px); gap: 18px; }
+.tile { height: 150px; border-radius: 22px; background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.16);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; font: 500 18px var(--font-ui); }
+.tile svg.i { width: 40px; height: 40px; color: #ffd9b0; }
+.menu-hint { font: 400 14px var(--font-ui); opacity: .65; }
+.menu-close { position: absolute; top: 18px; right: 18px; width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; background: rgba(255,255,255,.1); }
+
+/* ---------- app (settings) UI ---------- */
+.app { display: grid; grid-template-columns: 200px 1fr; height: 100%; background: var(--a-bg); color: var(--a-ink); }
+.rail { background: var(--a-rail); border-right: 1px solid var(--a-line); display: flex; flex-direction: column; padding: 14px 10px; gap: 2px; }
+.brand { font: 600 17px var(--font-head); padding: 6px 12px 12px; display: flex; align-items: center; gap: 8px; }
+.brand svg.i { color: var(--a-accent); }
+.rail .ri { display: flex; align-items: center; gap: 12px; min-height: 46px; padding: 0 12px; border-radius: 12px; color: var(--a-muted); font-size: 15px; font-weight: 500; }
+.rail .ri.on { background: var(--a-surface2); color: var(--a-ink); }
+.rail .ri.on svg.i { color: var(--a-accent); }
+.rail .spacer { flex: 1; }
+.content { display: flex; flex-direction: column; min-width: 0; }
+.c-head { height: 68px; flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 26px; border-bottom: 1px solid var(--a-line); }
+.c-head h3 { margin: 0; font: 600 24px var(--font-head); display: flex; align-items: center; gap: 10px; }
+.c-head .actions { display: flex; gap: 8px; }
+.btn { height: 44px; padding: 0 20px; border-radius: 22px; font: 600 15px var(--font-ui); display: inline-flex; align-items: center; gap: 8px; }
+.btn.primary { background: var(--a-accent); color: var(--a-accent-ink); }
+.btn.ghost { color: var(--a-muted); }
+.c-body { padding: 16px 26px; flex: 1; min-height: 0; overflow: hidden; }
+
+.alarm-list { display: flex; flex-direction: column; gap: 10px; }
+.alarm { display: grid; grid-template-columns: 150px 1fr 190px 56px; align-items: center; height: 80px; padding: 0 18px; border-radius: 16px; background: var(--a-surface); }
+.alarm.off > :not(.switch) { opacity: .45; }
+.a-time { font: 600 38px/1 var(--font-head); font-variant-numeric: tabular-nums; }
+.a-time span { font-size: 16px; color: var(--a-muted); margin-left: 4px; font-weight: 500; }
+.a-label { font-size: 16px; font-weight: 600; }
+.days { display: flex; gap: 5px; margin-top: 6px; }
+.days span { width: 22px; height: 22px; border-radius: 50%; font-size: 11px; font-weight: 600; display: grid; place-items: center; color: var(--a-dim); background: var(--a-surface2); }
+.days span.on { background: var(--a-accent-soft); color: var(--a-accent); }
+.once { margin-top: 6px; font-size: 13.5px; color: var(--a-muted); display: flex; gap: 6px; align-items: center; }
+.once b { color: var(--a-accent); font-weight: 600; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; background: var(--a-accent-soft); padding: 2px 8px; border-radius: 6px; }
+.a-wake { display: flex; align-items: center; gap: 8px; color: var(--a-muted); font-size: 14px; }
+.a-wake svg.i { width: 18px; height: 18px; }
+.switch { width: 52px; height: 30px; border-radius: 15px; background: var(--a-surface3); position: relative; justify-self: end; }
+.switch::after { content: ""; position: absolute; top: 4px; left: 4px; width: 22px; height: 22px; border-radius: 50%; background: #8b8597; transition: left .15s, background .15s; }
+.switch[aria-pressed="true"] { background: var(--a-accent); }
+.switch[aria-pressed="true"]::after { left: 26px; background: var(--a-accent-ink); }
+
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.group-label { font: 600 12px var(--font-ui); letter-spacing: .1em; text-transform: uppercase; color: var(--a-dim); margin: 2px 4px 8px; }
+.card { border-radius: 16px; overflow: hidden; background: var(--a-surface); }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 64px; padding: 8px 16px; }
+.card .row + .row { border-top: 1px solid var(--a-line); }
+.k { font-size: 15px; font-weight: 500; }
+.sub { font-size: 12.5px; color: var(--a-muted); margin-top: 1px; line-height: 1.35; }
+.val { color: var(--a-muted); display: flex; align-items: center; gap: 2px; font-size: 14px; text-align: right; }
+.val svg.i { width: 18px; height: 18px; }
+.seg { display: inline-flex; background: var(--a-surface3); border-radius: 12px; padding: 3px; flex: none; }
+.seg button { height: 36px; padding: 0 14px; border-radius: 9px; color: var(--a-muted); font-size: 14px; font-weight: 500; white-space: nowrap; }
+.seg button[aria-pressed="true"] { background: var(--a-ink); color: var(--a-bg); }
+.swatches { display: flex; gap: 8px; }
+.swatches span { width: 34px; height: 34px; border-radius: 50%; background: #000; display: grid; place-items: center; font: 700 15px var(--font-head); color: transparent; -webkit-text-stroke: 1px var(--c); border: 2px solid var(--a-surface3); }
+.swatches span.sel { border-color: var(--a-accent); }
+
+/* edit alarm */
+.edit { display: grid; grid-template-columns: 280px 1fr; flex: 1; min-height: 0; }
+.picker { display: flex; align-items: center; justify-content: center; gap: 6px; border-right: 1px solid var(--a-line); }
+.spin { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.spin button { width: 64px; height: 40px; border-radius: 12px; background: var(--a-surface); display: grid; place-items: center; }
+.spin output { font: 600 64px/1 var(--font-head); width: 86px; text-align: center; font-variant-numeric: tabular-nums; }
+.colon { font: 600 56px var(--font-head); margin-top: -8px; }
+.ampm-v { display: flex; flex-direction: column; gap: 6px; margin-left: 8px; }
+.ampm-v button { height: 40px; width: 54px; border-radius: 10px; background: var(--a-surface); font-size: 14px; font-weight: 600; color: var(--a-muted); }
+.ampm-v button[aria-pressed="true"] { background: var(--a-accent); color: var(--a-accent-ink); }
+.form { padding: 16px 24px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.f { display: grid; grid-template-columns: 92px 1fr; align-items: center; gap: 14px; min-height: 44px; }
+.f > .lbl { font-size: 14px; color: var(--a-muted); }
+.input { height: 44px; border-radius: 12px; background: var(--a-surface); display: flex; align-items: center; justify-content: space-between; padding: 0 14px; font-size: 15px; gap: 8px; white-space: nowrap; }
+.input .muted { color: var(--a-muted); font-size: 13.5px; display: flex; align-items: center; }
+.pair { display: grid; grid-template-columns: 1.25fr 1fr; gap: 10px; }
+.dayrow { display: flex; gap: 6px; }
+.day { width: 38px; height: 38px; border-radius: 50%; background: var(--a-surface); font-size: 14px; font-weight: 600; color: var(--a-muted); }
+.day[aria-pressed="true"] { background: var(--a-accent); color: var(--a-accent-ink); }
+.rangebox { display: flex; align-items: center; gap: 12px; height: 44px; }
+.rangebox input { flex: 1; accent-color: var(--a-accent); min-width: 0; }
+.rangebox output { font-variant-numeric: tabular-nums; width: 56px; text-align: right; font-weight: 600; }
+.rangebox .ends { font-size: 12px; color: var(--a-dim); }
+
+/* weather prefs */
+.wgrid { display: grid; grid-template-columns: 1fr 270px; gap: 20px; padding: 16px 26px; flex: 1; min-height: 0; }
+.search { height: 52px; border-radius: 14px; background: var(--a-surface); border: 2px solid var(--a-accent); display: flex; align-items: center; gap: 10px; padding: 0 14px; font-size: 17px; }
+.search svg.i { color: var(--a-muted); }
+.caret { display: inline-block; width: 2px; height: 22px; background: var(--a-accent); margin-left: 1px; vertical-align: -4px; animation: blink 1s steps(1) infinite; }
+@keyframes blink { 50% { opacity: 0 } }
+.results { margin-top: 12px; }
+.results .row { min-height: 54px; }
+.results .row.sel .k { color: var(--a-accent); }
+.results .row svg.i { color: var(--a-accent); }
+.src { font-size: 12.5px; color: var(--a-dim); margin: 10px 4px 0; line-height: 1.4; }
+
+/* backgrounds */
+.bgrid { display: grid; grid-template-columns: 1fr 260px; gap: 20px; padding: 14px 26px; flex: 1; min-height: 0; }
+.path { font-size: 13px; color: var(--a-muted); margin: 0 4px 10px; font-family: ui-monospace, "SF Mono", Menlo, monospace; }
+.thumbs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.thumb { margin: 0; display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.thumb .img { aspect-ratio: 2 / 1; border-radius: 10px; background-size: cover; background-position: center; border: 2px solid transparent; position: relative; }
+.thumb.sel .img { border-color: var(--a-accent); }
+.thumb.sel .img::after { content: "✓"; position: absolute; top: 6px; right: 6px; width: 22px; height: 22px; border-radius: 50%; background: var(--a-accent); color: var(--a-accent-ink); display: grid; place-items: center; font-size: 13px; font-weight: 700; }
+.thumb figcaption { font-size: 12px; color: var(--a-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.later .k { color: var(--a-muted); }
+.tag { font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--a-dim); border: 1px solid var(--a-surface3); padding: 3px 8px; border-radius: 6px; white-space: nowrap; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ring-label svg.i, .caret { animation: none; }
+}
+</style>
+
+<a class="solo-back" href="#" aria-label="Back to all screens">×</a>
+
+<div class="wrap">
+<header class="top">
+  <p class="eyebrow">Echo Show 5 (2nd gen) · LineageOS 18.1 · 960 × 480 px</p>
+  <h1>Nightstand prototypes, round 1</h1>
+  <p class="lede">Every frame is drawn at the device's exact 960 × 480 pixel size and scaled down to fit your window. “Open full screen” shows one screen by itself, filling the window, which is the best way to judge it in the Echo's own browser.</p>
+  <div class="toolbar" role="group" aria-label="Frame size">
+    <span class="lbl">Frame size</span>
+    <button class="chip-btn" id="fitBtn" aria-pressed="true">Fit to window</button>
+    <button class="chip-btn" id="actualBtn" aria-pressed="false">Actual pixels (1:1)</button>
+  </div>
+  <nav class="toc" aria-label="Screens">
+    <a href="#s-day">Day clock</a><a href="#s-night">Night clock</a><a href="#s-sunrise">Sunrise alarm</a><a href="#s-ring">Sound alarm</a>
+    <a href="#s-menu">Quick menu</a><a href="#s-alarms">Alarm list</a><a href="#s-edit">Edit alarm</a><a href="#s-clockprefs">Clock &amp; night settings</a>
+    <a href="#s-weather">Weather settings</a><a href="#s-bg">Backgrounds</a><a href="#s-questions">Open questions</a>
+  </nav>
+</header>
+
+<!-- DAY -->
+<section class="shot" id="s-day">
+  <div class="shot-head">
+    <h2>Day clock</h2>
+    <p>Three layouts, each with a different bold typeface. Layouts and typefaces mix and match. Today's weather sits top left with tomorrow smaller beneath it; the forecast wording is in the National Weather Service's style. The next alarm sits quietly top right.</p>
+  </div>
+  <div class="frames">
+    <div class="frame">
+      <div class="frame-wrap" data-screen="day-a"><div class="device">
+        <div class="screen">
+          <div class="bg" data-bg="dawn"></div><div class="scrim"></div>
+          <div class="wx shadowed" data-wx></div>
+          <div class="next shadowed"><i data-i="bell"></i>Wed 6:30 AM</div>
+          <div class="clock-a shadowed"><div class="time">7:15<span class="ampm">AM</span></div><div class="date">Tuesday, November 24</div></div>
+        </div>
+      </div></div>
+      <div class="caption"><span><b>A · Centered.</b> Outfit Bold. The clock sits low so it clears the weather.</span><a href="#day-a">Open full screen</a></div>
+    </div>
+
+    <div class="frame">
+      <div class="frame-wrap" data-screen="day-b"><div class="device">
+        <div class="screen">
+          <div class="bg" data-bg="lake"></div><div class="scrim"></div>
+          <div class="wx shadowed" data-wx></div>
+          <div class="next shadowed"><i data-i="bell"></i>Wed 6:30 AM</div>
+          <div class="clock-b shadowed"><div class="date">Tuesday, November 24</div><div class="time">7:15<span class="ampm">AM</span></div></div>
+        </div>
+      </div></div>
+      <div class="caption"><span><b>B · Lower right.</b> Rubik Bold. Leaves the middle of the photo clear.</span><a href="#day-b">Open full screen</a></div>
+    </div>
+
+    <div class="frame">
+      <div class="frame-wrap" data-screen="day-c"><div class="device">
+        <div class="screen">
+          <div class="bg" data-bg="dusk"></div>
+          <div class="panel-c shadowed">
+            <div class="wx" data-wx></div>
+            <div class="next"><i data-i="bell"></i>Next alarm Wed 6:30 AM</div>
+          </div>
+          <div class="clock-c shadowed"><div class="time">7:15<span class="ampm">AM</span></div><div class="date">Tuesday, November 24</div></div>
+        </div>
+      </div></div>
+      <div class="caption"><span><b>C · Side panel.</b> Barlow Condensed Bold. A frosted panel keeps the weather readable on busy photos.</span><a href="#day-c">Open full screen</a></div>
+    </div>
+  </div>
+</section>
+
+<!-- NIGHT -->
+<section class="shot" id="s-night">
+  <div class="shot-head">
+    <h2>Night clock</h2>
+    <p>Black screen with the time as a thin dark red outline and nothing else: no AM/PM, date or weather. The device also drops its backlight to the minimum, which a browser can't show, so this frame is brighter than the real thing. Open it full screen on the Echo in a dark room to judge it properly.</p>
+  </div>
+  <div class="frame">
+    <div class="frame-wrap" data-screen="night"><div class="device">
+      <div class="screen" id="nightScreen"><div class="clock-night">2:38</div></div>
+    </div></div>
+    <div class="controls" role="group" aria-label="Outline brightness">
+      <span>Outline brightness:</span>
+      <button class="chip-btn" data-red="#7a1414" aria-pressed="false">Brighter</button>
+      <button class="chip-btn" data-red="#4d0000" aria-pressed="true">Default</button>
+      <button class="chip-btn" data-red="#2b0000" aria-pressed="false">Darkest</button>
+    </div>
+    <div class="caption"><span><b>Night.</b> Same typeface as the day clock, drawn as an outline only.</span><a href="#night">Open full screen</a></div>
+  </div>
+</section>
+
+<!-- SUNRISE -->
+<section class="shot" id="s-sunrise">
+  <div class="shot-head">
+    <h2>Sunrise alarm (silent)</h2>
+    <p>Starts at the alarm time. The backlight and picture brighten together over the chosen length (5 to 15 minutes). The red outline warms to amber, then hands over to the full day screen. Drag the slider or press Play to watch a 10-minute sunrise in 12 seconds.</p>
+  </div>
+  <div class="frame">
+    <div class="frame-wrap" data-screen="sunrise"><div class="device">
+      <div class="screen" id="sunriseScreen">
+        <div class="bg" data-bg="dawn"></div>
+        <div class="sr-day">
+          <div class="scrim"></div>
+          <div class="wx shadowed" data-wx></div>
+          <div class="sr-pill"><i data-i="sunrise"></i>Sunrise alarm · Tap to dismiss</div>
+          <div class="clock-a shadowed"><div class="time">6:34<span class="ampm">AM</span></div><div class="date">Wednesday, November 25</div></div>
+        </div>
+        <div class="sr-shade"></div>
+        <div class="clock-night sr-night">6:34</div>
+      </div>
+    </div></div>
+    <div class="controls">
+      <button class="chip-btn" id="srPlay" aria-pressed="false">Play</button>
+      <label for="srRange" class="sr-only" style="position:absolute;left:-9999px">Sunrise progress</label>
+      <input type="range" id="srRange" min="0" max="1000" value="300">
+      <output id="srOut"></output>
+    </div>
+    <div class="caption"><span><b>Sunrise.</b> Tapping anywhere dismisses it and leaves the screen in day mode.</span><a href="#sunrise">Open full screen</a></div>
+  </div>
+</section>
+
+<!-- RINGING -->
+<section class="shot" id="s-ring">
+  <div class="shot-head">
+    <h2>Sound alarm ringing</h2>
+    <p>Volume fades in. Snooze and Dismiss are big enough to hit half-asleep, and the volume buttons on top of the Echo also snooze.</p>
+  </div>
+  <div class="frame">
+    <div class="frame-wrap" data-screen="ringing"><div class="device">
+      <div class="screen">
+        <div class="bg" data-bg="lake"></div><div class="dim"></div>
+        <div class="ring-top shadowed">
+          <div class="ring-label"><i data-i="bell"></i>Work days · Morning Birds</div>
+          <div class="ring-time">6:30<span class="ampm">AM</span></div>
+        </div>
+        <div class="ring-btns">
+          <button class="rb snooze">Snooze<small>9 minutes</small></button>
+          <button class="rb dismiss">Dismiss<small>Stop alarm</small></button>
+        </div>
+        <div class="ring-hint">Volume buttons also snooze</div>
+      </div>
+    </div></div>
+    <div class="caption"><span><b>Ringing.</b> Weather is hidden here so the two buttons are the only things to read.</span><a href="#ringing">Open full screen</a></div>
+  </div>
+</section>
+
+<!-- MENU -->
+<section class="shot" id="s-menu">
+  <div class="shot-head">
+    <h2>Quick menu</h2>
+    <p>Long-press anywhere on the clock to open it. It closes by itself after 10 seconds. “Other apps” opens the regular LineageOS launcher; pressing Home brings the clock back.</p>
+  </div>
+  <div class="frame">
+    <div class="frame-wrap" data-screen="menu"><div class="device">
+      <div class="screen">
+        <div class="bg" data-bg="dawn"></div><div class="scrim"></div>
+        <div class="clock-a shadowed"><div class="time">7:15<span class="ampm">AM</span></div><div class="date">Tuesday, November 24</div></div>
+        <div class="menu-veil">
+          <div class="menu-title">7:15 AM · Tuesday</div>
+          <div class="tiles">
+            <button class="tile"><i data-i="alarm"></i>Alarms</button>
+            <button class="tile"><i data-i="sliders"></i>Settings</button>
+            <button class="tile"><i data-i="moon"></i>Night mode now</button>
+            <button class="tile"><i data-i="apps"></i>Other apps</button>
+          </div>
+          <div class="menu-hint">Closes in 10 seconds</div>
+        </div>
+        <button class="menu-close" aria-label="Close menu"><i data-i="close"></i></button>
+      </div>
+    </div></div>
+    <div class="caption"><span><b>Menu.</b> “Night mode now” switches to night until the next scheduled day time.</span><a href="#menu">Open full screen</a></div>
+  </div>
+</section>
+
+<!-- ALARMS -->
+<section class="shot" id="s-alarms">
+  <div class="shot-head">
+    <h2>Alarm list</h2>
+    <p>Repeating alarms show their weekdays. One-time alarms show their date and switch themselves off after they ring. The switches work.</p>
+  </div>
+  <div class="frame">
+    <div class="frame-wrap" data-screen="alarms"><div class="device">
+      <div class="screen"><div class="app">
+        <nav class="rail" data-rail="alarms"></nav>
+        <div class="content">
+          <div class="c-head"><h3>Alarms</h3><div class="actions"><button class="btn primary"><i data-i="plus"></i>Add alarm</button></div></div>
+          <div class="c-body"><div class="alarm-list">
+            <div class="alarm">
+              <div class="a-time">6:30<span>AM</span></div>
+              <div><div class="a-label">Work days</div><div class="days" data-days="0111110"></div></div>
+              <div class="a-wake"><i data-i="speaker"></i>Morning Birds</div>
+              <button class="switch" aria-pressed="true" aria-label="Work days alarm on"></button>
+            </div>
+            <div class="alarm">
+              <div class="a-time">8:00<span>AM</span></div>
+              <div><div class="a-label">Weekend</div><div class="days" data-days="1000001"></div></div>
+              <div class="a-wake"><i data-i="sunrise"></i>Sunrise · 12 min</div>
+              <button class="switch" aria-pressed="true" aria-label="Weekend alarm on"></button>
+            </div>
+            <div class="alarm">
+              <div class="a-time">5:15<span>AM</span></div>
+              <div><div class="a-label">Airport</div><div class="once"><b>Once</b>Friday, November 27</div></div>
+              <div class="a-wake"><i data-i="speaker"></i>Classic Beep</div>
+              <button class="switch" aria-pressed="true" aria-label="Airport alarm on"></button>
+            </div>
+            <div class="alarm off">
+              <div class="a-time">7:00<span>AM</span></div>
+              <div><div class="a-label">Every day</div><div class="days" data-days="1111111"></div></div>
+              <div class="a-wake"><i data-i="sunrise"></i>Sunrise · 10 min</div>
+              <button class="switch" aria-pressed="false" aria-label="Every day alarm off"></button>
+            </div>
+          </div></div>
+        </div>
+      </div></div>
+    </div></div>
+    <div class="caption"><span><b>Alarms.</b> Tap a row to edit it.</span><a href="#alarms">Open full screen</a></div>
+  </div>
+</section>
+
+<!-- EDIT -->
+<section class="shot" id="s-edit">
+  <div class="shot-head">
+    <h2>Edit alarm</h2>
+    <p>This one is interactive. Switch Repeat between days of the week and one time, and Wake with between Sound and Sunrise, to see how the form changes. The time arrows and day circles work too.</p>
+  </div>
+  <div class="frame">
+    <div class="frame-wrap" data-screen="alarm-edit"><div class="device">
+      <div class="screen"><div class="app">
+        <nav class="rail" data-rail="alarms"></nav>
+        <div class="content">
+          <div class="c-head"><h3><i data-i="back"></i>Edit alarm</h3><div class="actions"><button class="btn ghost">Delete</button><button class="btn primary">Save</button></div></div>
+          <div class="edit">
+            <div class="picker">
+              <div class="spin" data-spin="h"><button aria-label="Hour up"><i data-i="up"></i></button><output>6</output><button aria-label="Hour down"><i data-i="down"></i></button></div>
+              <div class="colon">:</div>
+              <div class="spin" data-spin="m"><button aria-label="Minute up"><i data-i="up"></i></button><output>30</output><button aria-label="Minute down"><i data-i="down"></i></button></div>
+              <div class="ampm-v seg-group"><button aria-pressed="true">AM</button><button aria-pressed="false">PM</button></div>
+            </div>
+            <div class="form">
+              <div class="f"><span class="lbl">Label</span><div class="input">Work days<span class="muted">Edit</span></div></div>
+              <div class="f"><span class="lbl">Repeat</span><div><div class="seg seg-group" data-swap="repeat"><button aria-pressed="true" data-show="days">Days of the week</button><button aria-pressed="false" data-show="once">One time</button></div></div></div>
+              <div class="f" data-panel="repeat:days"><span></span><div class="dayrow" id="dayrow"></div></div>
+              <div class="f" data-panel="repeat:once" hidden><span class="lbl">Date</span><div class="input">Wednesday, November 25<span class="muted">Change<i data-i="chev"></i></span></div></div>
+              <div class="f"><span class="lbl">Wake with</span><div><div class="seg seg-group" data-swap="wake"><button aria-pressed="true" data-show="sound">Sound</button><button aria-pressed="false" data-show="sunrise">Sunrise (silent)</button></div></div></div>
+              <div class="f" data-panel="wake:sound"><span class="lbl">Sound</span><div class="pair"><div class="input">Morning Birds<span class="muted"><i data-i="chev"></i></span></div><div class="input">Fade 60 s<span class="muted"><i data-i="chev"></i></span></div></div></div>
+              <div class="f" data-panel="wake:sunrise" hidden><span class="lbl">Brighten over</span><div class="rangebox"><span class="ends">5</span><input type="range" id="srLen" min="5" max="15" value="10" aria-label="Sunrise length in minutes"><span class="ends">15</span><output id="srLenOut">10 min</output></div></div>
+              <div class="f" data-panel="wake:sound"><span class="lbl">Snooze</span><div class="input">9 minutes<span class="muted"><i data-i="chev"></i></span></div></div>
+              <div class="f" data-panel="wake:sunrise" hidden><span class="lbl">Afterwards</span><div class="input">Stay in day mode<span class="muted"><i data-i="chev"></i></span></div></div>
+            </div>
+          </div>
+        </div>
+      </div></div>
+    </div></div>
+    <div class="caption"><span><b>Edit alarm.</b> Sound choices are the bundled sounds plus any audio file on the device.</span><a href="#alarm-edit">Open full screen</a></div>
+  </div>
+</section>
+
+<!-- CLOCK & NIGHT PREFS -->
+<section class="shot" id="s-clockprefs">
+  <div class="shot-head">
+    <h2>Clock &amp; night settings</h2>
+    <p>12- or 24-hour time and the clock typeface on the left. On the right, what turns night mode on and off. If the light sensor works we'll offer it; otherwise the schedule runs from sunset until your first alarm.</p>
+  </div>
+  <div class="frame">
+    <div class="frame-wrap" data-screen="clock-prefs"><div class="device">
+      <div class="screen"><div class="app">
+        <nav class="rail" data-rail="clock"></nav>
+        <div class="content">
+          <div class="c-head"><h3>Clock &amp; night</h3></div>
+          <div class="c-body cols">
+            <div>
+              <div class="group-label">Clock</div>
+              <div class="card">
+                <div class="row"><div class="k">Time format</div><div class="seg seg-group"><button aria-pressed="true">12-hour</button><button aria-pressed="false">24-hour</button></div></div>
+                <div class="row"><div><div class="k">Typeface</div><div class="sub">Bold, used day and night</div></div><div class="val">Outfit<i data-i="chev"></i></div></div>
+                <div class="row"><div class="k">Show date</div><button class="switch" aria-pressed="true" aria-label="Show date"></button></div>
+                <div class="row"><div class="k">Show next alarm</div><button class="switch" aria-pressed="true" aria-label="Show next alarm"></button></div>
+              </div>
+            </div>
+            <div>
+              <div class="group-label">Night mode</div>
+              <div class="card">
+                <div class="row"><div class="k">Turn on with</div><div class="seg seg-group"><button aria-pressed="false">Light sensor</button><button aria-pressed="true">Schedule</button></div></div>
+                <div class="row"><div><div class="k">Starts</div><div class="sub">At sunset · 4:41 PM today</div></div><div class="val">+30 min<i data-i="chev"></i></div></div>
+                <div class="row"><div><div class="k">Ends</div><div class="sub">At first alarm, or 7:00 AM if none</div></div><div class="val"><i data-i="chev"></i></div></div>
+                <div class="row"><div class="k">Outline</div><div class="swatches"><span style="--c:#7a1414">8</span><span class="sel" style="--c:#4d0000">8</span><span style="--c:#2b0000">8</span></div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div></div>
+    </div></div>
+    <div class="caption"><span><b>Clock &amp; night.</b> Sunset is worked out from the weather location.</span><a href="#clock-prefs">Open full screen</a></div>
+  </div>
+</section>
+
+<!-- WEATHER PREFS -->
+<section class="shot" id="s-weather">
+  <div class="shot-head">
+    <h2>Weather settings</h2>
+    <p>Search by city or ZIP code. The National Weather Service has no place search, so the search box uses a separate lookup service and then asks NWS for that spot's forecast.</p>
+  </div>
+  <div class="frame">
+    <div class="frame-wrap" data-screen="weather-prefs"><div class="device">
+      <div class="screen"><div class="app">
+        <nav class="rail" data-rail="weather"></nav>
+        <div class="content">
+          <div class="c-head"><h3>Weather</h3></div>
+          <div class="wgrid">
+            <div>
+              <div class="search"><i data-i="search"></i><span>Denver<span class="caret"></span></span></div>
+              <div class="card results">
+                <div class="row sel"><div><div class="k">Denver, CO</div><div class="sub">Colorado · 39.74° N, 104.99° W</div></div><i data-i="check"></i></div>
+                <div class="row"><div><div class="k">Denver, PA</div><div class="sub">Pennsylvania · 40.23° N, 76.14° W</div></div></div>
+                <div class="row"><div><div class="k">Denver, IA</div><div class="sub">Iowa · 42.67° N, 92.33° W</div></div></div>
+                <div class="row"><div><div class="k">Denver City, TX</div><div class="sub">Texas · 32.96° N, 102.83° W</div></div></div>
+              </div>
+            </div>
+            <div>
+              <div class="card">
+                <div class="row"><div class="k">Units</div><div class="seg seg-group"><button aria-pressed="true">°F</button><button aria-pressed="false">°C</button></div></div>
+                <div class="row"><div class="k">Show tomorrow</div><button class="switch" aria-pressed="true" aria-label="Show tomorrow"></button></div>
+                <div class="row"><div><div class="k">Forecast</div><div class="sub">Updated 6:58 AM</div></div><div class="val">Every 30 min</div></div>
+              </div>
+              <p class="src">Forecasts from the National Weather Service. US locations only.</p>
+            </div>
+          </div>
+        </div>
+      </div></div>
+    </div></div>
+    <div class="caption"><span><b>Weather.</b> Typing uses the on-screen keyboard, which pushes the results up.</span><a href="#weather-prefs">Open full screen</a></div>
+  </div>
+</section>
+
+<!-- BACKGROUNDS -->
+<section class="shot" id="s-bg">
+  <div class="shot-head">
+    <h2>Backgrounds</h2>
+    <p>Pictures come from a folder on the device. Holiday and birthday backgrounds are planned for later, and this screen keeps a spot for them.</p>
+  </div>
+  <div class="frame">
+    <div class="frame-wrap" data-screen="backgrounds"><div class="device">
+      <div class="screen"><div class="app">
+        <nav class="rail" data-rail="bg"></nav>
+        <div class="content">
+          <div class="c-head"><h3>Backgrounds</h3><div class="actions"><button class="btn ghost">Change folder</button></div></div>
+          <div class="bgrid">
+            <div>
+              <p class="path">/sdcard/Pictures/Nightstand · 6 pictures</p>
+              <div class="thumbs">
+                <figure class="thumb sel"><div class="img" data-bg="dawn"></div><figcaption>mountain-dawn.jpg</figcaption></figure>
+                <figure class="thumb"><div class="img" data-bg="lake"></div><figcaption>lake-morning.jpg</figcaption></figure>
+                <figure class="thumb"><div class="img" data-bg="dusk"></div><figcaption>desert-dusk.jpg</figcaption></figure>
+                <figure class="thumb"><div class="img" data-bg="dawn" style="filter:hue-rotate(60deg) saturate(.8)"></div><figcaption>alpine.jpg</figcaption></figure>
+                <figure class="thumb"><div class="img" data-bg="lake" style="filter:hue-rotate(-25deg) brightness(.9)"></div><figcaption>autumn-lake.jpg</figcaption></figure>
+                <figure class="thumb"><div class="img" data-bg="dusk" style="filter:hue-rotate(-30deg) saturate(1.2)"></div><figcaption>canyon.jpg</figcaption></figure>
+              </div>
+            </div>
+            <div>
+              <div class="card">
+                <div class="row"><div class="k">Show</div><div class="seg seg-group"><button aria-pressed="true">One</button><button aria-pressed="false">Rotate</button></div></div>
+                <div class="row"><div><div class="k">Darken</div><div class="sub">Keeps text readable</div></div><div class="val">30%<i data-i="chev"></i></div></div>
+                <div class="row later"><div class="k">Holidays &amp; birthdays</div><span class="tag">Later</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div></div>
+    </div></div>
+    <div class="caption"><span><b>Backgrounds.</b> Pictures are center-cropped to the 2:1 screen.</span><a href="#backgrounds">Open full screen</a></div>
+  </div>
+</section>
+
+<section class="questions" id="s-questions">
+  <h2>Open questions from this round</h2>
+  <ol>
+    <li><b>Day layout and typeface.</b> <span>Which of A, B or C, and which typeface? They mix, so “layout B with Outfit” is a fine answer.</span></li>
+    <li><b>AM/PM at night.</b> <span>You said digits only at night, so AM/PM is hidden. Is that right?</span></li>
+    <li><b>Snoozing the sunrise alarm.</b> <span>I left snooze out, so a tap dismisses it and the screen stays in day mode. Would you rather have a snooze that dims back to night for a few minutes?</span></li>
+    <li><b>Returning to night mode.</b> <span>After a morning alarm the screen stays in day mode until the next sunset. Is that what you want, or should it go back to night if you dismiss an alarm very early (say 4 AM)?</span></li>
+    <li><b>Snooze vs. Dismiss.</b> <span>Both buttons are the same size. Some people prefer a huge Snooze and a smaller Dismiss, so a half-asleep tap can't turn the alarm off by accident.</span></li>
+    <li><b>Place search.</b> <span>NWS covers US locations only and has no city or ZIP search. I'd pair it with a free lookup service (for example Open-Meteo's geocoder or the US Census geocoder). Is that OK?</span></li>
+  </ol>
+</section>
+<p class="note">Sizes here are physical pixels. Android lays screens out in density-independent pixels (dp), so once we have the output of <code>adb shell wm density</code> we'll convert these sizes for the Compose build. The background pictures are drawn placeholders standing in for your photos.</p>
+</div>
+
+<script>
+(function () {
+  // ---------- icons ----------
+  const I = {
+    bell: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
+    alarm: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M5 3 2 6M22 6l-3-3"/>',
+    sliders: '<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',
+    moon: '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
+    apps: '<rect x="4" y="4" width="6" height="6" rx="1.5"/><rect x="14" y="4" width="6" height="6" rx="1.5"/><rect x="4" y="14" width="6" height="6" rx="1.5"/><rect x="14" y="14" width="6" height="6" rx="1.5"/>',
+    back: '<path d="M15 18l-6-6 6-6"/>',
+    chev: '<path d="M9 18l6-6-6-6"/>',
+    up: '<path d="M6 15l6-6 6 6"/>',
+    down: '<path d="M6 9l6 6 6-6"/>',
+    image: '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 8"/>',
+    music: '<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>',
+    search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>',
+    close: '<path d="M6 6l12 12M18 6 6 18"/>',
+    check: '<path d="M5 12l5 5 9-10"/>',
+    sunrise: '<path d="M12 2v4M4.9 8.9l1.4 1.4M2 16h2M20 16h2M17.7 10.3l1.4-1.4M22 20H2M16 16a4 4 0 0 0-8 0"/>',
+    speaker: '<path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/>',
+    cloud: '<path d="M7 18h10a4 4 0 0 0 .6-8A6 6 0 0 0 6 11a3.5 3.5 0 0 0 1 7z"/>',
+    home: '<path d="M4 11l8-7 8 7v9H4z"/>'
+  };
+  const icon = n => `<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[n]}</svg>`;
+
+  // ---------- weather ----------
+  const W = {
+    sun: '<svg class="w" viewBox="0 0 64 64" aria-hidden="true"><g stroke="#ffd36b" stroke-width="4" stroke-linecap="round"><path d="M32 6v7M32 51v7M6 32h7M51 32h7M13.6 13.6l5 5M45.4 45.4l5 5M13.6 50.4l5-5M45.4 18.6l5-5"/></g><circle cx="32" cy="32" r="12" fill="#ffd36b"/></svg>',
+    snow: '<svg class="w" viewBox="0 0 64 64" aria-hidden="true"><path d="M16 40h32a10 10 0 0 0 0-20 13 13 0 0 0-25 3 8.5 8.5 0 0 0-7 17z" fill="#eef2f9"/><g fill="#cfe3ff"><circle cx="22" cy="49" r="2.8"/><circle cx="34" cy="52" r="2.8"/><circle cx="46" cy="49" r="2.8"/><circle cx="28" cy="58" r="2.8"/><circle cx="40" cy="58" r="2.8"/></g></svg>'
+  };
+  const wxHTML =
+    `<div class="wx-row">${W.sun}<div><div class="wx-label">Today</div><div class="wx-temps">52°<span class="lo">/ 31°</span></div></div></div>
+     <p class="wx-desc">Mostly sunny and breezy. Northwest wind 10 to 15 mph.</p>
+     <div class="wx-tmrw"><div class="wx-row">${W.snow}<div><div class="wx-label">Tomorrow</div><div class="wx-temps">41°<span class="lo">/ 24°</span></div></div></div>
+     <p class="wx-desc">Chance of snow showers after noon.</p></div>`;
+
+  // ---------- placeholder scenes ----------
+  const S = {
+    dawn: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 480" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#26406f"/><stop offset=".55" stop-color="#c58a8a"/><stop offset=".8" stop-color="#f4c08e"/></linearGradient><radialGradient id="g" cx=".68" cy=".62" r=".35"><stop offset="0" stop-color="#fff1c9" stop-opacity=".9"/><stop offset="1" stop-color="#fff1c9" stop-opacity="0"/></radialGradient></defs><rect width="960" height="480" fill="url(#s)"/><rect width="960" height="480" fill="url(#g)"/><circle cx="650" cy="296" r="32" fill="#fff4d6"/><path d="M0 300 L120 240 L210 285 L330 205 L450 275 L560 230 L700 290 L820 225 L960 270 V480 H0Z" fill="#6f5a86"/><path d="M0 345 L150 290 L260 330 L400 280 L520 335 L640 300 L780 345 L900 305 L960 320 V480 H0Z" fill="#4b3f66"/><path d="M0 400 L180 350 L330 390 L500 355 L680 400 L840 365 L960 385 V480 H0Z" fill="#2c2745"/></svg>`,
+    lake: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 480" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4f8cc6"/><stop offset=".7" stop-color="#cfe4ef"/></linearGradient><linearGradient id="w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7aa6c2"/><stop offset="1" stop-color="#284a63"/></linearGradient></defs><rect width="960" height="480" fill="url(#s)"/><ellipse cx="640" cy="90" rx="110" ry="20" fill="#fff" opacity=".5"/><ellipse cx="710" cy="76" rx="70" ry="17" fill="#fff" opacity=".55"/><path d="M0 290 Q160 220 320 270 T640 250 T960 280 V360 H0Z" fill="#8aa89b"/><path d="M0 330 L40 300 L70 326 L110 286 L150 330 L200 298 L240 334 L300 304 L350 338 L420 312 L500 340 L600 318 L700 342 L790 310 L860 336 L960 316 V362 H0Z" fill="#3c5d4c"/><rect y="360" width="960" height="120" fill="url(#w)"/><path d="M0 361 H960" stroke="#e4f1f7" stroke-opacity=".6" stroke-width="2"/></svg>`,
+    dusk: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 480" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b1d4d"/><stop offset=".55" stop-color="#b5476a"/><stop offset=".85" stop-color="#f39a5b"/></linearGradient></defs><rect width="960" height="480" fill="url(#s)"/><circle cx="300" cy="330" r="46" fill="#ffd08a" opacity=".9"/><path d="M0 340 H90 V300 H200 V340 H420 L450 320 H560 V270 H700 V330 H960 V480 H0Z" fill="#5a2a3d"/><path d="M0 390 Q240 360 480 385 T960 375 V480 H0Z" fill="#3a1d2e"/><path d="M0 440 Q300 415 600 438 T960 430 V480 H0Z" fill="#24121d"/></svg>`
+  };
+  const bgURL = k => `url("data:image/svg+xml,${encodeURIComponent(S[k])}")`;
+
+  // ---------- rail ----------
+  const RAIL = [['alarms','alarm','Alarms'],['clock','moon','Clock & night'],['weather','cloud','Weather'],['bg','image','Backgrounds'],['sounds','music','Sounds']];
+  document.querySelectorAll('[data-rail]').forEach(el => {
+    const on = el.dataset.rail;
+    el.innerHTML = `<div class="brand">${icon('alarm')}Nightstand</div>` +
+      RAIL.map(([k, ic, t]) => `<span class="ri${k === on ? ' on' : ''}">${icon(ic)}${t.replace('&','&amp;')}</span>`).join('') +
+      `<div class="spacer"></div><span class="ri">${icon('back')}Back to clock</span><span class="ri">${icon('apps')}Other apps</span>`;
+  });
+
+  document.querySelectorAll('[data-i]').forEach(el => { el.outerHTML = icon(el.dataset.i); });
+  document.querySelectorAll('[data-wx]').forEach(el => { el.innerHTML = wxHTML; });
+  document.querySelectorAll('[data-bg]').forEach(el => { el.style.backgroundImage = bgURL(el.dataset.bg); });
+  const DL = ['S','M','T','W','T','F','S'];
+  document.querySelectorAll('[data-days]').forEach(el => {
+    el.innerHTML = [...el.dataset.days].map((b, i) => `<span class="${b === '1' ? 'on' : ''}">${DL[i]}</span>`).join('');
+  });
+  const dayrow = document.getElementById('dayrow');
+  const full = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+  dayrow.innerHTML = DL.map((d, i) => `<button class="day" aria-label="${full[i]}" aria-pressed="${i > 0 && i < 6}">${d}</button>`).join('');
+
+  // ---------- interactions inside screens ----------
+  document.addEventListener('click', e => {
+    const sw = e.target.closest('.switch');
+    if (sw) { const v = sw.getAttribute('aria-pressed') !== 'true'; sw.setAttribute('aria-pressed', v); const row = sw.closest('.alarm'); if (row) row.classList.toggle('off', !v); return; }
+    const day = e.target.closest('.day');
+    if (day) { day.setAttribute('aria-pressed', day.getAttribute('aria-pressed') !== 'true'); return; }
+    const segBtn = e.target.closest('.seg-group > button');
+    if (segBtn) {
+      const g = segBtn.parentElement;
+      g.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b === segBtn));
+      if (g.dataset.swap) {
+        const form = g.closest('.form');
+        form.querySelectorAll(`[data-panel^="${g.dataset.swap}:"]`).forEach(p => { p.hidden = p.dataset.panel !== `${g.dataset.swap}:${segBtn.dataset.show}`; });
+      }
+      return;
+    }
+    const spinBtn = e.target.closest('.spin button');
+    if (spinBtn) {
+      const spin = spinBtn.parentElement, out = spin.querySelector('output');
+      const dir = spinBtn === spin.firstElementChild ? 1 : -1;
+      let v = parseInt(out.textContent, 10);
+      if (spin.dataset.spin === 'h') { v = ((v - 1 + dir + 12) % 12) + 1; out.textContent = v; }
+      else { v = (v + dir * 5 + 60) % 60; out.textContent = String(v).padStart(2, '0'); }
+    }
+  });
+  const srLen = document.getElementById('srLen'), srLenOut = document.getElementById('srLenOut');
+  srLen.addEventListener('input', () => { srLenOut.textContent = srLen.value + ' min'; });
+
+  // ---------- night outline levels ----------
+  const nightScreen = document.getElementById('nightScreen');
+  document.querySelectorAll('[data-red]').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('[data-red]').forEach(x => x.setAttribute('aria-pressed', x === b));
+    nightScreen.style.setProperty('--night-red', b.dataset.red);
+  }));
+
+  // ---------- sunrise ----------
+  const sr = document.getElementById('sunriseScreen'), range = document.getElementById('srRange'), out = document.getElementById('srOut'), play = document.getElementById('srPlay');
+  const clamp = x => Math.max(0, Math.min(1, x));
+  const smooth = x => x * x * (3 - 2 * x);
+  const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
+  function setSunrise(p) {
+    const t = clamp(p / 0.45);
+    const c = mix([77, 0, 0], [255, 176, 112], smooth(t));
+    sr.style.setProperty('--shade', (1 - smooth(clamp(p / 0.85))).toFixed(3));
+    sr.style.setProperty('--stroke', `rgb(${c})`);
+    sr.style.setProperty('--fillc', `rgba(${c},${(t * 0.35).toFixed(3)})`);
+    sr.style.setProperty('--n', (1 - smooth(clamp((p - 0.4) / 0.25))).toFixed(3));
+    sr.style.setProperty('--d', smooth(clamp((p - 0.45) / 0.25)).toFixed(3));
+    const secs = Math.round(p * 600);
+    out.value = `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')} of 10:00 · backlight ${Math.round(2 + 98 * p * p)}%`;
+  }
+  range.addEventListener('input', () => { stop(); setSunrise(range.value / 1000); });
+  let raf = 0, t0 = 0, p0 = 0;
+  function stop() { cancelAnimationFrame(raf); raf = 0; play.textContent = 'Play'; play.setAttribute('aria-pressed', 'false'); }
+  play.addEventListener('click', () => {
+    if (raf) return stop();
+    p0 = range.value >= 1000 ? 0 : range.value / 1000; t0 = performance.now();
+    play.textContent = 'Pause'; play.setAttribute('aria-pressed', 'true');
+    const step = now => {
+      const p = Math.min(1, p0 + (now - t0) / 12000);
+      range.value = Math.round(p * 1000); setSunrise(p);
+      if (p < 1) raf = requestAnimationFrame(step); else stop();
+    };
+    raf = requestAnimationFrame(step);
+  });
+  setSunrise(range.value / 1000);
+
+  // ---------- fit / actual size / solo ----------
+  const DW = 996, DH = 516;
+  let actual = false;
+  const wraps = [...document.querySelectorAll('.frame-wrap')];
+  function fit() {
+    wraps.forEach(w => {
+      if (w.classList.contains('is-solo')) { w.style.setProperty('--s', Math.min(innerWidth / 960, innerHeight / 480)); return; }
+      w.classList.toggle('actual', actual);
+      const s = actual ? 1 : Math.min(1, w.clientWidth / DW);
+      w.style.setProperty('--s', s);
+      w.style.height = (DH * s) + 'px';
+    });
+  }
+  const fitBtn = document.getElementById('fitBtn'), actualBtn = document.getElementById('actualBtn');
+  function setActual(v) { actual = v; fitBtn.setAttribute('aria-pressed', !v); actualBtn.setAttribute('aria-pressed', v); fit(); }
+  fitBtn.addEventListener('click', () => setActual(false));
+  actualBtn.addEventListener('click', () => setActual(true));
+
+  function route() {
+    const id = location.hash.slice(1);
+    let found = null;
+    wraps.forEach(w => { const on = !!id && w.dataset.screen === id; w.classList.toggle('is-solo', on); if (on) found = w; });
+    document.querySelectorAll('.has-solo').forEach(el => el.classList.remove('has-solo'));
+    if (found) { found.closest('.frame').classList.add('has-solo'); found.closest('.shot').classList.add('has-solo'); }
+    document.body.classList.toggle('solo', !!found);
+    if (!found) wraps.forEach(w => w.style.removeProperty('--s'));
+    fit();
+  }
+  addEventListener('hashchange', route);
+  addEventListener('resize', fit);
+  if ('ResizeObserver' in window) new ResizeObserver(fit).observe(document.querySelector('.wrap'));
+  route();
+})();
+</script>
