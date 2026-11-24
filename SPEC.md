@@ -1,0 +1,92 @@
+# Nightstand — Spec (draft)
+
+An always-on bedside alarm clock app for an Amazon Echo Show 5 running LineageOS.
+
+## Target device
+
+| | |
+|---|---|
+| Device | Echo Show 5, 2nd gen |
+| OS | LineageOS 18.1 (Android 11, API 30) |
+| Screen | 960 × 480 px, landscape only |
+| Density | **TBD** — run `adb shell wm density` |
+| Google Play Services | **TBD** — design must not depend on it |
+| Ambient light sensor | **TBD** — test whether LineageOS exposes it |
+
+## Tech
+
+- Kotlin + Jetpack Compose, `minSdk 30`, `targetSdk 30`.
+- Distributed as a sideloaded APK (built by GitHub Actions).
+- Screens checked with Paparazzi (or Roborazzi) screenshot tests at the device's exact size and density.
+- Design-stage prototypes are HTML at 960 × 480 in `prototypes/`.
+
+## Running 24/7
+
+- The app registers as a **home screen** (`CATEGORY_HOME` + `CATEGORY_DEFAULT`). The user sets it as the default home app once, so the clock shows after every boot and every press of Home.
+- Full-screen immersive mode, `FLAG_KEEP_SCREEN_ON`, landscape locked.
+- Excluded from battery optimisation.
+- The Quick menu's **Other apps** opens the LineageOS launcher (Trebuchet) explicitly. Pressing Home returns to the clock.
+- Alarms are scheduled with `AlarmManager.setAlarmClock()` and rescheduled on boot, time change and time zone change.
+
+## Clock
+
+- Large bold time, front and center. 12- or 24-hour (setting). 12-hour shows AM/PM. No seconds.
+- Date shown, smaller than the time.
+- Small "next alarm" indicator (setting).
+- Typeface: **TBD** from prototypes (Outfit / Rubik / Barlow Condensed — all OFL, bundled).
+- Layout: **TBD** from prototypes (A centered / B lower right / C side panel).
+
+## Day mode
+
+- Background image from device storage (a chosen folder, e.g. `/sdcard/Pictures/Nightstand`).
+- Center-cropped to 2:1, with an adjustable darken overlay for readability.
+- Show one image, or rotate through the folder.
+- Weather in the top left (see Weather).
+
+## Night mode
+
+- All-black background; the time drawn as a thin **dark red outline** only (no fill).
+- Only the clock digits: no AM/PM, date, weather or alarm indicator.
+- Screen backlight set to its minimum (the screen is an LCD, so black pixels alone don't make it dark).
+- Outline brightness is adjustable (three levels).
+- Triggered by:
+  1. the ambient light sensor, if it works on this device; otherwise
+  2. a schedule: starts at sunset (with an offset), ends at the first alarm, or a fixed time if there is no alarm.
+- Quick menu has "Night mode now".
+
+## Alarms
+
+- Multiple alarms. Each has a time, a label, an on/off switch, and either:
+  - **Repeat** on chosen weekdays (checkboxes S M T W T F S), or
+  - **One time** on a date; it switches itself off after ringing.
+- Wake with:
+  - **Sound** — bundled sounds or any audio file on the device. Volume fades in (configurable, e.g. 60 s). Snooze length configurable (default 9 min).
+  - **Sunrise (silent)** — starts **at the alarm time** and brightens from night mode to full day mode over 5–15 minutes (per alarm). The backlight and picture brighten together.
+- Ringing screen: large **Snooze** and **Dismiss** buttons. The hardware volume buttons also snooze (if the device delivers those key events to the app).
+- Sunrise alarm: tap anywhere to dismiss; the screen stays in day mode.
+
+## Weather
+
+- Source: **National Weather Service** API (`api.weather.gov`). US only, no API key; requires a descriptive User-Agent.
+- Location chosen by searching a city or ZIP code. NWS has no place search, so search uses a separate geocoder (**TBD**: Open-Meteo geocoding or US Census geocoder) to get coordinates, then calls NWS `/points/{lat},{lon}`.
+- Shown in day mode, top left:
+  - **Today** (larger): icon, high / low, 1–2 line description (from NWS `shortForecast` / trimmed `detailedForecast`).
+  - **Tomorrow** (smaller, below): icon, high / low, one-line description.
+- Units °F (default) or °C.
+- Refreshed every 30 minutes; the last good forecast is cached for offline display.
+- Icons are our own, mapped from NWS forecast text.
+- Sunset times for the night schedule are computed locally from the location's coordinates.
+
+## Navigation
+
+- Long-press anywhere on the clock opens the **Quick menu**: Alarms, Settings, Night mode now, Other apps. It closes itself after 10 seconds.
+- Settings sections: Alarms, Clock & night, Weather, Backgrounds, Sounds.
+
+## Later (not in v1, but plan for it)
+
+- Backgrounds chosen by date or event: Christmas, Halloween, other holidays, birthdays.
+- Plan: keep "which background is active" behind a single resolver (`BackgroundResolver(date) -> background set`) so date rules can be added later without touching the clock screen.
+
+## Open questions
+
+See the end of `prototypes/index.html`.
