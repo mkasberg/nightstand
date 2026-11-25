@@ -31,12 +31,14 @@ Built for the **Echo Show 5 (2nd gen) running LineageOS 18.1**.
 
 ## Install
 
-1. Download `app-debug.apk` from the `nightstand-debug-apk` artifact of the latest
-   [Build workflow run](https://github.com/mkasberg/nightstand/actions/workflows/build.yml), or build it yourself
-   (see [Development](#development)).
-2. Sideload it:
+1. Download `nightstand-vX.Y.Z.apk` from the latest
+   [release](https://github.com/mkasberg/nightstand/releases/latest).
+2. Sideload it. With **USB debugging** turned on in the Echo Show's Developer options and the device connected
+   over USB, run:
 
-       adb install -r app-debug.apk
+       adb install -r nightstand-vX.Y.Z.apk
+
+   To update later, download the new release and run the same command. Alarms and settings are kept.
 
 3. **Make it the home app.** Press Home, then choose **Nightstand** and **Always**. (Or Settings > Apps >
    Default apps > Home app > Nightstand.)
@@ -65,8 +67,22 @@ Requires JDK 17+ and the Android SDK (`ANDROID_HOME`). Gradle downloads missing 
 
     ./gradlew assembleDebug
 
-The APK is at `app/build/outputs/apk/debug/app-debug.apk` (debug-signed, fine for sideloading). Install it with
+The APK is at `app/build/outputs/apk/debug/app-debug.apk`. Install it with
 `adb install -r app/build/outputs/apk/debug/app-debug.apk`.
+
+Every build, local or CI, debug or release, is signed with the committed `app/sideload.keystore`, so any of
+them installs over any other without uninstalling first. The key is not a secret and isn't meant to be.
+
+### Release
+
+Tag a commit and push the tag:
+
+    git tag v1.0.0
+    git push origin v1.0.0
+
+The [Release workflow](.github/workflows/release.yml) runs the tests, builds a release APK (version name from the
+tag, version code from the commit count), and publishes it as `nightstand-v1.0.0.apk` on the
+[Releases](https://github.com/mkasberg/nightstand/releases) page with generated release notes.
 
 ### Test
 
