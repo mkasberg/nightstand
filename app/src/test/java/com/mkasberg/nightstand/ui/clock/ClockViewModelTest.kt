@@ -1,7 +1,11 @@
 package com.mkasberg.nightstand.ui.clock
 
 import com.google.common.truth.Truth.assertThat
+import com.mkasberg.nightstand.background.BUNDLED_BACKGROUNDS
+import com.mkasberg.nightstand.background.BackgroundChoice
 import com.mkasberg.nightstand.background.DefaultBackgroundResolver
+import com.mkasberg.nightstand.model.BackgroundRotation
+import com.mkasberg.nightstand.model.BackgroundSource
 import com.mkasberg.nightstand.brightness.SunriseRamp
 import com.mkasberg.nightstand.model.Alarm
 import com.mkasberg.nightstand.model.AlarmSchedule
@@ -199,4 +203,34 @@ class ClockViewModelTest {
         assertThat(vm.uiState.value!!.sunriseOverlayAlpha).isWithin(0.01f).of(0.45f)
     }
 
+
+    @Test fun swipeSavesTheNextSingleBundledPicture() = env.test {
+        env.settings.update { it.copy(background = BackgroundSource.Bundled("ocean-sunrise"), rotation = BackgroundRotation.NEVER) }
+        val vm = vm("2026-11-24T12:00:00Z")
+        runCurrent()
+        vm.cycleBackground(1)
+        runCurrent()
+        assertThat(env.settings.get().background).isEqualTo(BackgroundSource.Bundled("palm-silhouettes"))
+        assertThat(vm.background.value).isEqualTo(BackgroundChoice.Bundled("palm-silhouettes"))
+        vm.cycleBackground(-2)
+        runCurrent()
+        assertThat(vm.background.value).isEqualTo(BackgroundChoice.Bundled("northern-lights-lake"))
+    }
+
+    @Test fun swipeWithDailyRotationShiftsUntilTheNextDay() = env.test {
+        env.settings.update { it.copy(rotation = BackgroundRotation.DAILY) }
+        val vm = vm("2026-11-24T23:58:00Z")
+        runCurrent()
+        val today = (vm.background.value as BackgroundChoice.Bundled).name
+        vm.cycleBackground(1)
+        vm.cycleBackground(1)
+        runCurrent()
+        val i = BUNDLED_BACKGROUNDS.indexOf(today)
+        assertThat(vm.background.value).isEqualTo(BackgroundChoice.Bundled(BUNDLED_BACKGROUNDS[(i + 2) % BUNDLED_BACKGROUNDS.size]))
+        assertThat(env.settings.get().rotation).isEqualTo(BackgroundRotation.DAILY)
+        // Midnight: the daily pick advances and the swipes are dropped.
+        advanceTimeBy(3 * 60_000)
+        runCurrent()
+        assertThat(vm.background.value).isEqualTo(BackgroundChoice.Bundled(BUNDLED_BACKGROUNDS[(i + 1) % BUNDLED_BACKGROUNDS.size]))
+    }
 }

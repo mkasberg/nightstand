@@ -16,8 +16,28 @@ val BUNDLED_BACKGROUNDS: List<String> = listOf(
 sealed interface BackgroundChoice {
     data class Bundled(val name: String) : BackgroundChoice
 
-    /** Pick an image from [treeUri]; with [BackgroundRotation.DAILY] choose by [pickDailyImage]. */
-    data class DeviceFolder(val treeUri: String, val rotation: BackgroundRotation) : BackgroundChoice
+    /**
+     * Pick an image from [treeUri]: the first by name, or with [BackgroundRotation.DAILY] by [pickDailyImage];
+     * then move [shift] entries along the name-sorted list (swiping the clock).
+     */
+    data class DeviceFolder(val treeUri: String, val rotation: BackgroundRotation, val shift: Int = 0) : BackgroundChoice
+}
+
+/** This choice moved [steps] pictures along its list, wrapping around (positive = next). */
+fun BackgroundChoice.shifted(steps: Int): BackgroundChoice = when (this) {
+    is BackgroundChoice.Bundled -> BackgroundChoice.Bundled(shiftImage(BUNDLED_BACKGROUNDS, name, steps)!!)
+    is BackgroundChoice.DeviceFolder -> copy(shift = shift + steps)
+}
+
+/**
+ * The name [steps] entries after [current] in the name-sorted [imageNames], wrapping around; an unknown
+ * [current] counts as the first. Null for an empty list.
+ */
+fun shiftImage(imageNames: List<String>, current: String?, steps: Int): String? {
+    if (imageNames.isEmpty()) return null
+    val sorted = imageNames.sorted()
+    val i = sorted.indexOf(current).coerceAtLeast(0)
+    return sorted[Math.floorMod(i + steps, sorted.size)]
 }
 
 /** Single place deciding which background is active; date rules (holidays) can be added later. */

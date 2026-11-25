@@ -8,6 +8,11 @@ import com.mkasberg.nightstand.alarm.AlarmStateMachine
 import com.mkasberg.nightstand.alarm.NextAlarmCalculator
 import com.mkasberg.nightstand.background.BackgroundChoice
 import com.mkasberg.nightstand.background.BackgroundResolver
+import com.mkasberg.nightstand.background.BUNDLED_BACKGROUNDS
+import com.mkasberg.nightstand.background.shiftImage
+import com.mkasberg.nightstand.background.shifted
+import com.mkasberg.nightstand.model.BackgroundRotation
+import com.mkasberg.nightstand.model.BackgroundSource
 import com.mkasberg.nightstand.brightness.SunriseRamp
 import com.mkasberg.nightstand.data.AlarmRepository
 import com.mkasberg.nightstand.data.RuntimeStateRepository
@@ -106,9 +111,18 @@ class ClockViewModel(
     val uiState: StateFlow<ClockUiState?> = inputs.map { toUi(it) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
+    /** The background the settings and date call for, before any swiping. */
+    private val baseBackground: StateFlow<BackgroundChoice?> =
+        combine(settingsRepository.settings, _now.map { it.toLocalDate() }.distinctUntilChanged()) { s, d ->
+            backgroundResolver.resolve(d, s)
+        }.distinctUntilChanged().stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    /** Pictures swiped past, and the base choice they apply to (a new base, e.g. the next day, drops them). */
+    private val backgroundShift = MutableStateFlow<Pair<BackgroundChoice?, Int>>(null to 0)
+
     /** Which picture to show behind the clock (and the ringing screen). */
-    val background: StateFlow<BackgroundChoice?> = combine(settingsRepository.settings, _now.map { it.toLocalDate() }.distinctUntilChanged()) { s, d ->
-        backgroundResolver.resolve(d, s)
+    val background: StateFlow<BackgroundChoice?> = combine(baseBackground, backgroundShift) { base, (shiftBase, steps) ->
+        if (base != null && base == shiftBase && steps != 0) base.shifted(steps) else base
     }.distinctUntilChanged().stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     /** The quick menu, or null while it is closed. */
@@ -148,6 +162,25 @@ class ClockViewModel(
     /** The system time or time zone changed: show the new time and date right away. */
     fun onTimeChanged() {
         _now.value = ZonedDateTime.now(clock)
+    }
+
+    /**
+     * Swipe on the clock: show the picture [steps] along (positive = next). A single bundled picture is saved
+     * to the settings; with daily rotation or a device folder the shift lasts until the base choice changes.
+     */
+    fun cycleBackground(steps: Int) {
+        viewModelScope.launch {
+            val s = settingsRepository.get()
+            val source = s.background
+            if (source is BackgroundSource.Bundled && s.rotation == BackgroundRotation.NEVER) {
+                val next = shiftImage(BUNDLED_BACKGROUNDS, source.name, steps)!!
+                settingsRepository.update { it.copy(background = BackgroundSource.Bundled(next)) }
+            } else {
+                val base = baseBackground.value ?: return@launch
+                val (shiftBase, cur) = backgroundShift.value
+                backgroundShift.value = base to (if (shiftBase == base) cur + steps else steps)
+            }
+        }
     }
 
     // ---- quick menu ----

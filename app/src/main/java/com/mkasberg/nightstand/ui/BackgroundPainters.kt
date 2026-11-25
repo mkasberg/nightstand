@@ -27,7 +27,7 @@ fun rememberBackgroundPainter(choice: BackgroundChoice?, today: LocalDate = Loca
         is BackgroundChoice.Bundled -> rememberBundledPainter(choice.name)
         is BackgroundChoice.DeviceFolder -> {
             val uri by produceState<Uri?>(null, choice, today) {
-                value = withContext(Dispatchers.IO) { DeviceFolderImages.pick(context, choice.treeUri, today, choice.rotation) }
+                value = withContext(Dispatchers.IO) { DeviceFolderImages.pick(context, choice.treeUri, today, choice.rotation, choice.shift) }
             }
             uri?.let { rememberAsyncImagePainter(model = it) }
         }
