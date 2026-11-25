@@ -48,6 +48,8 @@ An always-on bedside alarm clock app for an Amazon Echo Show 5 running LineageOS
 - Background image from device storage (a chosen folder, e.g. `/sdcard/Pictures/Nightstand`).
 - Center-cropped to 2:1, with an adjustable darken overlay for readability.
 - Rotate through the folder: **Never** (default, one chosen picture) or **Daily**.
+- **Bundled backgrounds:** 11 pictures ship with the app, in `backgrounds/` (960 × 480 JPEG, cropped to frame each subject). The user can pick from these or from their own folder on the device. Full-size originals are kept locally in `backgrounds/originals/` (git-ignored).
+  - `glacier-lake-sunset`, `granite-dome`, `milky-way-peaks`, `mountain-lake-twilight`, `mountain-reflection`, `northern-lights-lake`, `ocean-sunrise`, `palm-silhouettes`, `pink-sky-peaks`, `rocky-coast-dusk`, `tropical-beach-sunset`
 - Weather in the top left (see Weather).
 - Backlight follows the ambient light sensor (it works on this device), with a fixed brightness in settings as a fallback.
 
@@ -77,7 +79,7 @@ An always-on bedside alarm clock app for an Amazon Echo Show 5 running LineageOS
 - One alarm volume for all alarms (setting).
 - Sunrise alarms are silent only; no backup sound.
 - Dismissing an alarm switches to day mode and keeps it there.
-- Bundled sounds: to be chosen later (free-licence, e.g. CC0).
+- **Bundled sounds:** a few alarm sounds will ship with the app; still to be found (free licence, e.g. CC0). Users can also pick any audio file on the device.
 
 ## Weather
 
