@@ -39,3 +39,11 @@ and every press of Home. Also exclude it from battery optimisation (Settings > A
 
 Bundled backgrounds (960 x 480 JPEG) are in `app/src/main/assets/backgrounds/` (copies of `backgrounds/`).
 The clock typeface is Outfit Bold, licensed under the SIL OFL (`app/src/main/assets/licenses/OFL-Outfit.txt`).
+
+## Alarm sounds
+
+The bundled alarm sounds (`app/src/main/res/raw/sound_*.ogg`) are synthesized by `tools/generate_sounds.py`
+(Python standard library plus `ffmpeg` for the OGG encoding), so they are original work released as CC0. Each
+one is 44.1 kHz mono and loops without a click. Regenerate them with:
+
+    python3 tools/generate_sounds.py
