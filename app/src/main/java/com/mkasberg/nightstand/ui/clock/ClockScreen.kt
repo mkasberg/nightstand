@@ -1,0 +1,276 @@
+package com.mkasberg.nightstand.ui.clock
+
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.FirstBaseline
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.Constraints
+import kotlin.math.roundToInt
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.TextUnitType
+import com.mkasberg.nightstand.format.TimeText
+import com.mkasberg.nightstand.model.NightOutline
+import com.mkasberg.nightstand.ui.components.NsIcon
+import com.mkasberg.nightstand.ui.components.NsIconView
+import com.mkasberg.nightstand.ui.theme.OutfitFamily
+import com.mkasberg.nightstand.ui.theme.pd
+import com.mkasberg.nightstand.ui.theme.ps
+import com.mkasberg.nightstand.ui.weather.WeatherIconView
+import com.mkasberg.nightstand.weather.DayForecast
+import com.mkasberg.nightstand.weather.Forecast
+
+/** Everything the clock screen draws. */
+@Immutable
+data class ClockUiState(
+    val time: TimeText,
+    /** "Tuesday, November 24". */
+    val date: String,
+    /** "Wed 6:30 AM", or null when hidden or there is no alarm. */
+    val nextAlarm: String? = null,
+    /** Null hides the weather block entirely. */
+    val forecast: Forecast? = null,
+    val night: Boolean = false,
+    val nightOutline: NightOutline = NightOutline.DEFAULT,
+    /** Black overlay strength over the background, 0..1 (settings). */
+    val darkenOverlay: Float = 0.3f,
+    /** Extra black overlay of the sunrise ramp, 0..1 (see `SunriseRamp.overlayAlpha`). */
+    val sunriseOverlayAlpha: Float = 0f,
+)
+
+private val Double.em: TextUnit get() = TextUnit(this.toFloat(), TextUnitType.Em)
+
+private val TextShadow = Shadow(Color.Black.copy(alpha = 0.45f), Offset(0f, 1.5f), 4f)
+
+/**
+ * The clock screen: day (layout A) or night. A tap anywhere calls [onTap]. [background] is the day picture,
+ * center-cropped; null draws a plain dark fill.
+ */
+@Composable
+fun ClockScreen(
+    state: ClockUiState,
+    background: Painter?,
+    onTap: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Box(
+        modifier
+            .fillMaxSize()
+            .background(Color.Black)
+            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onTap),
+    ) {
+        if (state.night) {
+            NightClock(state)
+        } else {
+            DayClock(state, background)
+        }
+    }
+}
+
+@Composable
+private fun BoxScope.DayClock(state: ClockUiState, background: Painter?) {
+    if (background != null) {
+        Image(background, contentDescription = null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+    } else {
+        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF1E2233), Color(0xFF3A2D3F)))))
+    }
+    // Darken overlay from settings, then the prototype's scrims (top-left for the weather, bottom for the clock).
+    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = state.darkenOverlay.coerceIn(0f, 1f))))
+    Box(
+        Modifier.fillMaxSize().drawBehind {
+            drawRect(
+                Brush.radialGradient(
+                    0f to Color.Black.copy(alpha = 0.5f), 0.7f to Color.Transparent,
+                    center = Offset.Zero, radius = 520f,
+                ),
+            )
+            drawRect(Brush.verticalGradient(0f to Color.Transparent, 0.55f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.35f)))
+        },
+    )
+
+    if (state.forecast != null) {
+        WeatherPanel(state.forecast, Modifier.align(Alignment.TopStart).padding(top = 24.pd, start = 28.pd))
+    }
+    if (state.nextAlarm != null) {
+        Row(
+            Modifier.align(Alignment.TopEnd).padding(top = 26.pd, end = 30.pd).alpha(0.9f),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.pd),
+        ) {
+            NsIconView(NsIcon.BELL, Color.White, size = 18.pd)
+            Text(
+                state.nextAlarm,
+                style = TextStyle(color = Color.White, fontSize = 17.ps, fontWeight = FontWeight.Medium, shadow = TextShadow),
+                maxLines = 1,
+            )
+        }
+    }
+    Column(
+        Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(bottom = 44.pd),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        TimeLine(state.time, 188.0, Color.White, shadow = TextShadow)
+        Text(
+            state.date,
+            Modifier.padding(top = 12.pd),
+            style = TextStyle(color = Color.White, fontSize = 30.ps, lineHeight = 45.ps, fontWeight = FontWeight.Medium, shadow = TextShadow),
+            maxLines = 1,
+        )
+    }
+    if (state.sunriseOverlayAlpha > 0f) {
+        Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = state.sunriseOverlayAlpha.coerceIn(0f, 1f))))
+    }
+}
+
+/**
+ * Big time with the smaller AM/PM aligned to its top, as in the prototype. [outline] is the stroke width in
+ * px and draws strokes only (night mode); [shadow] is for the day clock over a picture.
+ */
+@Composable
+fun TimeLine(
+    time: TimeText,
+    sizePx: Double,
+    color: Color,
+    modifier: Modifier = Modifier,
+    outline: Float? = null,
+    shadow: Shadow? = null,
+    letterSpacing: Double = -0.02,
+    /** CSS-style unitless line height of the prototype: 0.85 on the day clock, 1.0 at night. */
+    lineHeightEm: Double = 0.85,
+) {
+    val fill = outline == null
+    fun style(size: Double, weight: FontWeight, spacing: Double) = TextStyle(
+        color = color,
+        fontFamily = OutfitFamily,
+        fontWeight = weight,
+        fontSize = size.ps,
+        letterSpacing = spacing.em,
+        fontFeatureSettings = "tnum",
+        shadow = if (fill) shadow else null,
+        drawStyle = if (outline != null) Stroke(width = outline, miter = 4f, join = StrokeJoin.Round) else null,
+    )
+    Row(modifier, verticalAlignment = Alignment.Top) {
+        Text(
+            time.time,
+            Modifier.lineBox(sizePx, lineHeightEm),
+            style = style(sizePx, FontWeight.Bold, letterSpacing), maxLines = 1, softWrap = false,
+        )
+        if (time.amPm != null) {
+            val ampmSize = sizePx * 0.24
+            Text(
+                time.amPm,
+                Modifier.padding(start = (sizePx * 0.14 * 0.24).pd, top = (ampmSize * 0.12).pd).lineBox(ampmSize, lineHeightEm),
+                style = style(ampmSize, FontWeight.SemiBold, 0.02), maxLines = 1, softWrap = false,
+            )
+        }
+    }
+}
+
+/**
+ * Reproduces a CSS line box of [lineHeightEm] x font size without depending on the font's metrics: the box is
+ * that tall and the first baseline sits where CSS puts it for Outfit (half-leading around ascent + descent).
+ * Sizes are in prototype px, which are device px on the Echo Show 5.
+ */
+private fun Modifier.lineBox(fontSizePx: Double, lineHeightEm: Double): Modifier = layout { measurable, constraints ->
+    val p = measurable.measure(constraints.copy(minWidth = 0, minHeight = 0, maxHeight = Constraints.Infinity))
+    val boxHeight = (lineHeightEm * fontSizePx).toFloat()
+    val baselineFromTop = ((lineHeightEm / 2 + OUTFIT_BASELINE_BIAS) * fontSizePx).toFloat()
+    val baseline = p[FirstBaseline]
+    layout(p.width, boxHeight.roundToInt()) { p.place(0, (baselineFromTop - baseline).roundToInt()) }
+}
+
+/** Baseline position beyond half the line height, in em, measured from the HTML prototype (Outfit Bold). */
+private const val OUTFIT_BASELINE_BIAS = 0.385
+
+@Composable
+private fun BoxScope.NightClock(state: ClockUiState) {
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        TimeLine(state.time, 250.0, Color(state.nightOutline.argb), outline = 2.5f, letterSpacing = -0.01, lineHeightEm = 1.0)
+    }
+}
+
+@Composable
+fun WeatherPanel(forecast: Forecast, modifier: Modifier = Modifier) {
+    Column(modifier.width(330.pd)) {
+        DayBlock("Today", forecast.today, large = true)
+        DayBlock("Tomorrow", forecast.tomorrow, large = false, Modifier.padding(top = 16.pd).alpha(0.92f))
+    }
+}
+
+@Composable
+private fun DayBlock(label: String, day: DayForecast, large: Boolean, modifier: Modifier = Modifier) {
+    val shadow = TextShadow
+    Column(modifier) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.pd)) {
+            WeatherIconView(day.icon, if (large) 62.pd else 36.pd)
+            Column {
+                Text(
+                    label.uppercase(),
+                    Modifier.alpha(0.85f),
+                    style = TextStyle(
+                        color = Color.White, fontSize = (if (large) 13 else 11).ps, fontWeight = FontWeight.SemiBold,
+                        letterSpacing = 0.12.em, shadow = shadow,
+                    ),
+                )
+                Row(verticalAlignment = Alignment.Bottom) {
+                    Text(
+                        "${day.high?.toString() ?: "—"}°",
+                        style = TextStyle(
+                            color = Color.White, fontFamily = OutfitFamily, fontWeight = FontWeight.Bold,
+                            fontSize = (if (large) 36 else 21).ps, fontFeatureSettings = "tnum", shadow = shadow,
+                        ),
+                        maxLines = 1,
+                    )
+                    Text(
+                        "/ ${day.low?.toString() ?: "—"}°",
+                        Modifier.padding(start = 6.pd).alpha(0.8f),
+                        style = TextStyle(
+                            color = Color.White, fontFamily = OutfitFamily, fontWeight = FontWeight.Medium,
+                            fontSize = (if (large) 26 else 16).ps, fontFeatureSettings = "tnum", shadow = shadow,
+                        ),
+                        maxLines = 1,
+                    )
+                }
+            }
+        }
+        Text(
+            day.description,
+            Modifier.padding(top = (if (large) 8 else 4).pd).width((if (large) 320 else 330).pd),
+            style = TextStyle(
+                color = Color.White, fontSize = (if (large) 16.5 else 13.5).ps,
+                lineHeight = (if (large) 16.5 * 1.35 else 13.5 * 1.35).ps, shadow = shadow,
+            ),
+            maxLines = if (large) 2 else 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
