@@ -9,14 +9,18 @@ import com.mkasberg.nightstand.model.DEFAULT_BUNDLED_SOUND
 data class BundledSound(val id: String, val displayName: String, @RawRes val rawRes: Int)
 
 /**
- * Catalog of bundled alarm sounds. The files are synthesized by `tools/generate_sounds.py`
- * (original, CC0), so there is no third-party licence to track.
+ * Catalog of bundled alarm sounds. The songs are by Kevin MacLeod (incompetech.com), licensed under
+ * CC BY 4.0 (see `assets/licenses/CC-BY-4.0-Kevin-MacLeod.txt`); the short tones are synthesized by
+ * `tools/generate_sounds.py` (original, CC0).
  */
 object BundledSounds {
     val all: List<BundledSound> = listOf(
-        BundledSound(DEFAULT_BUNDLED_SOUND, "Soft Chime", R.raw.sound_soft_chime),
+        BundledSound(DEFAULT_BUNDLED_SOUND, "Blippy Trance", R.raw.sound_blippy_trance),
+        BundledSound("bit-quest", "Bit Quest", R.raw.sound_bit_quest),
+        BundledSound("how-it-begins", "How it Begins", R.raw.sound_how_it_begins),
+        BundledSound("kawai-kitsune", "Kawai Kitsune", R.raw.sound_kawai_kitsune),
+        BundledSound("soft-chime", "Soft Chime", R.raw.sound_soft_chime),
         BundledSound("marimba", "Marimba", R.raw.sound_marimba),
-        BundledSound("morning-birds", "Morning Birds", R.raw.sound_morning_birds),
         BundledSound("classic-beep", "Classic Beep", R.raw.sound_classic_beep),
     )
 

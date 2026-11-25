@@ -54,10 +54,10 @@ class SettingsViewModelTest {
 
     @Test fun previewTogglesPerSound() = env.test {
         val vm = vm()
-        vm.onPreviewSound("morning-birds")
+        vm.onPreviewSound("marimba")
         runCurrent()
-        assertThat(vm.uiState.value.previewingSoundId).isEqualTo("morning-birds")
-        vm.onPreviewSound("morning-birds")
+        assertThat(vm.uiState.value.previewingSoundId).isEqualTo("marimba")
+        vm.onPreviewSound("marimba")
         runCurrent()
         assertThat(vm.uiState.value.previewingSoundId).isNull()
     }

@@ -64,7 +64,7 @@ class MenuRingingScreenshotTest {
     fun ringing() {
         val bg = Fixtures.background("mountain-reflection")
         paparazzi.snapshot {
-            NightstandTheme { RingingScreen(RingingUiState("Work days · Morning Birds", Fixtures.time12(6, 30), 9), bg, {}, {}) }
+            NightstandTheme { RingingScreen(RingingUiState("Work days · Blippy Trance", Fixtures.time12(6, 30), 9), bg, {}, {}) }
         }
     }
 

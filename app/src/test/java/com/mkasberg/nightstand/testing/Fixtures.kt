@@ -61,7 +61,7 @@ object Fixtures {
     val alarms = listOf(
         alarm(
             "a", 6, 30, "Work days", AlarmSchedule.Repeating(AlarmSchedule.WEEKDAYS),
-            WakeMethod.Sound(AlarmSound.Bundled("morning-birds")),
+            WakeMethod.Sound(AlarmSound.Bundled("bit-quest")),
         ),
         alarm("b", 8, 0, "Weekend", AlarmSchedule.Repeating(setOf(DayOfWeek.SATURDAY, DayOfWeek.SUNDAY)), WakeMethod.Sunrise(12)),
         alarm(
