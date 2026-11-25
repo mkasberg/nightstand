@@ -2,6 +2,9 @@
 
 An always-on bedside alarm clock app for an Amazon Echo Show 5 running LineageOS.
 
+- App name: **Nightstand**
+- Package: `com.mkasberg.nightstand`
+
 ## Target device
 
 | | |
@@ -11,7 +14,9 @@ An always-on bedside alarm clock app for an Amazon Echo Show 5 running LineageOS
 | Screen | 960 × 480 px, landscape only |
 | Density | **TBD** — run `adb shell wm density` |
 | Google Play Services | **TBD** — design must not depend on it |
-| Ambient light sensor | **TBD** — test whether LineageOS exposes it |
+| Ambient light sensor | **TBD** — test whether LineageOS exposes it and what it reads in a dark room |
+| Volume keys | **TBD** — check that key presses reach the app (for snooze) |
+| Backlight control | **TBD** — check the minimum level and that it can ramp smoothly |
 
 ## Tech
 
@@ -40,20 +45,22 @@ An always-on bedside alarm clock app for an Amazon Echo Show 5 running LineageOS
 
 - Background image from device storage (a chosen folder, e.g. `/sdcard/Pictures/Nightstand`).
 - Center-cropped to 2:1, with an adjustable darken overlay for readability.
-- Show one image, or rotate through the folder.
+- Rotate through the folder: **Never** (default, one chosen picture) or **Daily**.
 - Weather in the top left (see Weather).
+- Backlight follows the ambient light sensor if it works; otherwise a fixed brightness set in settings.
 
 ## Night mode
 
 - All-black background; the time drawn as a thin **dark red outline** only (no fill).
-- Only the clock digits: no AM/PM, date, weather or alarm indicator.
+- Only the time, with AM/PM in 12-hour mode: no date, weather or alarm indicator.
 - Screen backlight set to its minimum (the screen is an LCD, so black pixels alone don't make it dark).
 - Outline color is very dark red: default about `#270000`, which is roughly half the brightness of the round 1 prototype. Adjustable in three levels (about `#3d0a0a`, `#270000` and `#160000`); tune these on the real device.
 - The outline rendering in the prototype has small glitches; get it clean in Compose (text drawn with a stroke style).
 - Triggered by:
   1. the ambient light sensor, if it works on this device; otherwise
   2. a schedule: starts at sunset (with an offset), ends at the first alarm, or a fixed time if there is no alarm.
-- Quick menu has "Night mode now".
+- Quick menu has "Night mode now" (and "Day mode now" while in night mode).
+- Once night mode ends, whether at an alarm, by dismissing the next alarm early, or by "Day mode now", the screen stays in day mode until night mode next starts.
 
 ## Alarms
 
@@ -64,22 +71,31 @@ An always-on bedside alarm clock app for an Amazon Echo Show 5 running LineageOS
   - **Sound** — bundled sounds or any audio file on the device. Volume fades in (configurable, e.g. 60 s). Snooze length configurable (default 9 min).
   - **Sunrise (silent)** — no special screen. At the alarm time, switch to the normal day screen darkened to 10% light (a 90% black overlay), then brighten linearly to 100% over 5–15 minutes (set per alarm). The backlight rises along with it. It ends in day mode.
 - Ringing screen: large **Snooze** and **Dismiss** buttons. The hardware volume buttons also snooze (if the device delivers those key events to the app).
+- An alarm that rings for **5 minutes** unanswered stops and counts as dismissed.
+- One alarm volume for all alarms (setting).
+- Sunrise alarms are silent only; no backup sound.
+- Dismissing an alarm switches to day mode and keeps it there.
+- Bundled sounds: to be chosen later (free-licence, e.g. CC0).
 
 ## Weather
 
 - Source: **National Weather Service** API (`api.weather.gov`). US only, no API key; requires a descriptive User-Agent.
-- Location chosen by searching a city or ZIP code. NWS has no place search, so search uses a separate geocoder (**TBD**: Open-Meteo geocoding or US Census geocoder) to get coordinates, then calls NWS `/points/{lat},{lon}`.
+- Location chosen by searching a city or ZIP code. NWS has no place search, so search uses a separate free geocoder to get coordinates. Prefer the **US Census geocoder**; check early that it accepts city-only and ZIP-only input (it is built for street addresses). If it doesn't, fall back to Open-Meteo's geocoder, then calls NWS `/points/{lat},{lon}`.
 - Shown in day mode, top left:
   - **Today** (larger): icon, high / low, 1–2 line description (from NWS `shortForecast` / trimmed `detailedForecast`).
   - **Tomorrow** (smaller, below): icon, high / low, one-line description.
 - Units °F (default) or °C.
-- Refreshed every 30 minutes; the last good forecast is cached for offline display.
+- Refreshed every 30 minutes. When the device is offline or the forecast can't be fetched, the weather is **hidden** rather than shown stale.
 - Icons are our own, mapped from NWS forecast text.
 - Sunset times for the night schedule are computed locally from the location's coordinates.
 
 ## Navigation
 
-- A tap anywhere on the clock opens the **Quick menu**: Alarms, Settings, Night mode now, Other apps. It closes itself after 10 seconds.
+- A tap anywhere on the clock opens the **Quick menu**. It closes itself after 10 seconds. Buttons:
+  - **Dismiss next** (shows the next alarm's day and time): cancels that one occurrence and switches to day mode, for waking up before the alarm.
+  - **Night mode now** / **Day mode now**
+  - **Alarms**, **Settings**, **Other apps**
+- In night mode the Quick menu is drawn in dim red on black so a tap doesn't light up the room. Alarms and Settings open the normal settings screens.
 - Settings sections: Alarms, Clock & night, Weather, Backgrounds, Sounds.
 - Menu and settings colors: the original dark UI (warm charcoal surfaces). A **Menu accent** setting (Clock & night) picks the accent:
   - **Amber** `#f2a65a` (default)
@@ -93,6 +109,11 @@ An always-on bedside alarm clock app for an Amazon Echo Show 5 running LineageOS
 - Backgrounds chosen by date or event: Christmas, Halloween, other holidays, birthdays.
 - Plan: keep "which background is active" behind a single resolver (`BackgroundResolver(date) -> background set`) so date rules can be added later without touching the clock screen.
 
-## Open questions
+## Device checks (next step, on the real Echo)
 
-See the end of `prototypes/index.html`.
+1. `adb shell wm size` and `adb shell wm density`, to convert prototype pixels to dp.
+2. Ambient light sensor: present, and its readings in daylight vs. a dark room.
+3. Volume key events reach the foreground app.
+4. Google Play Services present or not.
+5. Backlight: lowest usable level, and a smooth ramp for the sunrise alarm.
+6. Census geocoder: city-only and ZIP-only searches.

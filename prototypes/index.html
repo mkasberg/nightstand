@@ -187,8 +187,17 @@ body.solo .solo-back:hover, body.solo .solo-back:focus-visible { opacity: 1; }
 
 /* quick menu */
 .menu-veil { position: absolute; inset: 0; background: rgba(8,6,12,.62); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; }
+.clock-night .nt { display: flex; align-items: flex-start; }
+.clock-night .ampm { -webkit-text-stroke-width: 2px; }
 .menu-title { font: 500 20px var(--font-ui); opacity: .85; }
-.tiles { display: grid; grid-template-columns: repeat(4, 170px); gap: 18px; }
+.tiles { display: grid; grid-template-columns: repeat(5, 158px); gap: 16px; }
+.tile small { font-size: 13px; opacity: .7; margin-top: -10px; }
+/* night quick menu: red on black, dim enough for a dark bedroom */
+.menu-night { position: absolute; inset: 0; background: #000; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; color: #7a1a1a; }
+.menu-night .tile { background: transparent; border-color: #3a0a0a; color: #7a1a1a; }
+.menu-night .tile svg.i { color: #7a1a1a; }
+.menu-night .menu-hint, .menu-night .menu-title { opacity: 1; }
+.menu-night ~ .menu-close { background: transparent; border: 1px solid #3a0a0a; color: #7a1a1a; }
 .tile { height: 150px; border-radius: 22px; background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.16);
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; font: 500 18px var(--font-ui); }
 .tile svg.i { width: 40px; height: 40px; color: #ffd9b0; }
@@ -325,7 +334,7 @@ body.solo .solo-back:hover, body.solo .solo-back:focus-visible { opacity: 1; }
   <nav class="toc" aria-label="Screens">
     <a href="#s-day">Day clock</a><a href="#s-night">Night clock</a><a href="#s-sunrise">Sunrise alarm</a><a href="#s-ring">Sound alarm</a>
     <a href="#s-menu">Quick menu</a><a href="#s-alarms">Alarm list</a><a href="#s-edit">Edit alarm</a><a href="#s-accent">Menu accent colors</a><a href="#s-clockprefs">Clock &amp; night settings</a>
-    <a href="#s-weather">Weather settings</a><a href="#s-bg">Backgrounds</a><a href="#s-questions">Open questions</a>
+    <a href="#s-weather">Weather settings</a><a href="#s-bg">Backgrounds</a><a href="#s-questions">Device checks</a>
   </nav>
 </header>
 
@@ -380,11 +389,11 @@ body.solo .solo-back:hover, body.solo .solo-back:focus-visible { opacity: 1; }
 <section class="shot" id="s-night">
   <div class="shot-head">
     <h2>Night clock</h2>
-    <p>Black screen with the time as a thin dark red outline and nothing else: no AM/PM, date or weather. The device also drops its backlight to the minimum, which a browser can't show, so this frame is brighter than the real thing. Open it full screen on the Echo in a dark room to judge it properly.</p>
+    <p>Black screen with the time and AM/PM as a thin dark red outline and nothing else: no date or weather. The device also drops its backlight to the minimum, which a browser can't show, so this frame is brighter than the real thing. Open it full screen on the Echo in a dark room to judge it properly.</p>
   </div>
   <div class="frame">
     <div class="frame-wrap" data-screen="night"><div class="device">
-      <div class="screen" id="nightScreen"><div class="clock-night">2:38</div></div>
+      <div class="screen" id="nightScreen"><div class="clock-night"><div class="nt">2:38<span class="ampm">AM</span></div></div></div>
     </div></div>
     <div class="controls" role="group" aria-label="Outline brightness">
       <span>Outline brightness:</span>
@@ -451,7 +460,7 @@ body.solo .solo-back:hover, body.solo .solo-back:focus-visible { opacity: 1; }
 <section class="shot" id="s-menu">
   <div class="shot-head">
     <h2>Quick menu</h2>
-    <p>Tap anywhere on the clock to open it. It closes by itself after 10 seconds. “Other apps” opens the regular LineageOS launcher; pressing Home brings the clock back.</p>
+    <p>Tap anywhere on the clock to open it. It closes by itself after 10 seconds. “Dismiss next” cancels the next alarm once and switches to day mode, for when you wake up before it. “Other apps” opens the regular LineageOS launcher; pressing Home brings the clock back. At night the menu is drawn in dim red on black so a tap doesn't light up the room.</p>
   </div>
   <div class="frame">
     <div class="frame-wrap" data-screen="menu"><div class="device">
@@ -461,9 +470,10 @@ body.solo .solo-back:hover, body.solo .solo-back:focus-visible { opacity: 1; }
         <div class="menu-veil">
           <div class="menu-title">7:15 AM · Tuesday</div>
           <div class="tiles">
+            <button class="tile"><i data-i="bell"></i>Dismiss next<small>Wed 6:30 AM</small></button>
+            <button class="tile"><i data-i="moon"></i>Night mode now</button>
             <button class="tile"><i data-i="alarm"></i>Alarms</button>
             <button class="tile"><i data-i="sliders"></i>Settings</button>
-            <button class="tile"><i data-i="moon"></i>Night mode now</button>
             <button class="tile"><i data-i="apps"></i>Other apps</button>
           </div>
           <div class="menu-hint">Closes in 10 seconds</div>
@@ -471,7 +481,26 @@ body.solo .solo-back:hover, body.solo .solo-back:focus-visible { opacity: 1; }
         <button class="menu-close" aria-label="Close menu"><i data-i="close"></i></button>
       </div>
     </div></div>
-    <div class="caption"><span><b>Menu.</b> “Night mode now” switches to night until the next scheduled day time.</span><a href="#menu">Open full screen</a></div>
+    <div class="caption"><span><b>Day menu.</b> “Night mode now” switches to night until the next scheduled day time.</span><a href="#menu">Open full screen</a></div>
+  </div>
+  <div class="frame">
+    <div class="frame-wrap" data-screen="menu-night"><div class="device">
+      <div class="screen">
+        <div class="menu-night">
+          <div class="menu-title">2:38 AM · Wednesday</div>
+          <div class="tiles">
+            <button class="tile"><i data-i="bell"></i>Dismiss next<small>Wed 6:30 AM</small></button>
+            <button class="tile"><i data-i="sunrise"></i>Day mode now</button>
+            <button class="tile"><i data-i="alarm"></i>Alarms</button>
+            <button class="tile"><i data-i="sliders"></i>Settings</button>
+            <button class="tile"><i data-i="apps"></i>Other apps</button>
+          </div>
+          <div class="menu-hint">Closes in 10 seconds</div>
+        </div>
+        <button class="menu-close" aria-label="Close menu"><i data-i="close"></i></button>
+      </div>
+    </div></div>
+    <div class="caption"><span><b>Night menu.</b> Same buttons, red on black. Alarms and Settings open the normal settings screens.</span><a href="#menu-night">Open full screen</a></div>
   </div>
 </section>
 
@@ -684,7 +713,7 @@ body.solo .solo-back:hover, body.solo .solo-back:focus-visible { opacity: 1; }
             </div>
             <div>
               <div class="card">
-                <div class="row"><div class="k">Show</div><div class="seg seg-group"><button aria-pressed="true">One</button><button aria-pressed="false">Rotate</button></div></div>
+                <div class="row"><div class="k">Rotate</div><div class="seg seg-group"><button aria-pressed="true">Never</button><button aria-pressed="false">Daily</button></div></div>
                 <div class="row"><div><div class="k">Darken</div><div class="sub">Keeps text readable</div></div><div class="val">30%<i data-i="chev"></i></div></div>
                 <div class="row later"><div class="k">Holidays &amp; birthdays</div><span class="tag">Later</span></div>
               </div>
@@ -698,12 +727,14 @@ body.solo .solo-back:hover, body.solo .solo-back:focus-visible { opacity: 1; }
 </section>
 
 <section class="questions" id="s-questions">
-  <h2>Open questions from this round</h2>
+  <h2>Still to check on the device</h2>
   <ol>
-    <li><b>AM/PM at night.</b> <span>Digits only at night means AM/PM is hidden. Is that right?</span></li>
-    <li><b>Returning to night mode.</b> <span>After a morning alarm the screen stays in day mode until the next sunset. Should it go back to night if you dismiss an alarm very early (say 4 AM)?</span></li>
-    <li><b>Place search.</b> <span>NWS covers US locations only and has no city or ZIP search. I'd pair it with a free lookup service (Open-Meteo's geocoder or the US Census geocoder). Is that OK?</span></li>
-      </ol>
+    <li><b>Screen density.</b> <span>Run <code>adb shell wm size</code> and <code>adb shell wm density</code> so these pixel sizes can be converted to dp.</span></li>
+    <li><b>Light sensor.</b> <span>Does LineageOS expose it, and what range does it report in a dark room? It drives night mode and day brightness if it works.</span></li>
+    <li><b>Volume buttons.</b> <span>Do volume key presses reach the app while it's in front, so they can snooze?</span></li>
+    <li><b>Google Play Services.</b> <span>Present or not. The design doesn't depend on it.</span></li>
+    <li><b>Brightness control.</b> <span>Can the app take the backlight low enough at night, and smoothly ramp it for the sunrise alarm?</span></li>
+  </ol>
 </section>
 <p class="note">Sizes here are physical pixels. Android lays screens out in density-independent pixels (dp), so once we have the output of <code>adb shell wm density</code> we'll convert these sizes for the Compose build. The background pictures are drawn placeholders standing in for your photos.</p>
 </div>
