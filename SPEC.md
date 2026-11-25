@@ -85,7 +85,7 @@ An always-on bedside alarm clock app for an Amazon Echo Show 5 running LineageOS
 ## Weather
 
 - Source: **National Weather Service** API (`api.weather.gov`). US only, no API key; requires a descriptive User-Agent.
-- Location chosen by searching a city or ZIP code. NWS has no place search, so search uses **Open-Meteo's geocoder** (`geocoding-api.open-meteo.com/v1/search?name=…&countryCode=US`, free, no key) to get coordinates. It handles city names (returning state and ZIP codes for each match) and bare ZIP codes. Send only the city or the ZIP: a "City, ST" string returns nothing, so strip the state. The app then calls NWS `/points/{lat},{lon}` with those coordinates. (The US Census geocoder was tested and rejected: it returns no matches without a street address.)
+- Location chosen by searching a city or ZIP code. NWS has no place search, so search uses **Open-Meteo's geocoder** (`geocoding-api.open-meteo.com/v1/search?name=…&countryCode=US`, free, no key) to get coordinates. It handles city names (returning state and ZIP codes for each match) but not bare ZIP codes, so a 5-digit ZIP is looked up with **Zippopotam.us** instead (`api.zippopotam.us/us/{zip}`, free, no key; 404 for an unknown ZIP). Send only the city or the ZIP: a "City, ST" string returns nothing, so strip the state. The app then calls NWS `/points/{lat},{lon}` with those coordinates. (The US Census geocoder was tested and rejected: it returns no matches without a street address.)
 - Shown in day mode, top left:
   - **Today** (larger): icon, high / low, 1–2 line description (from NWS `shortForecast` / trimmed `detailedForecast`).
   - **Tomorrow** (smaller, below): icon, high / low, one-line description.
