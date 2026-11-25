@@ -3,6 +3,7 @@ package com.mkasberg.nightstand.ui.clock
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -28,6 +29,7 @@ import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.FirstBaseline
 import androidx.compose.ui.layout.layout
@@ -38,6 +40,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.TextUnitType
+import androidx.compose.ui.unit.dp
 import com.mkasberg.nightstand.format.TimeText
 import com.mkasberg.nightstand.model.NightOutline
 import com.mkasberg.nightstand.ui.components.NsIcon
@@ -69,11 +72,15 @@ data class ClockUiState(
 
 private val Double.em: TextUnit get() = TextUnit(this.toFloat(), TextUnitType.Em)
 
+/** Horizontal travel that counts as a swipe. */
+private val SWIPE_THRESHOLD = 48.dp
+
 private val TextShadow = Shadow(Color.Black.copy(alpha = 0.45f), Offset(0f, 1.5f), 4f)
 
 /**
  * The clock screen: day (layout A) or night. A tap anywhere calls [onTap]. [background] is the day picture,
- * center-cropped; null draws a plain dark fill.
+ * center-cropped; null draws a plain dark fill. In day mode a horizontal swipe calls [onSwipe] with +1
+ * (swipe left: next picture) or -1 (swipe right: previous).
  */
 @Composable
 fun ClockScreen(
@@ -81,11 +88,28 @@ fun ClockScreen(
     background: Painter?,
     onTap: () -> Unit,
     modifier: Modifier = Modifier,
+    onSwipe: (Int) -> Unit = {},
 ) {
+    val swipe = if (state.night) {
+        Modifier
+    } else {
+        Modifier.pointerInput(onSwipe) {
+            val threshold = SWIPE_THRESHOLD.toPx()
+            var total = 0f
+            detectHorizontalDragGestures(
+                onDragStart = { total = 0f },
+                onDragEnd = { if (kotlin.math.abs(total) >= threshold) onSwipe(if (total < 0) 1 else -1) },
+            ) { change, dx ->
+                change.consume()
+                total += dx
+            }
+        }
+    }
     Box(
         modifier
             .fillMaxSize()
             .background(Color.Black)
+            .then(swipe)
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onTap),
     ) {
         if (state.night) {

@@ -66,4 +66,22 @@ class BackgroundResolverTest {
     @Test fun pickDailyBeforeEpochDoesNotCrash() {
         assertThat(pickDailyImage(listOf("a", "b", "c"), LocalDate.of(1960, 1, 1))).isNotNull()
     }
+
+    @Test fun shiftImageWrapsBothWays() {
+        val names = listOf("c", "a", "b")
+        assertThat(shiftImage(names, "a", 1)).isEqualTo("b")
+        assertThat(shiftImage(names, "c", 1)).isEqualTo("a")
+        assertThat(shiftImage(names, "a", -1)).isEqualTo("c")
+        assertThat(shiftImage(names, "b", 7)).isEqualTo("c")
+        assertThat(shiftImage(names, null, 0)).isEqualTo("a")
+        assertThat(shiftImage(names, "missing", 1)).isEqualTo("b")
+        assertThat(shiftImage(emptyList(), "a", 1)).isNull()
+    }
+
+    @Test fun shiftedChoice() {
+        assertThat(BackgroundChoice.Bundled(BUNDLED_BACKGROUNDS.last()).shifted(1))
+            .isEqualTo(BackgroundChoice.Bundled(BUNDLED_BACKGROUNDS.first()))
+        assertThat(BackgroundChoice.DeviceFolder("t", BackgroundRotation.DAILY, shift = 2).shifted(-1))
+            .isEqualTo(BackgroundChoice.DeviceFolder("t", BackgroundRotation.DAILY, shift = 1))
+    }
 }
