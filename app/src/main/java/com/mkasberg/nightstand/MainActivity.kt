@@ -170,6 +170,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
+        container.uiVisible = true
         light.start()
         registerReceiver(
             timeReceiver,
@@ -200,6 +201,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onStop() {
+        container.uiVisible = false
         light.stop()
         unregisterReceiver(timeReceiver)
         container.soundPreview.stop()

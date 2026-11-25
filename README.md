@@ -17,6 +17,7 @@ The APK is at `app/build/outputs/apk/debug/app-debug.apk` (debug-signed, fine fo
     ./gradlew :app:verifyPaparazziDebug   # JUnit tests + screenshot checks (the whole unit-test suite)
     ./gradlew :app:testDebugUnitTest      # unit tests only, no screenshot verification
     ./gradlew :app:lintDebug
+    ANDROID_SERIAL=<emulator serial> ./gradlew :app:connectedDebugAndroidTest   # AlarmManager scheduling, receivers, MainActivity
 
 Screenshot tests use [Paparazzi](https://github.com/cashapp/paparazzi) at the device's exact screen
 (960 x 480 px, 195 dpi) through the shared `EchoShow5` config in
@@ -47,3 +48,16 @@ The bundled alarm sounds (`app/src/main/res/raw/sound_*.ogg`) are synthesized by
 one is 44.1 kHz mono and loops without a click. Regenerate them with:
 
     python3 tools/generate_sounds.py
+
+## Notes on the system integration
+
+- Alarms use `AlarmManager.setAlarmClock` (one entry, the overall next alarm). `AlarmReceiver` starts the
+  foreground `AlarmService`, which shows a full-screen-intent notification (turns the screen on over the
+  lock screen) and lets `AlarmRinger` play the sound, enforce the 5-minute timeout and handle snooze/dismiss.
+  Set the device's screen lock to None.
+- The sunrise ramp start is persisted in `RuntimeState`, so a restart in the middle of a ramp resumes it.
+- The first launch asks to exclude the app from battery optimisation.
+- Ambient light: the sensor drives night mode through `LuxNightDetector`. The screen's own glow can keep the
+  reading above the night threshold; night mode dims the backlight to the minimum, which should remove most
+  of it. Tune `nightLux` and `dayLux` on the device.
+- `ManualSeedTool` (androidTest) adds an alarm a few minutes out for manual emulator checks; see its comment.
