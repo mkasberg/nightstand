@@ -8,13 +8,19 @@ import com.mkasberg.nightstand.data.SettingsRepository
 import com.mkasberg.nightstand.weather.WeatherRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import java.time.Duration
 
 /**
- * Refreshes the forecast every 30 minutes while the process runs, right away on start, and whenever a
- * network becomes available again. The repository hides the forecast when a fetch fails (offline).
+ * Refreshes the forecast right away on start and whenever the weather location changes, then every
+ * 30 minutes while the process runs. A failed fetch is retried sooner (1, 2, 4, ... minutes, capped at the
+ * regular interval), and also whenever a network becomes available again. The repository hides the
+ * forecast while fetches fail.
  */
 class WeatherRefresher(
     private val context: Context,
@@ -27,9 +33,13 @@ class WeatherRefresher(
 
     fun start() {
         scope.launch {
-            while (true) {
-                refresh()
-                delay(WeatherRepository.REFRESH_INTERVAL.toMillis())
+            // collectLatest restarts the schedule (and refreshes immediately) when the location changes.
+            settings.settings.map { it.weatherLocation }.distinctUntilChanged().collectLatest {
+                var failures = 0
+                while (true) {
+                    failures = if (refresh()) 0 else failures + 1
+                    delay(delayAfter(failures).toMillis())
+                }
             }
         }
         runCatching {
@@ -44,16 +54,27 @@ class WeatherRefresher(
         }.onFailure { Log.w(TAG, "no network callback: $it") }
     }
 
-    private suspend fun refresh(minGapMillis: Long = 0) = mutex.withLock {
+    /** Returns false when the fetch failed; a debounced (skipped) refresh counts as success. */
+    private suspend fun refresh(minGapMillis: Long = 0): Boolean = mutex.withLock {
         val now = System.currentTimeMillis()
-        if (now - lastRefreshAt < minGapMillis) return@withLock
+        if (now - lastRefreshAt < minGapMillis) return@withLock true
         lastRefreshAt = now
         val s = settings.get()
-        weather.refresh(s.weatherLocation, s.temperatureUnit)
+        val error = weather.refresh(s.weatherLocation, s.temperatureUnit)
+        if (error != null) Log.w(TAG, "weather refresh failed: $error")
+        error == null
     }
 
-    private companion object {
-        const val TAG = "WeatherRefresher"
-        const val NETWORK_DEBOUNCE_MILLIS = 15_000L
+    companion object {
+        private const val TAG = "WeatherRefresher"
+        private const val NETWORK_DEBOUNCE_MILLIS = 15_000L
+        private val FIRST_RETRY: Duration = Duration.ofMinutes(1)
+
+        /** Wait before the next fetch after [consecutiveFailures] failed fetches in a row (0 = last one worked). */
+        fun delayAfter(consecutiveFailures: Int): Duration {
+            if (consecutiveFailures <= 0) return WeatherRepository.REFRESH_INTERVAL
+            val backoff = FIRST_RETRY.multipliedBy(1L shl (consecutiveFailures - 1).coerceAtMost(10))
+            return minOf(backoff, WeatherRepository.REFRESH_INTERVAL)
+        }
     }
 }

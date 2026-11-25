@@ -124,11 +124,10 @@ class ClockViewModel(
                 delay(if (ramp.value != null) ClockTicker.RAMP_TICK_MILLIS else ClockTicker.millisUntilNextMinute(clock))
             }
         }
+        // Location changes are fetched by WeatherRefresher; a unit change only re-maps the last fetch.
         viewModelScope.launch {
-            var lastLocation: Any? = Unit
-            settingsRepository.settings.map { it.weatherLocation to it.temperatureUnit }.distinctUntilChanged().collect { (loc, unit) ->
-                if (loc == lastLocation) weatherRepository.changeUnit(unit) else weatherRepository.refresh(loc, unit)
-                lastLocation = loc
+            settingsRepository.settings.map { it.temperatureUnit }.distinctUntilChanged().collect { unit ->
+                weatherRepository.changeUnit(unit)
             }
         }
     }
