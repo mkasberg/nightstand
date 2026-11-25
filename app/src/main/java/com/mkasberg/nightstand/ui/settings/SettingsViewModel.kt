@@ -22,12 +22,16 @@ import kotlinx.coroutines.launch
 class SettingsViewModel(
     private val settingsRepository: SettingsRepository,
     private val geocodingClient: GeocodingClient,
+    /** Id of the sound being previewed; the player is the source of truth since a preview ends by itself. */
+    private val previewing: StateFlow<String?> = MutableStateFlow(null),
+    private val togglePreview: (String) -> Unit = {},
     debounceMillis: Long = 400,
 ) : ViewModel() {
-    constructor(c: AppContainer) : this(c.settingsRepository, c.geocodingClient)
+    constructor(c: AppContainer) : this(
+        c.settingsRepository, c.geocodingClient, c.soundPreview.playing, c.soundPreview::toggle,
+    )
 
     private val search = MutableStateFlow(WeatherSearchUi())
-    private val previewing = MutableStateFlow<String?>(null)
 
     val uiState: StateFlow<SettingsUiState> = combine(settingsRepository.settings, search, previewing) { s, q, p ->
         SettingsUiState(settings = s, search = q, previewingSoundId = p)
@@ -70,13 +74,11 @@ class SettingsViewModel(
         viewModelScope.launch { settingsRepository.update { it.copy(weatherLocation = null) } }
     }
 
-    /** Phase 4: call with the tree URI the system folder picker returned. */
+    /** Call with the tree URI the system folder picker returned. */
     fun onFolderPicked(treeUri: String) {
         viewModelScope.launch { settingsRepository.update { it.copy(background = BackgroundSource.DeviceFolder(treeUri)) } }
     }
 
-    /** Phase 4: toggles the preview flag; the sound player lives in the service layer. */
-    fun onPreviewSound(id: String) {
-        previewing.value = if (previewing.value == id) null else id
-    }
+    /** Starts the preview of sound [id], or stops it when it is already playing. */
+    fun onPreviewSound(id: String) = togglePreview(id)
 }

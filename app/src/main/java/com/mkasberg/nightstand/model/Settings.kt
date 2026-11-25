@@ -124,4 +124,13 @@ data class RuntimeState(
     /** Alarm id to the instant its snooze ends. */
     val snoozedUntil: Map<String, @Serializable(with = InstantMillisSerializer::class) Instant> = emptyMap(),
     val nightOverride: NightOverride? = null,
+    /** The silent sunrise that started most recently; lets a restarted process resume a ramp in progress. */
+    val sunrise: SunriseRampState? = null,
+)
+
+/** A sunrise ramp that started at [startAt] and lasts [rampMinutes] (see `SunriseRamp`). */
+@Serializable
+data class SunriseRampState(
+    @Serializable(with = InstantMillisSerializer::class) val startAt: Instant,
+    val rampMinutes: Int,
 )

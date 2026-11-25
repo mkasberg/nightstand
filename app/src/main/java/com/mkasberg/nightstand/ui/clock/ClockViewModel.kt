@@ -49,7 +49,7 @@ object ClockTicker {
 
 /**
  * State of the clock screen and its quick menu. Decides day vs night with [NightModePolicy] from the settings,
- * the persisted override, the schedule and an optional light-sensor snapshot (fed by Phase 4).
+ * the persisted override, the schedule and an optional light-sensor snapshot (fed by the activity).
  */
 class ClockViewModel(
     private val settingsRepository: SettingsRepository,
@@ -133,16 +133,21 @@ class ClockViewModel(
         }
     }
 
-    // ---- inputs from the system layer (Phase 4) ----
+    // ---- inputs from the system layer ----
 
-    /** Phase 4: feed the detector's snapshot from the light sensor; null when the sensor is unavailable. */
+    /** Feed the detector's snapshot from the light sensor; null when the sensor is unavailable. */
     fun onLightSensorSnapshot(snapshot: DetectorSnapshot?) {
         sensor.value = snapshot
     }
 
-    /** Phase 4: set while a sunrise alarm is brightening the screen; null otherwise. */
+    /** Set while a sunrise alarm is brightening the screen; null otherwise. */
     fun onSunriseRamp(r: SunriseRamp?) {
         ramp.value = r
+        _now.value = ZonedDateTime.now(clock)
+    }
+
+    /** The system time or time zone changed: show the new time and date right away. */
+    fun onTimeChanged() {
         _now.value = ZonedDateTime.now(clock)
     }
 
