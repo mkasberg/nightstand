@@ -69,7 +69,9 @@ class SettingsScreenshotTest {
     fun weatherEmptyBlue() = show(SettingsSection.WEATHER, SettingsUiState(Settings(menuAccent = MenuAccent.BLUE)))
 
     @Test
-    fun backgrounds() = show(SettingsSection.BACKGROUNDS, SettingsUiState(base.copy(darkenOverlay = 0.3f)))
+    fun backgrounds() = show(
+        SettingsSection.BACKGROUNDS, SettingsUiState(base.copy(rotation = BackgroundRotation.NEVER, darkenOverlay = 0.3f)),
+    )
 
     @Test
     fun backgroundsDeviceFolderDaily() = show(

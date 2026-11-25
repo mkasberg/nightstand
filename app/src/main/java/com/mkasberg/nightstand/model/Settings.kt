@@ -75,7 +75,7 @@ data class Settings(
     val temperatureUnit: TemperatureUnit = TemperatureUnit.F,
     // Backgrounds
     val background: BackgroundSource = BackgroundSource.Bundled("lake-mcdonald-alpenglow"),
-    val rotation: BackgroundRotation = BackgroundRotation.NEVER,
+    val rotation: BackgroundRotation = BackgroundRotation.DAILY,
     /** Black overlay strength 0..1 over the background. */
     val darkenOverlay: Float = 0.3f,
     // Sounds
