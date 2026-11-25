@@ -32,6 +32,7 @@ import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.FirstBaseline
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Constraints
 import kotlin.math.roundToInt
@@ -141,9 +142,7 @@ private fun BoxScope.DayClock(state: ClockUiState, background: Painter?) {
         },
     )
 
-    if (state.forecast != null) {
-        WeatherPanel(state.forecast, Modifier.align(Alignment.TopStart).padding(top = 24.pd, start = 28.pd))
-    }
+    WeatherAndClock(state)
     if (state.nextAlarm != null) {
         Row(
             Modifier.align(Alignment.TopEnd).padding(top = 26.pd, end = 30.pd).alpha(0.9f),
@@ -157,24 +156,6 @@ private fun BoxScope.DayClock(state: ClockUiState, background: Painter?) {
                 maxLines = 1,
             )
         }
-    }
-    // With the weather panel the clock sits low to leave it room; without it, the clock is centered.
-    val clockPlacement = if (state.forecast != null) {
-        Modifier.align(Alignment.BottomCenter).padding(bottom = 44.pd)
-    } else {
-        Modifier.align(Alignment.Center)
-    }
-    Column(
-        clockPlacement.fillMaxWidth(),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        TimeLine(state.time, 188.0, Color.White, shadow = TextShadow)
-        Text(
-            state.date,
-            Modifier.padding(top = 12.pd),
-            style = TextStyle(color = Color.White, fontSize = 30.ps, lineHeight = 45.ps, fontWeight = FontWeight.Medium, shadow = TextShadow),
-            maxLines = 1,
-        )
     }
     if (state.sunriseOverlayAlpha > 0f) {
         Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = state.sunriseOverlayAlpha.coerceIn(0f, 1f))))
@@ -248,13 +229,58 @@ private fun BoxScope.NightClock(state: ClockUiState) {
     }
 }
 
+/**
+ * The weather panel (top left) and the clock with its date. The clock is centered vertically, but pushed
+ * down if it would overlap today's weather; tomorrow's smaller block is ignored for that.
+ */
 @Composable
-fun WeatherPanel(forecast: Forecast, modifier: Modifier = Modifier) {
-    Column(modifier.width(330.pd)) {
-        DayBlock("Today", forecast.today, large = true)
-        DayBlock("Tomorrow", forecast.tomorrow, large = false, Modifier.padding(top = 16.pd).alpha(0.92f))
+private fun WeatherAndClock(state: ClockUiState) {
+    val forecast = state.forecast
+    Layout(
+        content = {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                TimeLine(state.time, 188.0, Color.White, shadow = TextShadow)
+                Text(
+                    state.date,
+                    Modifier.padding(top = 12.pd),
+                    style = TextStyle(color = Color.White, fontSize = 30.ps, lineHeight = 45.ps, fontWeight = FontWeight.Medium, shadow = TextShadow),
+                    maxLines = 1,
+                )
+            }
+            if (forecast != null) {
+                DayBlock("Today", forecast.today, large = true, Modifier.width(WEATHER_WIDTH))
+                DayBlock("Tomorrow", forecast.tomorrow, large = false, Modifier.alpha(0.92f))
+            }
+        },
+        modifier = Modifier.fillMaxSize(),
+    ) { measurables, constraints ->
+        val loose = constraints.copy(minWidth = 0, minHeight = 0)
+        val clock = measurables[0].measure(loose)
+        val today = measurables.getOrNull(1)?.measure(loose)
+        val top = WEATHER_TOP.roundToPx()
+        val start = WEATHER_START.roundToPx()
+        // Tomorrow may sit beside the clock: keep it left of the clock's digits (it wraps, then ellipsizes).
+        val clockLeft = (constraints.maxWidth - clock.width) / 2
+        val tomorrowWidth = (clockLeft - start - TOMORROW_CLOCK_GAP.roundToPx()).coerceIn(0, WEATHER_WIDTH.roundToPx())
+        val tomorrow = measurables.getOrNull(2)?.measure(loose.copy(maxWidth = tomorrowWidth))
+        val centeredY = (constraints.maxHeight - clock.height) / 2
+        val clockY = if (today == null) centeredY else maxOf(centeredY, top + today.height + CLOCK_GAP.roundToPx())
+        layout(constraints.maxWidth, constraints.maxHeight) {
+            today?.place(start, top)
+            if (today != null) tomorrow?.place(start, top + today.height + TOMORROW_GAP.roundToPx())
+            clock.place((constraints.maxWidth - clock.width) / 2, clockY)
+        }
     }
 }
+
+private val WEATHER_TOP = 24.pd
+private val WEATHER_START = 28.pd
+private val TOMORROW_GAP = 16.pd
+private val WEATHER_WIDTH = 330.pd
+/** Least space between tomorrow's text and the clock's digits. */
+private val TOMORROW_CLOCK_GAP = 16.pd
+/** Least space between the bottom of today's weather and the clock's line box (the digits sit lower). */
+private val CLOCK_GAP = 0.pd
 
 @Composable
 private fun DayBlock(label: String, day: DayForecast, large: Boolean, modifier: Modifier = Modifier) {
@@ -299,7 +325,7 @@ private fun DayBlock(label: String, day: DayForecast, large: Boolean, modifier: 
                 color = Color.White, fontSize = (if (large) 16.5 else 13.5).ps,
                 lineHeight = (if (large) 16.5 * 1.35 else 13.5 * 1.35).ps, shadow = shadow,
             ),
-            maxLines = if (large) 2 else 1,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
     }

@@ -17,7 +17,8 @@ data class Forecast(val today: DayForecast, val tomorrow: DayForecast, val unit:
 /** Builds a [Forecast] from NWS periods. */
 object ForecastMapper {
     const val TODAY_DESCRIPTION_MAX = 90
-    const val TOMORROW_DESCRIPTION_MAX = 48
+    /** Generous: the UI wraps tomorrow to two lines and ellipsizes to fit beside the clock. */
+    const val TOMORROW_DESCRIPTION_MAX = 120
 
     /**
      * Periods alternate day/night starting at "now".
@@ -29,7 +30,7 @@ object ForecastMapper {
      * Returns null if there is not enough data (no today period or no tomorrow daytime period).
      *
      * Descriptions: today uses the first one or two sentences of `detailedForecast` that fit in
-     * [TODAY_DESCRIPTION_MAX] chars; tomorrow is one line (`shortForecast`, truncated).
+     * [TODAY_DESCRIPTION_MAX] chars; tomorrow is `shortForecast` (truncated at [TOMORROW_DESCRIPTION_MAX]).
      */
     fun map(periods: List<NwsPeriod>, unit: TemperatureUnit): Forecast? {
         val first = periods.firstOrNull() ?: return null
