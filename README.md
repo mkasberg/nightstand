@@ -43,7 +43,11 @@ The clock typeface is Outfit Bold, licensed under the SIL OFL (`app/src/main/ass
 
 ## Alarm sounds
 
-The bundled alarm sounds (`app/src/main/res/raw/sound_*.ogg`) are synthesized by `tools/generate_sounds.py`
+The bundled songs (`app/src/main/res/raw/sound_*.mp3`: "Blippy Trance" (the default), "Bit Quest", "How it Begins"
+and "Kawai Kitsune") are by Kevin MacLeod (incompetech.com), licensed under Creative Commons: By Attribution 4.0
+(http://creativecommons.org/licenses/by/4.0/); attribution is in `app/src/main/assets/licenses/CC-BY-4.0-Kevin-MacLeod.txt`.
+
+The short bundled tones (`app/src/main/res/raw/sound_*.ogg`) are synthesized by `tools/generate_sounds.py`
 (Python standard library plus `ffmpeg` for the OGG encoding), so they are original work released as CC0. Each
 one is 44.1 kHz mono and loops without a click. Regenerate them with:
 

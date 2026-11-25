@@ -93,40 +93,10 @@ def classic_beep():
     return loop
 
 
-def morning_birds():
-    """Chirping bird-like phrases made of gliding sine sweeps. 8 s."""
-    rng = random.Random(7)
-    loop = Loop(8.0)
-
-    def chirp(f0, f1, dur, vibrato):
-        n = int(dur * RATE)
-        out, phase = [], 0.0
-        for k in range(n):
-            t = k / RATE
-            p = t / dur
-            f = f0 + (f1 - f0) * p + vibrato * math.sin(2 * math.pi * 38 * t)
-            phase += 2 * math.pi * f / RATE
-            env = math.sin(math.pi * p) ** 1.5
-            out.append(env * (math.sin(phase) + 0.25 * math.sin(2 * phase)))
-        return out
-
-    t = 0.1
-    while t < 7.3:
-        for _ in range(rng.randint(3, 6)):
-            f0 = rng.choice((2400, 2800, 3200, 3600))
-            f1 = f0 + rng.choice((-900, -500, 600, 1100))
-            dur = rng.uniform(0.06, 0.13)
-            loop.add(t, chirp(f0, f1, dur, rng.choice((0, 120, 250))))
-            t += dur + rng.uniform(0.04, 0.09)
-        t += rng.uniform(0.5, 1.0)
-    return loop
-
-
 SOUNDS = {
     "sound_soft_chime": soft_chime,
     "sound_marimba": marimba,
     "sound_classic_beep": classic_beep,
-    "sound_morning_birds": morning_birds,
 }
 
 

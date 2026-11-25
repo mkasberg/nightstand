@@ -80,7 +80,7 @@ An always-on bedside alarm clock app for an Amazon Echo Show 5 running LineageOS
 - One alarm volume for all alarms (setting).
 - Sunrise alarms are silent only; no backup sound.
 - Dismissing an alarm switches to day mode and keeps it there.
-- **Bundled sounds:** a few alarm sounds will ship with the app; still to be found (free licence, e.g. CC0). Users can also pick any audio file on the device.
+- **Bundled sounds:** four songs by Kevin MacLeod (CC BY 4.0; default "Blippy Trance") plus a few synthesized CC0 tones ship with the app. Users can also pick any audio file on the device.
 
 ## Weather
 

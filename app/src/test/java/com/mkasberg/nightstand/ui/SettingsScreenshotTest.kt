@@ -82,7 +82,7 @@ class SettingsScreenshotTest {
     )
 
     @Test
-    fun sounds() = show(SettingsSection.SOUNDS, SettingsUiState(base, previewingSoundId = "morning-birds"))
+    fun sounds() = show(SettingsSection.SOUNDS, SettingsUiState(base, previewingSoundId = "bit-quest"))
 
     private companion object {
         val BUNDLED = com.mkasberg.nightstand.background.BUNDLED_BACKGROUNDS
