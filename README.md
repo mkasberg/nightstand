@@ -31,6 +31,21 @@ Built for the **Echo Show 5 (2nd gen) running LineageOS 18.1**.
 
 ## Install
 
+Nightstand is an ordinary Android app, so the Echo Show first has to be jailbroken and running LineageOS:
+
+1. **Unlock the bootloader** with the amonet jailbreak:
+   [Unlock/Root/TWRP/Unbrick Amazon Echo Show 5 2nd gen (cronos)](https://xdaforums.com/t/unlock-root-twrp-unbrick-amazon-echo-show-5-2nd-gen-2021-cronos.4772596/)
+   (XDA Forums).
+2. **Install LineageOS 18.1:**
+   [LineageOS 18.1 for the Amazon Echo Show 5 (2021)](https://xdaforums.com/t/rom-unofficial-11-cronos-lineageos-18-1-for-the-amazon-echo-show-5-2021.4772598/)
+   (XDA Forums).
+3. **Sideload Nightstand** (below).
+
+Derek Seaman's [Hacking your Echo Show 5 and 8](https://www.derekseaman.com/2025/11/home-assistant-hacking-your-echo-show-5-and-8.html)
+walks through steps 1 and 2 in detail.
+
+Then install the app:
+
 1. Download `nightstand-vX.Y.Z.apk` from the latest
    [release](https://github.com/mkasberg/nightstand/releases/latest).
 2. Sideload it. With **USB debugging** turned on in the Echo Show's Developer options and the device connected
