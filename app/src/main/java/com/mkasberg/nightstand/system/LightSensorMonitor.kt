@@ -62,7 +62,6 @@ class LightSensorMonitor(
         val lux = event.values.firstOrNull() ?: return
         val before = detector.state
         detector.onReading(clock.instant(), lux)
-        Log.d(TAG, "lux=$lux state=${detector.state}")
         if (before != detector.state) Log.i(TAG, "night detector -> ${detector.state} at lux=$lux")
         onSnapshot(detector.snapshot())
     }

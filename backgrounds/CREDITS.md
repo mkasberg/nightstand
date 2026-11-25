@@ -1,11 +1,13 @@
 # Background credits
 
+The pictures themselves are in `app/src/main/assets/backgrounds/`.
+
 Every bundled background is a photo from Flickr under an open license. Each license below was checked on the photo's Flickr page.
 
 **Changes:** every picture here has been cropped and resized to 960 × 480 for the Echo Show 5 screen. Apart from that, none have been edited.
 
 **License terms:**
-- **CC BY 2.0:** the photographer must be credited. The credit lines below cover that, and the app should show them, for example on an "About backgrounds" screen.
+- **CC BY 2.0:** the photographer must be credited. The credit lines below cover that, and the app shows them on its Credits screen.
 - **CC BY-SA 2.0:** credit is required, and our cropped versions are shared under the same CC BY-SA 2.0 license.
 - **Public Domain Mark** and **CC0:** no conditions. Credit is given anyway.
 
