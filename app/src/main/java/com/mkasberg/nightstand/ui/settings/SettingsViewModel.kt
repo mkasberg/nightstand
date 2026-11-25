@@ -62,8 +62,13 @@ class SettingsViewModel(
         queries.value = text
     }
 
-    fun onSettings(settings: Settings) {
-        viewModelScope.launch { settingsRepository.update { settings } }
+    /**
+     * Applies [transform] to the stored settings. Takes a transform, not a whole [Settings], so a stale UI
+     * snapshot (e.g. the default shown before the store loads) can never overwrite other fields such as
+     * the weather location.
+     */
+    fun onSettings(transform: (Settings) -> Settings) {
+        viewModelScope.launch { settingsRepository.update(transform) }
     }
 
     fun onSelectPlace(place: Place) {
