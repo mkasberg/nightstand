@@ -34,6 +34,12 @@ object Fixtures {
         unit = TemperatureUnit.F,
     )
 
+    val shortForecast = Forecast(
+        today = DayForecast(52, 31, WeatherIcon.SUNNY, "Sunny", "Sunny."),
+        tomorrow = DayForecast(41, 24, WeatherIcon.CLOUDY, "Cloudy", "Cloudy"),
+        unit = TemperatureUnit.F,
+    )
+
     val longForecast = Forecast(
         today = DayForecast(
             68, 49, WeatherIcon.THUNDERSTORM, "Showers And Thunderstorms",

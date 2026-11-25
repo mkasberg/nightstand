@@ -231,7 +231,8 @@ private fun BoxScope.NightClock(state: ClockUiState) {
 
 /**
  * The weather panel (top left) and the clock with its date. The clock is centered vertically, but pushed
- * down if it would overlap today's weather; tomorrow's smaller block is ignored for that.
+ * down if it would overlap today's weather; tomorrow's smaller block is ignored for that. Today's block and
+ * the clock have fixed heights, so the clock only moves when the weather appears or disappears.
  */
 @Composable
 private fun WeatherAndClock(state: ClockUiState) {
@@ -326,6 +327,8 @@ private fun DayBlock(label: String, day: DayForecast, large: Boolean, modifier: 
                 lineHeight = (if (large) 16.5 * 1.35 else 13.5 * 1.35).ps, shadow = shadow,
             ),
             maxLines = 2,
+            // Today always takes two lines so its height, and with it the clock's position, never changes.
+            minLines = if (large) 2 else 1,
             overflow = TextOverflow.Ellipsis,
         )
     }
