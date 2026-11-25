@@ -1,18 +1,74 @@
 # Nightstand
 
-An always-on bedside alarm clock for an Amazon Echo Show 5 (2nd gen, LineageOS 18.1, Android 11,
-960 x 480 landscape, no Google Play Services). Kotlin + Jetpack Compose. See [SPEC.md](SPEC.md) for the
-full design and `prototypes/index.html` for the screen prototypes.
+**Turn an Amazon Echo Show 5 into the bedside clock it should have been.** Big, legible time, today's
+and tomorrow's forecast at a glance, beautiful backgrounds by day, and a screen that goes nearly black at night.
+No Amazon account, no cloud, no Google Play Services.
 
-## Build
+![Nightstand's clock screen: 7:15 AM over a mountain lake at dusk, with today's and tomorrow's forecast in the top left and the next alarm in the top right](app/src/test/snapshots/images/com.mkasberg.nightstand.ui_ClockScreenshotTest_day12HourWithWeatherAndAlarm.png)
+
+Built for the **Echo Show 5 (2nd gen) running LineageOS 18.1**.
+
+## Features
+
+- **A clock you can read from bed.** Huge bold time, date beneath it, 12- or 24-hour, and a small next-alarm
+  indicator.
+- **Weather at a glance.** Today's and tomorrow's high, low and forecast from the National Weather Service. Search
+  by city or ZIP code; no API key, no account. (US only.)
+- **A true night mode.** The screen goes black with the time as a thin, dim red outline and the backlight at its
+  minimum, so it won't light up the room. It switches on by the room's light sensor or at sunset.
+- **Gentle alarms.** Repeating or one-time alarms whose sound fades in over 90 seconds, with snooze on the volume
+  buttons and an automatic stop after 5 minutes.
+- **Silent sunrise alarms.** Instead of a sound, the screen brightens slowly from darkness over 5 to 15 minutes.
+- **Beautiful backgrounds.** 15 openly licensed landscape photos included, or point it at your own folder of
+  pictures and rotate them daily.
+- **Bundled alarm music.** Four songs by Kevin MacLeod plus synthesized tones, or any audio file on the device.
+- **Always on, always there.** Runs as the home screen, so the clock is back after every reboot and every press of
+  Home. Tap the clock for a quick menu: dismiss the next alarm early, switch day/night, alarms, settings, other apps.
+
+| Alarms | Settings |
+|---|---|
+| ![The Alarms screen: repeating, one-time and sunrise alarms with on/off switches](app/src/test/snapshots/images/com.mkasberg.nightstand.ui_AlarmsScreenshotTest_alarmsAmber.png) | ![The Backgrounds settings screen: a grid of bundled landscape photos with rotate and darken options](app/src/test/snapshots/images/com.mkasberg.nightstand.ui_SettingsScreenshotTest_backgrounds.png) |
+
+## Install
+
+1. Download `app-debug.apk` from the `nightstand-debug-apk` artifact of the latest
+   [Build workflow run](https://github.com/mkasberg/nightstand/actions/workflows/build.yml), or build it yourself
+   (see [Development](#development)).
+2. Sideload it:
+
+       adb install -r app-debug.apk
+
+3. **Make it the home app.** Press Home, then choose **Nightstand** and **Always**. (Or Settings > Apps >
+   Default apps > Home app > Nightstand.)
+4. **Exclude it from battery optimisation** (the app asks on first launch, or Settings > Apps > Nightstand > Battery).
+5. **Set the screen lock to None**, so alarms can turn the screen on over the lock screen.
+
+The Quick menu's **Other apps** opens the regular LineageOS launcher whenever you need it.
+
+## Development
+
+Kotlin + Jetpack Compose. See [SPEC.md](SPEC.md) for the full design and `prototypes/index.html` for the screen
+prototypes.
+
+### Target device
+
+| | |
+|---|---|
+| Device | Echo Show 5, 2nd gen (`cronos`) |
+| OS | LineageOS 18.1 (Android 11, API 30), 32-bit ARM |
+| Screen | 960 x 480 px landscape, 195 dpi |
+| Google Play Services | Not installed; the app uses no Google libraries that need it |
+
+### Build
 
 Requires JDK 17+ and the Android SDK (`ANDROID_HOME`). Gradle downloads missing SDK pieces.
 
     ./gradlew assembleDebug
 
-The APK is at `app/build/outputs/apk/debug/app-debug.apk` (debug-signed, fine for sideloading).
+The APK is at `app/build/outputs/apk/debug/app-debug.apk` (debug-signed, fine for sideloading). Install it with
+`adb install -r app/build/outputs/apk/debug/app-debug.apk`.
 
-## Test
+### Test
 
     ./gradlew :app:verifyPaparazziDebug   # JUnit tests + screenshot checks (the whole unit-test suite)
     ./gradlew :app:testDebugUnitTest      # unit tests only, no screenshot verification
@@ -21,22 +77,12 @@ The APK is at `app/build/outputs/apk/debug/app-debug.apk` (debug-signed, fine fo
 
 Screenshot tests use [Paparazzi](https://github.com/cashapp/paparazzi) at the device's exact screen
 (960 x 480 px, 195 dpi) through the shared `EchoShow5` config in
-`app/src/test/java/com/mkasberg/nightstand/testing/EchoShow5.kt`. Goldens live in `app/src/test/snapshots`.
-After an intended UI change, re-record and commit them:
+`app/src/test/java/com/mkasberg/nightstand/testing/EchoShow5.kt`. Goldens live in `app/src/test/snapshots`
+(the screenshot at the top of this README is one of them). After an intended UI change, re-record and commit them:
 
     ./gradlew :app:recordPaparazziDebug
 
-## Install
-
-    adb install -r app/build/outputs/apk/debug/app-debug.apk
-
-## Set as the default home app
-
-Press Home, then choose **Nightstand** and **Always** when Android asks which home app to use. Or open
-Settings > Apps > Default apps > Home app and pick Nightstand. After that the clock shows after every boot
-and every press of Home. Also exclude it from battery optimisation (Settings > Apps > Nightstand > Battery).
-
-## Backgrounds and fonts
+### Backgrounds and fonts
 
 Bundled backgrounds (960 x 480 JPEG) are in `app/src/main/assets/backgrounds/` (copies of `backgrounds/`).
 They are openly licensed Flickr photos; `backgrounds/CREDITS.md` lists each one's photographer, source and
@@ -45,7 +91,7 @@ settings). To add a picture, put it in both folders and add its credit to `CREDI
 `BUNDLED_BACKGROUND_CREDITS` in `background/BackgroundCredits.kt` (the bundled list comes from there).
 The clock typeface is Outfit Bold, licensed under the SIL OFL (`app/src/main/assets/licenses/OFL-Outfit.txt`).
 
-## Alarm sounds
+### Alarm sounds
 
 The bundled songs (`app/src/main/res/raw/sound_*.mp3`: "Blippy Trance" (the default), "Bit Quest", "How it Begins"
 and "Kawai Kitsune") are by Kevin MacLeod (incompetech.com), licensed under Creative Commons: By Attribution 4.0
@@ -57,14 +103,12 @@ one is 44.1 kHz mono and loops without a click. Regenerate them with:
 
     python3 tools/generate_sounds.py
 
-## Notes on the system integration
+### Notes on the system integration
 
 - Alarms use `AlarmManager.setAlarmClock` (one entry, the overall next alarm). `AlarmReceiver` starts the
   foreground `AlarmService`, which shows a full-screen-intent notification (turns the screen on over the
   lock screen) and lets `AlarmRinger` play the sound, enforce the 5-minute timeout and handle snooze/dismiss.
-  Set the device's screen lock to None.
 - The sunrise ramp start is persisted in `RuntimeState`, so a restart in the middle of a ramp resumes it.
-- The first launch asks to exclude the app from battery optimisation.
 - Ambient light: the sensor drives night mode through `LuxNightDetector`. The screen's own glow can keep the
   reading above the night threshold; night mode dims the backlight to the minimum, which should remove most
   of it. Tune `nightLux` and `dayLux` on the device.
