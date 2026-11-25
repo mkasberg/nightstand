@@ -73,7 +73,7 @@ An always-on bedside alarm clock app for an Amazon Echo Show 5 running LineageOS
   - **Repeat** on chosen weekdays (checkboxes S M T W T F S), or
   - **One time** on a date; it switches itself off after ringing.
 - Wake with:
-  - **Sound** — bundled sounds or any audio file on the device. Volume fades in (configurable, e.g. 60 s). Snooze length configurable (default 9 min).
+  - **Sound** — bundled sounds or any audio file on the device. Volume fades in from very quiet (about 40 dB below) to the alarm volume setting, evenly in loudness, over 90 s by default (configurable). Snooze length configurable (default 9 min).
   - **Sunrise (silent)** — no special screen. At the alarm time, switch to the normal day screen darkened to 10% light (a 90% black overlay), then brighten linearly to 100% over 5–15 minutes (set per alarm). The backlight rises along with it. It ends in day mode.
 - Ringing screen: large **Snooze** and **Dismiss** buttons. The hardware volume buttons also snooze (if the device delivers those key events to the app).
 - An alarm that rings for **5 minutes** unanswered stops and counts as dismissed.
