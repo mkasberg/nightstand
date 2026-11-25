@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Launcher icon background: a dusk sky in the three menu accents (blue-black, purple, amber horizon) with a few stars. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path android:pathData="M0,0h108v108h-108z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="54"
+                android:startY="0"
+                android:endX="54"
+                android:endY="108">
+                <item android:offset="0" android:color="#FF1A1B26" />
+                <item android:offset="0.45" android:color="#FF3B3363" />
+                <item android:offset="0.8" android:color="#FF7A5A8E" />
+                <item android:offset="1" android:color="#FFF2A65A" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path
+        android:fillColor="#FFF1EDF6"
+        android:pathData="M29.1,30a0.9,0.9 0,1 0,1.8 0a0.9,0.9 0,1 0,-1.8 0z
+            M76.9,26a1.1,1.1 0,1 0,2.2 0a1.1,1.1 0,1 0,-2.2 0z
+            M83.3,44a0.7,0.7 0,1 0,1.4 0a0.7,0.7 0,1 0,-1.4 0z
+            M25.3,48a0.7,0.7 0,1 0,1.4 0a0.7,0.7 0,1 0,-1.4 0z" />
+</vector>
