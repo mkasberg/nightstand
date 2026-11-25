@@ -134,8 +134,14 @@ private fun BoxScope.DayClock(state: ClockUiState, background: Painter?) {
             )
         }
     }
+    // With the weather panel the clock sits low to leave it room; without it, the clock is centered.
+    val clockPlacement = if (state.forecast != null) {
+        Modifier.align(Alignment.BottomCenter).padding(bottom = 44.pd)
+    } else {
+        Modifier.align(Alignment.Center)
+    }
     Column(
-        Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(bottom = 44.pd),
+        clockPlacement.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         TimeLine(state.time, 188.0, Color.White, shadow = TextShadow)
