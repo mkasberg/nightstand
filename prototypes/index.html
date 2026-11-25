@@ -303,6 +303,27 @@ body.solo .solo-back:hover, body.solo .solo-back:focus-visible { opacity: 1; }
 }
 .tn .brand svg.i { color: #bb9af7; }
 .tn .a-wake svg.i { color: #7dcfff; }
+/* Tokyo Night v2: purple-forward, each palette color has one job */
+.tn2 {
+  --a-bg: #1a1b26; --a-rail: #16161e; --a-surface: #1f2335; --a-surface2: #292e42; --a-surface3: #3b4261;
+  --a-line: #292e42; --a-ink: #c0caf5; --a-muted: #a9b1d6; --a-dim: #737aa2;
+  --a-accent: #bb9af7; --a-accent-ink: #1a1b26; --a-accent-soft: rgba(187,154,247,.16);
+  --tn-grad: linear-gradient(135deg, #bb9af7 0%, #9d7cd8 45%, #7aa2f7 100%);
+}
+.tn2 .brand { background: var(--tn-grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.tn2 .brand svg.i { color: #bb9af7; }
+.tn2 .rail .ri.on { background: rgba(187,154,247,.14); color: #bb9af7; }
+.tn2 .btn.primary, .tn2 .switch[aria-pressed="true"] { background: var(--tn-grad); }
+.tn2 .seg button[aria-pressed="true"] { background: #bb9af7; color: #1a1b26; }
+.tn2 .card, .tn2 .alarm { box-shadow: inset 0 0 0 1px #292e42; }
+.tn2 .a-time span { color: #9d7cd8; }
+.tn2 .group-label { color: #7aa2f7; }
+.tn2 .val { color: #7dcfff; }
+.tn2 .w-sound svg.i { color: #7dcfff; }
+.tn2 .w-sunrise svg.i { color: #ff9e64; }
+.tn2 .once b { color: #9ece6a; background: rgba(158,206,106,.14); }
+.tn2 .btn.danger { color: #f7768e; }
+.tn2 .swatches span.sel { border-color: #bb9af7; }
 .pairs { display: grid; grid-template-columns: 1fr; gap: 28px; }
 
 @media (prefers-reduced-motion: reduce) {
@@ -491,25 +512,25 @@ body.solo .solo-back:hover, body.solo .solo-back:focus-visible { opacity: 1; }
             <div class="alarm">
               <div class="a-time">6:30<span>AM</span></div>
               <div><div class="a-label">Work days</div><div class="days" data-days="0111110"></div></div>
-              <div class="a-wake"><i data-i="speaker"></i>Morning Birds</div>
+              <div class="a-wake w-sound"><i data-i="speaker"></i>Morning Birds</div>
               <button class="switch" aria-pressed="true" aria-label="Work days alarm on"></button>
             </div>
             <div class="alarm">
               <div class="a-time">8:00<span>AM</span></div>
               <div><div class="a-label">Weekend</div><div class="days" data-days="1000001"></div></div>
-              <div class="a-wake"><i data-i="sunrise"></i>Sunrise · 12 min</div>
+              <div class="a-wake w-sunrise"><i data-i="sunrise"></i>Sunrise · 12 min</div>
               <button class="switch" aria-pressed="true" aria-label="Weekend alarm on"></button>
             </div>
             <div class="alarm">
               <div class="a-time">5:15<span>AM</span></div>
               <div><div class="a-label">Airport</div><div class="once"><b>Once</b>Friday, November 27</div></div>
-              <div class="a-wake"><i data-i="speaker"></i>Classic Beep</div>
+              <div class="a-wake w-sound"><i data-i="speaker"></i>Classic Beep</div>
               <button class="switch" aria-pressed="true" aria-label="Airport alarm on"></button>
             </div>
             <div class="alarm off">
               <div class="a-time">7:00<span>AM</span></div>
               <div><div class="a-label">Every day</div><div class="days" data-days="1111111"></div></div>
-              <div class="a-wake"><i data-i="sunrise"></i>Sunrise · 10 min</div>
+              <div class="a-wake w-sunrise"><i data-i="sunrise"></i>Sunrise · 10 min</div>
               <button class="switch" aria-pressed="false" aria-label="Every day alarm off"></button>
             </div>
           </div></div>
@@ -531,7 +552,7 @@ body.solo .solo-back:hover, body.solo .solo-back:focus-visible { opacity: 1; }
       <div class="screen"><div class="app">
         <nav class="rail" data-rail="alarms"></nav>
         <div class="content">
-          <div class="c-head"><h3><i data-i="back"></i>Edit alarm</h3><div class="actions"><button class="btn ghost">Delete</button><button class="btn primary">Save</button></div></div>
+          <div class="c-head"><h3><i data-i="back"></i>Edit alarm</h3><div class="actions"><button class="btn ghost danger">Delete</button><button class="btn primary">Save</button></div></div>
           <div class="edit">
             <div class="picker">
               <div class="spin" data-spin="h"><button aria-label="Hour up"><i data-i="up"></i></button><output>6</output><button aria-label="Hour down"><i data-i="down"></i></button></div>
@@ -561,21 +582,29 @@ body.solo .solo-back:hover, body.solo .solo-back:focus-visible { opacity: 1; }
 <!-- TOKYO NIGHT -->
 <section class="shot" id="s-tokyo">
   <div class="shot-head">
-    <h2>Menu colors: current vs. Tokyo Night</h2>
-    <p>The same screens in both palettes. Tokyo Night applies to the menus only; the clock screens keep their own colors. Blue is the accent, with Tokyo Night's purple and cyan as small touches on icons.</p>
+    <h2>Menu colors: Tokyo Night, round 2</h2>
+    <p>Round 1 used Tokyo Night's blue for everything, so it read as one flat blue. Round 2 makes purple the main accent and gives each of the other palette colors one job. Purple marks what's selected or switched on, with a purple-to-blue gradient on the main button and switches. Blue is for section labels, cyan for values and sound, orange for sunrise, green for one-time alarms, and red for Delete. The clock screens keep their own colors.</p>
   </div>
   <div class="pairs">
     <div class="frame">
-      <div class="frame-wrap" data-screen="alarms-current" data-clone="alarms"><div class="device"></div></div>
-      <div class="caption"><span><b>Current.</b> Warm charcoal with amber.</span><a href="#alarms-current">Open full screen</a></div>
+      <div class="frame-wrap" data-screen="alarms-tokyo2" data-clone="alarms" data-theme-class="tn2"><div class="device"></div></div>
+      <div class="caption"><span><b>Round 2 · purple.</b> Alarm list.</span><a href="#alarms-tokyo2">Open full screen</a></div>
     </div>
     <div class="frame">
       <div class="frame-wrap" data-screen="alarms-tokyo" data-clone="alarms" data-theme-class="tn"><div class="device"></div></div>
-      <div class="caption"><span><b>Tokyo Night.</b> Alarm list.</span><a href="#alarms-tokyo">Open full screen</a></div>
+      <div class="caption"><span><b>Round 1 · blue.</b> For comparison.</span><a href="#alarms-tokyo">Open full screen</a></div>
     </div>
     <div class="frame">
-      <div class="frame-wrap" data-screen="clock-prefs-tokyo" data-clone="clock-prefs" data-theme-class="tn"><div class="device"></div></div>
-      <div class="caption"><span><b>Tokyo Night.</b> Clock &amp; night settings.</span><a href="#clock-prefs-tokyo">Open full screen</a></div>
+      <div class="frame-wrap" data-screen="alarm-edit-tokyo2" data-clone="alarm-edit" data-theme-class="tn2"><div class="device"></div></div>
+      <div class="caption"><span><b>Round 2 · purple.</b> Edit alarm (interactive).</span><a href="#alarm-edit-tokyo2">Open full screen</a></div>
+    </div>
+    <div class="frame">
+      <div class="frame-wrap" data-screen="clock-prefs-tokyo2" data-clone="clock-prefs" data-theme-class="tn2"><div class="device"></div></div>
+      <div class="caption"><span><b>Round 2 · purple.</b> Clock &amp; night settings.</span><a href="#clock-prefs-tokyo2">Open full screen</a></div>
+    </div>
+    <div class="frame">
+      <div class="frame-wrap" data-screen="alarms-current" data-clone="alarms"><div class="device"></div></div>
+      <div class="caption"><span><b>Original · amber.</b> For comparison.</span><a href="#alarms-current">Open full screen</a></div>
     </div>
   </div>
 </section>
