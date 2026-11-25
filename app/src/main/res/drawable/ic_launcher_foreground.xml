@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Launcher icon foreground: the settings-rail alarm clock (NsIcon.ALARM, 24-unit grid) scaled 2.2x
+     and centred on the 108dp adaptive canvas, inside the 66dp safe zone. Also used as the monochrome layer. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:scaleX="2.2"
+        android:scaleY="2.2"
+        android:translateX="27.6"
+        android:translateY="27.6">
+        <path
+            android:strokeColor="#FFF1EDF6"
+            android:strokeWidth="2"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:pathData="M4,13a8,8 0,1 0,16 0a8,8 0,1 0,-16 0z
+                M12,9v4l2,2
+                M5,3L2,6
+                M22,6l-3,-3" />
+    </group>
+</vector>
