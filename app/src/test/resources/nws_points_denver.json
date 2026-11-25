@@ -1,0 +1,10 @@
+{
+  "properties": {
+    "forecast": "%BASE%/gridpoints/BOU/63,61/forecast",
+    "forecastHourly": "%BASE%/gridpoints/BOU/63,61/forecast/hourly",
+    "gridId": "BOU",
+    "gridX": 62,
+    "gridY": 60,
+    "timeZone": "America/Denver"
+  }
+}

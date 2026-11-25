@@ -1,0 +1,102 @@
+package com.mkasberg.nightstand.weather
+
+import com.google.common.truth.Truth.assertThat
+import com.mkasberg.nightstand.model.TemperatureUnit
+import com.mkasberg.nightstand.model.WeatherLocation
+import kotlinx.coroutines.runBlocking
+import okhttp3.OkHttpClient
+import okhttp3.mockwebserver.Dispatcher
+import okhttp3.mockwebserver.MockResponse
+import okhttp3.mockwebserver.MockWebServer
+import okhttp3.mockwebserver.RecordedRequest
+import org.junit.After
+import org.junit.Before
+import org.junit.Test
+import java.time.Clock
+import java.time.Duration
+import java.time.Instant
+import java.time.ZoneOffset
+import java.util.concurrent.TimeUnit
+
+class WeatherRepositoryTest {
+    private class MutableClock(var now: Instant) : Clock() {
+        override fun getZone() = ZoneOffset.UTC
+        override fun withZone(zone: java.time.ZoneId) = this
+        override fun instant() = now
+    }
+
+    private lateinit var server: MockWebServer
+    private lateinit var repo: WeatherRepository
+    private val clock = MutableClock(Instant.parse("2026-11-24T20:00:00Z"))
+    private val loc = WeatherLocation("Denver", "Colorado", 39.7392, -104.9847)
+    @Volatile private var failing = false
+    private fun fixture(n: String) = javaClass.classLoader!!.getResource(n)!!.readText()
+
+    @Before fun setUp() {
+        server = MockWebServer()
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                if (failing) return MockResponse().setResponseCode(500)
+                return if (request.path!!.startsWith("/points/"))
+                    MockResponse().setBody(fixture("nws_points_denver.json").replace("%BASE%", server.url("/").toString().trimEnd('/')))
+                else MockResponse().setBody(fixture("nws_forecast_denver.json"))
+            }
+        }
+        server.start()
+        repo = WeatherRepository(NwsClient(com.mkasberg.nightstand.testing.testHttpClient(), "t", server.url("/")), clock)
+    }
+    @After fun tearDown() { server.shutdown() }
+
+    @Test fun startsNull() { assertThat(repo.forecast.value).isNull() }
+
+    @Test fun refreshPublishesForecast() = runBlocking<Unit> {
+        repo.refresh(loc, TemperatureUnit.F)
+        assertThat(repo.forecast.value!!.tomorrow.high).isEqualTo(54)
+    }
+
+    @Test fun failureAfterSuccessHidesForecast() = runBlocking<Unit> {
+        repo.refresh(loc, TemperatureUnit.F)
+        failing = true
+        repo.refresh(loc, TemperatureUnit.F)
+        assertThat(repo.forecast.value).isNull()
+    }
+
+    @Test fun recoversAfterFailure() = runBlocking<Unit> {
+        failing = true
+        repo.refresh(loc, TemperatureUnit.F)
+        assertThat(repo.forecast.value).isNull()
+        failing = false
+        repo.refresh(loc, TemperatureUnit.F)
+        assertThat(repo.forecast.value).isNotNull()
+    }
+
+    @Test fun noLocationClears() = runBlocking<Unit> {
+        repo.refresh(loc, TemperatureUnit.F)
+        repo.refresh(null, TemperatureUnit.F)
+        assertThat(repo.forecast.value).isNull()
+    }
+
+    @Test fun staleAfterThreeHoursIsCleared() = runBlocking<Unit> {
+        repo.refresh(loc, TemperatureUnit.F)
+        clock.now = clock.now.plus(Duration.ofHours(3))
+        repo.expireIfStale()
+        assertThat(repo.forecast.value).isNotNull()
+        clock.now = clock.now.plusSeconds(1)
+        repo.expireIfStale()
+        assertThat(repo.forecast.value).isNull()
+    }
+
+    @Test fun changeUnitRemapsWithoutFetching() = runBlocking<Unit> {
+        repo.refresh(loc, TemperatureUnit.F)
+        val before = server.requestCount
+        repo.changeUnit(TemperatureUnit.C)
+        assertThat(repo.forecast.value!!.unit).isEqualTo(TemperatureUnit.C)
+        assertThat(repo.forecast.value!!.tomorrow.high).isEqualTo(12)
+        assertThat(server.requestCount).isEqualTo(before)
+    }
+
+    @Test fun constants() {
+        assertThat(WeatherRepository.REFRESH_INTERVAL).isEqualTo(Duration.ofMinutes(30))
+        assertThat(WeatherRepository.MAX_AGE).isEqualTo(Duration.ofHours(3))
+    }
+}
