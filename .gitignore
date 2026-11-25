@@ -1,2 +1,20 @@
 # Full-size source images; only the cropped 960x480 versions are committed
 backgrounds/originals/
+
+# Gradle / Android
+build/
+.gradle/
+.kotlin/
+local.properties
+*.iml
+captures/
+.externalNativeBuild/
+.cxx/
+*.apk
+!gradle/wrapper/gradle-wrapper.jar
+
+# IDE (keep shared settings only)
+.idea/*
+!.idea/codeStyles/
+!.idea/runConfigurations/
+.DS_Store
