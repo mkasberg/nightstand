@@ -16,7 +16,7 @@ An always-on bedside alarm clock app for an Amazon Echo Show 5 running LineageOS
 | Google Play Services | **Not installed.** Use no Google libraries that need it (no Fused Location, no Firebase). |
 | Ambient light sensor | **Works.** "amazon-oss" light sensor (`TYPE_LIGHT`), on-change. With the room lights off (nearly dark) it read **10–20 lux**, not 0; with the room lights on it read **about 200 lux**. Readings look coarse (steps of about 10). System auto-brightness already follows it. |
 | Volume keys | **Work.** Standard `KEYCODE_VOLUME_UP` / `KEYCODE_VOLUME_DOWN`, so the ringing screen can snooze on them. |
-| Mute button (top) | Sends **`KEY_POWER`** plus a privacy-mute switch (`SW_MUTE_DEVICE`). LineageOS treats it as the power button. **Ignored by the app**; we don't try to remap it. |
+| Mute button (top) | Sends **`KEY_POWER`** plus a privacy-mute switch (`SW_MUTE_DEVICE`). LineageOS treats it as the power button. **Ignored by the app**; we don't try to remap it. Pressing it turns the screen off, so alarms must turn it back on: use a full-screen alarm intent with `setTurnScreenOn(true)` and `setShowWhenLocked(true)`, and set the device's screen lock to None. |
 | Backlight control | Range 1–255 (float 0.0039–1.0); no sysfs backlight node. The app sets it through its window's `screenBrightness`, which needs no permission. |
 | Default launcher | `com.android.launcher3` (Quickstep). The Quick menu's **Other apps** opens it. |
 
@@ -52,6 +52,7 @@ An always-on bedside alarm clock app for an Amazon Echo Show 5 running LineageOS
   - `glacier-lake-sunset`, `granite-dome`, `milky-way-peaks`, `mountain-lake-twilight`, `mountain-reflection`, `northern-lights-lake`, `ocean-sunrise`, `palm-silhouettes`, `pink-sky-peaks`, `rocky-coast-dusk`, `tropical-beach-sunset`
 - Weather in the top left (see Weather).
 - Backlight follows the ambient light sensor (it works on this device), with a fixed brightness in settings as a fallback.
+  - To follow the sensor, leave the window's `screenBrightness` at `BRIGHTNESS_OVERRIDE_NONE` (-1) so the system's auto-brightness applies. Night mode and the sunrise ramp set an explicit value; when the ramp ends, hand back to auto-brightness without a visible jump (end the ramp at the level auto-brightness would pick, or fade between them).
 
 ## Night mode
 
@@ -84,7 +85,7 @@ An always-on bedside alarm clock app for an Amazon Echo Show 5 running LineageOS
 ## Weather
 
 - Source: **National Weather Service** API (`api.weather.gov`). US only, no API key; requires a descriptive User-Agent.
-- Location chosen by searching a city or ZIP code. NWS has no place search, so search uses **Open-Meteo's geocoder** (`geocoding-api.open-meteo.com/v1/search?name=…&countryCode=US`, free, no key) to get coordinates. It handles city names (returning state and ZIP codes for each match) and bare ZIP codes. Send only the city or the ZIP: a "City, ST" string returns nothing, so strip the state. The US Census geocoder was tested and rejected: it returns no matches without a street address, then calls NWS `/points/{lat},{lon}`.
+- Location chosen by searching a city or ZIP code. NWS has no place search, so search uses **Open-Meteo's geocoder** (`geocoding-api.open-meteo.com/v1/search?name=…&countryCode=US`, free, no key) to get coordinates. It handles city names (returning state and ZIP codes for each match) and bare ZIP codes. Send only the city or the ZIP: a "City, ST" string returns nothing, so strip the state. The app then calls NWS `/points/{lat},{lon}` with those coordinates. (The US Census geocoder was tested and rejected: it returns no matches without a street address.)
 - Shown in day mode, top left:
   - **Today** (larger): icon, high / low, 1–2 line description (from NWS `shortForecast` / trimmed `detailedForecast`).
   - **Tomorrow** (smaller, below): icon, high / low, one-line description.
