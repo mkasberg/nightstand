@@ -81,7 +81,12 @@ An always-on bedside alarm clock app for an Amazon Echo Show 5 running LineageOS
 
 - A tap anywhere on the clock opens the **Quick menu**: Alarms, Settings, Night mode now, Other apps. It closes itself after 10 seconds.
 - Settings sections: Alarms, Clock & night, Weather, Backgrounds, Sounds.
-- Menu and settings colors: **Tokyo Night** palette proposed (pending confirmation). The clock screens keep their own colors.
+- Menu and settings colors: the original dark UI (warm charcoal surfaces). A **Menu accent** setting (Clock & night) picks the accent:
+  - **Amber** `#f2a65a` (default)
+  - **Blue** `#7aa2f7` (from Tokyo Night)
+  - **Purple** `#bb9af7` (from Tokyo Night)
+
+  The accent applies to the settings screens only. The clock, sunrise and ringing screens keep their own colors.
 
 ## Later (not in v1, but plan for it)
 
