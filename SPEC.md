@@ -33,8 +33,8 @@ An always-on bedside alarm clock app for an Amazon Echo Show 5 running LineageOS
 - Large bold time, front and center. 12- or 24-hour (setting). 12-hour shows AM/PM. No seconds.
 - Date shown, smaller than the time.
 - Small "next alarm" indicator (setting).
-- Typeface: **TBD** from prototypes (Outfit / Rubik / Barlow Condensed — all OFL, bundled).
-- Layout: **TBD** from prototypes (A centered / B lower right / C side panel).
+- Typeface: **Outfit Bold** (OFL, bundled).
+- Layout: **A — centered**. The time sits centered and low, with the date below it, so it clears the weather in the top left.
 
 ## Day mode
 
@@ -48,7 +48,8 @@ An always-on bedside alarm clock app for an Amazon Echo Show 5 running LineageOS
 - All-black background; the time drawn as a thin **dark red outline** only (no fill).
 - Only the clock digits: no AM/PM, date, weather or alarm indicator.
 - Screen backlight set to its minimum (the screen is an LCD, so black pixels alone don't make it dark).
-- Outline brightness is adjustable (three levels).
+- Outline color is very dark red: default about `#270000`, which is roughly half the brightness of the round 1 prototype. Adjustable in three levels (about `#3d0a0a`, `#270000` and `#160000`); tune these on the real device.
+- The outline rendering in the prototype has small glitches; get it clean in Compose (text drawn with a stroke style).
 - Triggered by:
   1. the ambient light sensor, if it works on this device; otherwise
   2. a schedule: starts at sunset (with an offset), ends at the first alarm, or a fixed time if there is no alarm.
@@ -61,9 +62,8 @@ An always-on bedside alarm clock app for an Amazon Echo Show 5 running LineageOS
   - **One time** on a date; it switches itself off after ringing.
 - Wake with:
   - **Sound** — bundled sounds or any audio file on the device. Volume fades in (configurable, e.g. 60 s). Snooze length configurable (default 9 min).
-  - **Sunrise (silent)** — starts **at the alarm time** and brightens from night mode to full day mode over 5–15 minutes (per alarm). The backlight and picture brighten together.
+  - **Sunrise (silent)** — no special screen. At the alarm time, switch to the normal day screen darkened to 10% light (a 90% black overlay), then brighten linearly to 100% over 5–15 minutes (set per alarm). The backlight rises along with it. It ends in day mode.
 - Ringing screen: large **Snooze** and **Dismiss** buttons. The hardware volume buttons also snooze (if the device delivers those key events to the app).
-- Sunrise alarm: tap anywhere to dismiss; the screen stays in day mode.
 
 ## Weather
 
@@ -79,8 +79,9 @@ An always-on bedside alarm clock app for an Amazon Echo Show 5 running LineageOS
 
 ## Navigation
 
-- Long-press anywhere on the clock opens the **Quick menu**: Alarms, Settings, Night mode now, Other apps. It closes itself after 10 seconds.
+- A tap anywhere on the clock opens the **Quick menu**: Alarms, Settings, Night mode now, Other apps. It closes itself after 10 seconds.
 - Settings sections: Alarms, Clock & night, Weather, Backgrounds, Sounds.
+- Menu and settings colors: **Tokyo Night** palette proposed (pending confirmation). The clock screens keep their own colors.
 
 ## Later (not in v1, but plan for it)
 
