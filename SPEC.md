@@ -14,9 +14,9 @@ An always-on bedside alarm clock app for an Amazon Echo Show 5 running LineageOS
 | Screen | 960 × 480 px, landscape only |
 | Density | 195 dpi, so 1 dp = 1.22 px and the screen is about **788 × 394 dp** |
 | Google Play Services | **Not installed.** Use no Google libraries that need it (no Fused Location, no Firebase). |
-| Ambient light sensor | **Works.** "amazon-oss" light sensor (`TYPE_LIGHT`), on-change. Read about 20 lux in the room, 10 when covered, about 200 under a flashlight. System auto-brightness already follows it. Still to check: the reading in a fully dark room. |
+| Ambient light sensor | **Works.** "amazon-oss" light sensor (`TYPE_LIGHT`), on-change. With the room lights off (nearly dark) it read **10–20 lux**, not 0; with the room lights on it read **about 200 lux**. Readings look coarse (steps of about 10). System auto-brightness already follows it. |
 | Volume keys | **Work.** Standard `KEYCODE_VOLUME_UP` / `KEYCODE_VOLUME_DOWN`, so the ringing screen can snooze on them. |
-| Mute button (top) | Sends **`KEY_POWER`** plus a privacy-mute switch (`SW_MUTE_DEVICE`). It is not usable as an app button and likely turns the screen off. |
+| Mute button (top) | Sends **`KEY_POWER`** plus a privacy-mute switch (`SW_MUTE_DEVICE`). LineageOS treats it as the power button. **Ignored by the app**; we don't try to remap it. |
 | Backlight control | Range 1–255 (float 0.0039–1.0); no sysfs backlight node. The app sets it through its window's `screenBrightness`, which needs no permission. |
 | Default launcher | `com.android.launcher3` (Quickstep). The Quick menu's **Other apps** opens it. |
 
@@ -59,7 +59,7 @@ An always-on bedside alarm clock app for an Amazon Echo Show 5 running LineageOS
 - Outline color is very dark red: default about `#270000`, which is roughly half the brightness of the round 1 prototype. Adjustable in three levels (about `#3d0a0a`, `#270000` and `#160000`); tune these on the real device.
 - The outline rendering in the prototype has small glitches; get it clean in Compose (text drawn with a stroke style).
 - Triggered by:
-  1. the ambient light sensor, if it works on this device; otherwise
+  1. the ambient light sensor (it works on this device). Measured: nearly dark room 10–20 lux, lights on about 200 lux. Starting thresholds: switch to night below about **30 lux** and back to day above about **80 lux**, each only after the reading holds for about 30 seconds, so a passing shadow or a quick light doesn't flip it. Tune these on the device. Watch that the screen's own glow doesn't keep the sensor above the night threshold. Otherwise
   2. a schedule: starts at sunset (with an offset), ends at the first alarm, or a fixed time if there is no alarm.
 - Quick menu has "Night mode now" (and "Day mode now" while in night mode).
 - Once night mode ends, whether at an alarm, by dismissing the next alarm early, or by "Day mode now", the screen stays in day mode until night mode next starts.
@@ -113,9 +113,15 @@ An always-on bedside alarm clock app for an Amazon Echo Show 5 running LineageOS
 
 ## Device checks
 
-Done (Nov 24, 2026): screen size and density, Google Play Services, light sensor, volume keys, launcher, Census geocoder (rejected in favor of Open-Meteo), NWS `/points`.
+Done (Nov 24, 2026): screen size and density, Google Play Services, light sensor (lights off vs. on), volume keys, mute button, backlight dimming and ramp, launcher, Census geocoder (rejected in favor of Open-Meteo), NWS `/points`.
 
-Still open:
-1. Light sensor reading in a fully dark bedroom (does it reach 0?), to set the night-mode threshold.
-2. Whether brightness 1/255 is dark enough in a dark bedroom. Dimming to minimum and ramping back up both work.
-3. Whether the top mute button turns the screen off, and whether to handle that.
+Still open: whether brightness 1/255 is dark enough in a dark bedroom. Judge it on the first build.
+
+## Next step: implementation
+
+Start in a new session from this spec and `prototypes/index.html`:
+
+1. Android project: Kotlin, Jetpack Compose, `minSdk`/`targetSdk` 30, package `com.mkasberg.nightstand`, 32-bit ARM device.
+2. Paparazzi screenshot tests at 960 × 480 px, 195 dpi.
+3. GitHub Actions build that produces a sideloadable APK.
+4. First screen: the day clock (layout A, Outfit Bold), then night mode, then alarms.
