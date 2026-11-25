@@ -61,9 +61,24 @@ class WeatherRepositoryTest {
         assertThat(repo.refresh(loc, TemperatureUnit.F)).isNotNull()
     }
 
-    @Test fun failureAfterSuccessHidesForecast() = runBlocking<Unit> {
+    @Test fun failureKeepsRecentForecastUntilTwoHoursOld() = runBlocking<Unit> {
+        repo.refresh(loc, TemperatureUnit.F)
+        val shown = repo.forecast.value
+        failing = true
+        clock.now = clock.now.plus(Duration.ofMinutes(119))
+        repo.refresh(loc, TemperatureUnit.F)
+        assertThat(repo.forecast.value).isEqualTo(shown)
+        clock.now = clock.now.plus(Duration.ofMinutes(1))
+        repo.refresh(loc, TemperatureUnit.F)
+        assertThat(repo.forecast.value).isNull()
+    }
+
+    @Test fun failureForANewLocationClearsTheOldForecast() = runBlocking<Unit> {
         repo.refresh(loc, TemperatureUnit.F)
         failing = true
+        repo.refresh(WeatherLocation("Boulder", "Colorado", 40.015, -105.2705), TemperatureUnit.F)
+        assertThat(repo.forecast.value).isNull()
+        // ...and going back to the first location does not bring the cleared forecast back.
         repo.refresh(loc, TemperatureUnit.F)
         assertThat(repo.forecast.value).isNull()
     }
@@ -83,9 +98,9 @@ class WeatherRepositoryTest {
         assertThat(repo.forecast.value).isNull()
     }
 
-    @Test fun staleAfterThreeHoursIsCleared() = runBlocking<Unit> {
+    @Test fun staleAtTwoHoursIsCleared() = runBlocking<Unit> {
         repo.refresh(loc, TemperatureUnit.F)
-        clock.now = clock.now.plus(Duration.ofHours(3))
+        clock.now = clock.now.plus(Duration.ofHours(2)).minusSeconds(1)
         repo.expireIfStale()
         assertThat(repo.forecast.value).isNotNull()
         clock.now = clock.now.plusSeconds(1)
@@ -104,6 +119,6 @@ class WeatherRepositoryTest {
 
     @Test fun constants() {
         assertThat(WeatherRepository.REFRESH_INTERVAL).isEqualTo(Duration.ofMinutes(30))
-        assertThat(WeatherRepository.MAX_AGE).isEqualTo(Duration.ofHours(3))
+        assertThat(WeatherRepository.MAX_AGE).isEqualTo(Duration.ofHours(2))
     }
 }

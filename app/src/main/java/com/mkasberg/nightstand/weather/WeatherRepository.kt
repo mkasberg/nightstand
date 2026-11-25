@@ -11,8 +11,9 @@ import java.time.Duration
 import java.time.Instant
 
 /**
- * Holds the forecast to display. Any failure, missing location, or data older than [MAX_AGE]
- * yields null (the UI hides the weather rather than show stale data).
+ * Holds the forecast to display. A failed fetch keeps the last forecast for the same location, so brief
+ * outages don't blank the weather; once that forecast is [MAX_AGE] old, or the location is missing or
+ * changed, the forecast is null (the UI hides the weather rather than show old data).
  * The periodic trigger (every [REFRESH_INTERVAL]) lives in the system layer.
  */
 class WeatherRepository(
@@ -24,10 +25,12 @@ class WeatherRepository(
 
     private var periods: List<NwsPeriod>? = null
     private var fetchedAt: Instant? = null
+    private var fetchedFor: WeatherLocation? = null
 
     /**
-     * Fetches the forecast for [location] in [unit]; failures clear the forecast. Returns the failure, or
-     * null on success (a null [location] counts as success: there is nothing to retry).
+     * Fetches the forecast for [location] in [unit]. On failure the last forecast stays if it is for the same
+     * location and younger than [MAX_AGE]; otherwise it is cleared. Returns the failure, or null on success
+     * (a null [location] counts as success: there is nothing to retry).
      */
     suspend fun refresh(location: WeatherLocation?, unit: TemperatureUnit): Exception? {
         if (location == null) {
@@ -38,20 +41,25 @@ class WeatherRepository(
             val fetched = nws.fetchPeriods(location.lat, location.lon)
             val mapped = ForecastMapper.map(fetched, unit)
             if (mapped == null) {
-                clear()
+                onFailure(location)
                 IllegalStateException("NWS returned too few forecast periods (${fetched.size})")
             } else {
                 periods = fetched
                 fetchedAt = clock.instant()
+                fetchedFor = location
                 _forecast.value = mapped
                 null
             }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            clear()
+            onFailure(location)
             e
         }
+    }
+
+    private fun onFailure(location: WeatherLocation) {
+        if (location != fetchedFor) clear() else expireIfStale()
     }
 
     /** Re-maps the last successful fetch after the temperature unit setting changed. */
@@ -60,20 +68,22 @@ class WeatherRepository(
         if (_forecast.value != null) _forecast.value = ForecastMapper.map(p, unit)
     }
 
-    /** Clears the forecast if the last success is older than [MAX_AGE]. Call from a UI/timer tick. */
+    /** Clears the forecast once the last success is [MAX_AGE] old. Call from a UI/timer tick. */
     fun expireIfStale() {
         val at = fetchedAt ?: return
-        if (Duration.between(at, clock.instant()) > MAX_AGE) clear()
+        if (Duration.between(at, clock.instant()) >= MAX_AGE) clear()
     }
 
     private fun clear() {
         periods = null
         fetchedAt = null
+        fetchedFor = null
         _forecast.value = null
     }
 
     companion object {
         val REFRESH_INTERVAL: Duration = Duration.ofMinutes(30)
-        val MAX_AGE: Duration = Duration.ofHours(3)
+        /** Shown only while younger than this, to ride out brief outages. */
+        val MAX_AGE: Duration = Duration.ofHours(2)
     }
 }

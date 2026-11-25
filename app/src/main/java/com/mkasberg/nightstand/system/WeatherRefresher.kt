@@ -19,8 +19,8 @@ import java.time.Duration
 /**
  * Refreshes the forecast right away on start and whenever the weather location changes, then every
  * 30 minutes while the process runs. A failed fetch is retried sooner (1, 2, 4, ... minutes, capped at the
- * regular interval), and also whenever a network becomes available again. The repository hides the
- * forecast while fetches fail.
+ * regular interval), and also whenever a network becomes available again. The repository keeps showing
+ * the last forecast through failures until it is 2 hours old.
  */
 class WeatherRefresher(
     private val context: Context,

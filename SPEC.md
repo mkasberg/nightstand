@@ -90,7 +90,7 @@ An always-on bedside alarm clock app for an Amazon Echo Show 5 running LineageOS
   - **Today** (larger): icon, high / low, 1–2 line description (from NWS `shortForecast` / trimmed `detailedForecast`).
   - **Tomorrow** (smaller, below): icon, high / low, one-line description.
 - Units °F (default) or °C.
-- Refreshed every 30 minutes. When the device is offline or the forecast can't be fetched, the weather is **hidden** rather than shown stale.
+- Refreshed every 30 minutes. When a fetch fails (e.g. a brief outage), the last forecast stays on screen while it is less than 2 hours old; after that the weather is **hidden** rather than shown stale.
 - Icons are our own, mapped from NWS forecast text.
 - Sunset times for the night schedule are computed locally from the location's coordinates.
 
