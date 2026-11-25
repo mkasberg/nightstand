@@ -1,6 +1,7 @@
 package com.mkasberg.nightstand.weather
 
 import com.mkasberg.nightstand.model.WeatherLocation
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import okhttp3.HttpUrl
@@ -20,10 +21,14 @@ data class Place(
     fun toLocation() = WeatherLocation(name, state, lat, lon)
 }
 
-/** Searches US places with the Open-Meteo geocoder (no key). */
+/**
+ * Searches US places with the Open-Meteo geocoder, which does not index ZIP codes, so a 5-digit ZIP is
+ * looked up with Zippopotam.us instead. Neither needs a key.
+ */
 class GeocodingClient(
     private val client: OkHttpClient,
     private val baseUrl: HttpUrl = "https://geocoding-api.open-meteo.com/".toHttpUrl(),
+    private val zipBaseUrl: HttpUrl = "https://api.zippopotam.us/".toHttpUrl(),
     private val json: Json = Json { ignoreUnknownKeys = true },
 ) {
     @Serializable
@@ -38,6 +43,17 @@ class GeocodingClient(
         val postcodes: List<String> = emptyList(),
     )
 
+    @Serializable
+    private data class ZipResponse(val places: List<ZipPlace> = emptyList())
+
+    @Serializable
+    private data class ZipPlace(
+        @SerialName("place name") val name: String,
+        val latitude: String,
+        val longitude: String,
+        val state: String? = null,
+    )
+
     /**
      * Searches [query] (city, "City, ST" or a 5-digit ZIP). Blank query returns an empty list.
      * Returns a failure for network or HTTP errors.
@@ -45,6 +61,7 @@ class GeocodingClient(
     suspend fun search(query: String): kotlin.Result<List<Place>> {
         val name = normalizeQuery(query)
         if (name.isEmpty()) return kotlin.Result.success(emptyList())
+        if (ZIP.matches(name)) return searchZip(name)
         return try {
             val url = baseUrl.newBuilder().addPathSegments("v1/search")
                 .addQueryParameter("name", name)
@@ -64,6 +81,23 @@ class GeocodingClient(
         } catch (e: Exception) {
             kotlin.Result.failure(e)
         }
+    }
+
+    /** Looks up a ZIP with Zippopotam.us; an unknown ZIP (HTTP 404) is an empty result. */
+    private suspend fun searchZip(zip: String): kotlin.Result<List<Place>> = try {
+        val url = zipBaseUrl.newBuilder().addPathSegments("us/$zip").build()
+        client.newCall(Request.Builder().url(url).build()).await().use { resp ->
+            if (resp.code == 404) return kotlin.Result.success(emptyList())
+            if (!resp.isSuccessful) throw IOException("ZIP lookup HTTP ${resp.code}")
+            val parsed = json.decodeFromString(ZipResponse.serializer(), resp.body.string())
+            kotlin.Result.success(
+                parsed.places.map { Place(it.name, it.state, it.latitude.toDouble(), it.longitude.toDouble(), listOf(zip)) },
+            )
+        }
+    } catch (e: kotlinx.coroutines.CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        kotlin.Result.failure(e)
     }
 
     companion object {

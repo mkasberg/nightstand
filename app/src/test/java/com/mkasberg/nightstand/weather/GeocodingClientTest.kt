@@ -18,7 +18,7 @@ class GeocodingClientTest {
 
     @Before fun setUp() {
         server = MockWebServer(); server.start()
-        client = GeocodingClient(com.mkasberg.nightstand.testing.testHttpClient(), server.url("/"))
+        client = GeocodingClient(com.mkasberg.nightstand.testing.testHttpClient(), server.url("/"), server.url("/zip/"))
     }
     @After fun tearDown() { server.shutdown() }
 
@@ -68,10 +68,30 @@ class GeocodingClientTest {
         assertThat(places[0].toLocation().displayName).isEqualTo("Denver, Colorado")
     }
 
-    @Test fun zipIsSentUnchanged() = runBlocking<Unit> {
-        server.enqueue(MockResponse().setBody("""{"results":[{"name":"Denver","latitude":39.7,"longitude":-104.9,"admin1":"Colorado","postcodes":["80202"]}]}"""))
-        client.search("80202").getOrThrow()
-        assertThat(server.takeRequest().requestUrl!!.queryParameter("name")).isEqualTo("80202")
+    @Test fun zipIsLookedUpWithZippopotam() = runBlocking<Unit> {
+        server.enqueue(
+            MockResponse().setBody(
+                """{"country": "United States", "post code": "80130", "places": [{"place name": "Littleton",
+                   "longitude": "-104.9218", "latitude": "39.5414", "state": "Colorado", "state abbreviation": "CO"}]}""",
+            ),
+        )
+        val p = client.search(" 80130 ").getOrThrow().single()
+        assertThat(server.takeRequest().requestUrl!!.encodedPath).isEqualTo("/zip/us/80130")
+        assertThat(p.name).isEqualTo("Littleton")
+        assertThat(p.state).isEqualTo("Colorado")
+        assertThat(p.lat).isWithin(1e-4).of(39.5414)
+        assertThat(p.lon).isWithin(1e-4).of(-104.9218)
+        assertThat(p.postcodes).containsExactly("80130")
+    }
+
+    @Test fun unknownZipIsEmpty() = runBlocking<Unit> {
+        server.enqueue(MockResponse().setResponseCode(404).setBody("{}"))
+        assertThat(client.search("00000").getOrThrow()).isEmpty()
+    }
+
+    @Test fun zipServerErrorIsFailure() = runBlocking<Unit> {
+        server.enqueue(MockResponse().setResponseCode(500))
+        assertThat(client.search("80130").isFailure).isTrue()
     }
 
     @Test fun missingResultsKeyMeansEmpty() = runBlocking<Unit> {
