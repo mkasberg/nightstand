@@ -54,6 +54,13 @@ class WeatherRepositoryTest {
         assertThat(repo.forecast.value!!.tomorrow.high).isEqualTo(54)
     }
 
+    @Test fun refreshReportsSuccessAndFailure() = runBlocking<Unit> {
+        assertThat(repo.refresh(loc, TemperatureUnit.F)).isNull()
+        assertThat(repo.refresh(null, TemperatureUnit.F)).isNull()
+        failing = true
+        assertThat(repo.refresh(loc, TemperatureUnit.F)).isNotNull()
+    }
+
     @Test fun failureAfterSuccessHidesForecast() = runBlocking<Unit> {
         repo.refresh(loc, TemperatureUnit.F)
         failing = true

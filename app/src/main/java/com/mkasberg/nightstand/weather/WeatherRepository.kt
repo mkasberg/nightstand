@@ -25,26 +25,32 @@ class WeatherRepository(
     private var periods: List<NwsPeriod>? = null
     private var fetchedAt: Instant? = null
 
-    /** Fetches the forecast for [location] in [unit]; failures clear the forecast. */
-    suspend fun refresh(location: WeatherLocation?, unit: TemperatureUnit) {
+    /**
+     * Fetches the forecast for [location] in [unit]; failures clear the forecast. Returns the failure, or
+     * null on success (a null [location] counts as success: there is nothing to retry).
+     */
+    suspend fun refresh(location: WeatherLocation?, unit: TemperatureUnit): Exception? {
         if (location == null) {
             clear()
-            return
+            return null
         }
-        try {
+        return try {
             val fetched = nws.fetchPeriods(location.lat, location.lon)
             val mapped = ForecastMapper.map(fetched, unit)
             if (mapped == null) {
                 clear()
+                IllegalStateException("NWS returned too few forecast periods (${fetched.size})")
             } else {
                 periods = fetched
                 fetchedAt = clock.instant()
                 _forecast.value = mapped
+                null
             }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             clear()
+            e
         }
     }
 
