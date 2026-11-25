@@ -304,7 +304,7 @@ body.solo .solo-back:hover, body.solo .solo-back:focus-visible { opacity: 1; }
 .tn .brand svg.i { color: #bb9af7; }
 .tn .a-wake svg.i { color: #7dcfff; }
 /* Tokyo Night round 3: Omarchy colors. Two accents, two meanings:
-   purple = what you've chosen or switched on; blue = where you are and where a tap takes you. */
+   blue = navigation (menu, back, section labels); purple = everything interactive inside a page. */
 .tn3 {
   --a-bg: #1a1b26; --a-rail: #13141c; --a-surface: #24283b; --a-surface2: #292e42; --a-surface3: #414868;
   --a-line: #1f2233; --a-ink: #c0caf5; --a-muted: #a9b1d6; --a-dim: #565f89;
@@ -313,11 +313,10 @@ body.solo .solo-back:hover, body.solo .solo-back:focus-visible { opacity: 1; }
 }
 .tn3 .brand svg.i { color: #bb9af7; }
 .tn3 .rail .ri.on { background: #292e42; color: var(--tn-blue); }
-.tn3 .rail .ri.on svg.i, .tn3 .c-head h3 svg.i, .tn3 .val svg.i, .tn3 .input .muted svg.i { color: var(--tn-blue); }
+.tn3 .rail .ri.on svg.i, .tn3 .c-head h3 svg.i { color: var(--tn-blue); }
+.tn3 .val svg.i, .tn3 .input .muted svg.i { color: #bb9af7; }
 .tn3 .group-label { color: var(--tn-blue); }
-.tn3 .once b { color: var(--tn-blue); background: rgba(122,162,247,.16); }
-.tn3 .search { border-color: var(--tn-blue); }
-.tn3 .caret { background: var(--tn-blue); }
+.tn3 .once b { color: #bb9af7; background: rgba(187,154,247,.16); }
 .tn3 .seg button[aria-pressed="true"] { background: rgba(187,154,247,.2); color: #bb9af7; box-shadow: inset 0 0 0 1px rgba(187,154,247,.55); }
 .tn3 .btn.danger { color: #f7768e; }
 .legend { display: flex; flex-wrap: wrap; gap: 10px 22px; font-size: 13.5px; color: var(--muted); }
@@ -585,8 +584,8 @@ body.solo .solo-back:hover, body.solo .solo-back:focus-visible { opacity: 1; }
     <p>Back to the clean round 1 layout in Omarchy's Tokyo Night colors, with two accents that each mean one thing. Red appears only on Delete. The clock screens keep their own colors.</p>
   </div>
   <div class="legend">
-    <span><i style="background:#bb9af7"></i><b style="color:var(--ink)">Purple</b> = what you've chosen or switched on: switches, selected options, weekdays, AM/PM, Save and Add alarm.</span>
-    <span><i style="background:#7aa2f7"></i><b style="color:var(--ink)">Blue</b> = where you are and where a tap takes you: the current menu section, section labels, back and › arrows, the search box.</span>
+    <span><i style="background:#7aa2f7"></i><b style="color:var(--ink)">Blue</b> = navigation: the current section in the left menu, the back arrow, and section labels like CLOCK.</span>
+    <span><i style="background:#bb9af7"></i><b style="color:var(--ink)">Purple</b> = interactive controls on the page: switches, selected options, weekdays, AM/PM, › arrows, the search box, the ONCE tag, and the Save and Add alarm buttons.</span>
   </div>
   <div class="pairs">
     <div class="frame">
@@ -734,7 +733,7 @@ body.solo .solo-back:hover, body.solo .solo-back:focus-visible { opacity: 1; }
     <li><b>AM/PM at night.</b> <span>Digits only at night means AM/PM is hidden. Is that right?</span></li>
     <li><b>Returning to night mode.</b> <span>After a morning alarm the screen stays in day mode until the next sunset. Should it go back to night if you dismiss an alarm very early (say 4 AM)?</span></li>
     <li><b>Place search.</b> <span>NWS covers US locations only and has no city or ZIP search. I'd pair it with a free lookup service (Open-Meteo's geocoder or the US Census geocoder). Is that OK?</span></li>
-    <li><b>Tokyo Night.</b> <span>Does the purple-for-choices, blue-for-navigation rule work?</span></li>
+    <li><b>Tokyo Night.</b> <span>Does blue for navigation and purple for controls work?</span></li>
   </ol>
 </section>
 <p class="note">Sizes here are physical pixels. Android lays screens out in density-independent pixels (dp), so once we have the output of <code>adb shell wm density</code> we'll convert these sizes for the Compose build. The background pictures are drawn placeholders standing in for your photos.</p>
