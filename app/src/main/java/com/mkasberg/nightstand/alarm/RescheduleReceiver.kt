@@ -18,7 +18,7 @@ class RescheduleReceiver : BroadcastReceiver() {
             try {
                 container.alarmScheduler.rescheduleNow()
             } finally {
-                pending.finish()
+                pending?.finish()
             }
         }
     }
