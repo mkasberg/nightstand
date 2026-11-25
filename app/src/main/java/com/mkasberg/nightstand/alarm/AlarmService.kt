@@ -31,10 +31,14 @@ class AlarmService : Service() {
     private var wakeLock: PowerManager.WakeLock? = null
     private var job: Job? = null
 
+    /** The clock is on screen: show a quiet notification instead of a heads-up one over the ringing screen. */
+    private var uiVisible = false
+
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val container = (application as NightstandApplication).container
+        uiVisible = container.uiVisible
         val id = intent?.getStringExtra(AlarmIntents.EXTRA_ALARM_ID)
         when (intent?.action) {
             AlarmIntents.ACTION_SNOOZE -> {
@@ -82,9 +86,9 @@ class AlarmService : Service() {
 
     /** [actionsFor] non-null adds Snooze and Dismiss; the full-screen intent always opens the clock. */
     private fun notification(actionsFor: String?, alarmId: String?, text: String): Notification {
-        ensureChannel(this)
+        ensureChannels(this)
         val open = AlarmIntents.mainActivity(this, alarmId, requestCode = 10)
-        val b = NotificationCompat.Builder(this, CHANNEL_ID)
+        val b = NotificationCompat.Builder(this, if (uiVisible) ACTIVE_CHANNEL_ID else CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_alarm_notification)
             .setContentTitle(getString(R.string.notification_alarm))
             .setContentText(text)
@@ -94,7 +98,8 @@ class AlarmService : Service() {
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setContentIntent(open)
-            .setFullScreenIntent(open, true)
+        // Over a dark or locked screen the full-screen intent turns it on and opens the clock.
+        if (!uiVisible) b.setFullScreenIntent(open, true)
         if (actionsFor != null) {
             b.addAction(0, getString(R.string.notification_snooze), actionIntent(AlarmIntents.ACTION_SNOOZE, actionsFor, 11))
             b.addAction(0, getString(R.string.notification_dismiss), actionIntent(AlarmIntents.ACTION_DISMISS, actionsFor, 12))
@@ -119,12 +124,19 @@ class AlarmService : Service() {
 
     companion object {
         const val CHANNEL_ID = "alarms"
+        const val ACTIVE_CHANNEL_ID = "alarms_active"
         private const val NOTIFICATION_ID = 1
         private const val SUNRISE_SERVICE_MILLIS = 15_000L
 
-        fun ensureChannel(context: Context) {
+        fun ensureChannels(context: Context) {
             val nm = context.getSystemService(NotificationManager::class.java)
-            if (nm.getNotificationChannel(CHANNEL_ID) != null) return
+            nm.createNotificationChannel(
+                NotificationChannel(ACTIVE_CHANNEL_ID, "Alarm ringing on screen", NotificationManager.IMPORTANCE_LOW).apply {
+                    description = "Shown while an alarm rings and the clock is already on screen"
+                    setSound(null, null)
+                    enableVibration(false)
+                },
+            )
             nm.createNotificationChannel(
                 NotificationChannel(CHANNEL_ID, "Alarms", NotificationManager.IMPORTANCE_HIGH).apply {
                     description = "Ringing alarms"

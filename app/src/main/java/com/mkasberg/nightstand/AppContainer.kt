@@ -36,6 +36,9 @@ class AppContainer(
     val appContext: Context,
     val clock: Clock = DefaultZoneClock,
 ) {
+    /** True while the activity is started (on screen); read by the alarm service. */
+    @Volatile var uiVisible: Boolean = false
+
     /** Background work (database, scheduling, weather). */
     val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
