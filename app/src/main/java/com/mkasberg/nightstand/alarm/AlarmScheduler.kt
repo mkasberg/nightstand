@@ -6,10 +6,12 @@ package com.mkasberg.nightstand.alarm
  */
 interface AlarmScheduler {
     fun reschedule()
+
+    /** Like [reschedule] but returns when done; for receivers that must finish before the process may stop. */
+    suspend fun rescheduleNow() = reschedule()
 }
 
-/** Default until Phase 4. */
+/** Does nothing; for previews and tests. The app uses [AndroidAlarmScheduler]. */
 object NoOpAlarmScheduler : AlarmScheduler {
-    // Phase 4: replace with the AlarmManager-backed scheduler in AppContainer.
     override fun reschedule() = Unit
 }

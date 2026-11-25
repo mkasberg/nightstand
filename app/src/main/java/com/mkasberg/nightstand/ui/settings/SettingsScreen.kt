@@ -98,16 +98,16 @@ data class SettingsUiState(
     val use24HourPreview: Boolean = settings.use24Hour,
 )
 
-/** Everything the settings screens can ask for. Phase 4 supplies the folder picker and sound preview. */
+/** Everything the settings screens can ask for. The system layer supplies the folder picker and sound preview. */
 @Immutable
 class SettingsActions(
     val onSettings: (Settings) -> Unit = {},
     val onQuery: (String) -> Unit = {},
     val onSelectPlace: (Place) -> Unit = {},
     val onClearLocation: () -> Unit = {},
-    /** Phase 4: open the system folder picker (SAF) and store the chosen tree as BackgroundSource.DeviceFolder. */
+    /** Open the system folder picker (SAF) and store the chosen tree as BackgroundSource.DeviceFolder. */
     val onPickFolder: () -> Unit = {},
-    /** Phase 4: play (or stop, when already previewing) the bundled sound with this id. */
+    /** Play (or stop, when already previewing) the bundled sound with this id. */
     val onPreviewSound: (String) -> Unit = {},
     val onOpenAlarmList: () -> Unit = {},
 )

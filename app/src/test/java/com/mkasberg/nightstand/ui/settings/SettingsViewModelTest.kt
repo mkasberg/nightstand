@@ -8,6 +8,7 @@ import com.mkasberg.nightstand.testing.testHttpClient
 import com.mkasberg.nightstand.weather.GeocodingClient
 import com.mkasberg.nightstand.weather.Place
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runCurrent
 import org.junit.Rule
 import org.junit.Test
@@ -16,7 +17,14 @@ import org.junit.Test
 class SettingsViewModelTest {
     @get:Rule val env = ViewModelTestEnv()
 
-    private fun vm() = env.track(SettingsViewModel(env.settings, GeocodingClient(testHttpClient())))
+    private val previewing = MutableStateFlow<String?>(null)
+
+    private fun vm() = env.track(
+        SettingsViewModel(
+            env.settings, GeocodingClient(testHttpClient()), previewing,
+            togglePreview = { previewing.value = if (previewing.value == it) null else it },
+        ),
+    )
 
     @Test fun updatesAreStoredAndPublished() = env.test {
         val vm = vm()

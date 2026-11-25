@@ -39,7 +39,7 @@ import com.mkasberg.nightstand.ui.theme.OutfitFamily
 import com.mkasberg.nightstand.ui.theme.pd
 import com.mkasberg.nightstand.ui.theme.ps
 
-/** Controls the ringing alarm. Phase 4 implements this with the foreground service (stop sound, schedule snooze). */
+/** Controls the ringing alarm; the app implements it with `AlarmRinger` (stop sound, schedule the snooze). */
 interface AlarmController {
     /** Stop ringing and ring again after the snooze length. */
     fun snooze(alarmId: String)
@@ -48,9 +48,8 @@ interface AlarmController {
     fun dismiss(alarmId: String)
 }
 
-/** Default until Phase 4 wires the service. */
+/** Does nothing; for previews and tests. */
 object NoOpAlarmController : AlarmController {
-    // Phase 4: replace with the controller backed by the alarm foreground service.
     override fun snooze(alarmId: String) = Unit
     override fun dismiss(alarmId: String) = Unit
 }

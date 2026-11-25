@@ -5,6 +5,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -43,31 +45,40 @@ sealed interface Route {
     data class Settings(val section: SettingsSection) : Route
 }
 
-/** Hooks into the Android system that Phase 4 fills in; defaults do nothing. */
+/** Hooks into the Android system, supplied by the activity; the defaults do nothing. */
 class SystemActions(
     val onOtherApps: () -> Unit = {},
-    /** Phase 4: open the SAF folder picker (OpenDocumentTree) and pass the result to SettingsViewModel.onFolderPicked. */
-    val onPickFolder: () -> Unit = {},
-    /** Phase 4: open the audio file picker and pass the URI to AlarmEditorViewModel.onDeviceFilePicked. */
-    val onPickSoundFile: () -> Unit = {},
-    /** Phase 4: start or stop the sound preview player for a bundled sound id. */
+    /** Opens the system folder picker (OpenDocumentTree); calls back with the persisted tree URI. */
+    val onPickFolder: (onPicked: (String) -> Unit) -> Unit = {},
+    /** Opens the audio file picker; calls back with the persisted content URI. */
+    val onPickSoundFile: (onPicked: (String) -> Unit) -> Unit = {},
+    /** Plays about 5 seconds of the bundled sound with this id, or stops it when it is already playing. */
     val onPreviewSound: (String) -> Unit = {},
+    /** Stops any sound preview (leaving the Sounds screen). */
+    val onStopPreview: () -> Unit = {},
 )
 
-/** Hosts all screens. When [ringingAlarmId] is set the ringing screen takes over (Phase 4 sets it from the alarm intent). */
+/**
+ * Hosts all screens. When [ringingAlarmId] is set the ringing screen takes over. [onClockScreen] reports
+ * whether the clock (with its quick menu) is what is showing, which decides the window brightness.
+ * [clockViewModel] lets the activity share the clock's ViewModel; by default the screens create it.
+ */
 @Composable
 fun NightstandApp(
     container: AppContainer,
     system: SystemActions,
     ringingAlarmId: String? = null,
+    clockViewModel: ClockViewModel? = null,
+    onClockScreen: (Boolean) -> Unit = {},
 ) {
     val settings by container.settingsRepository.settings.collectAsStateWithLifecycle(initialValue = Settings())
     var route by remember { mutableStateOf<Route>(Route.Clock) }
+    LaunchedEffect(route, ringingAlarmId) { onClockScreen(route == Route.Clock && ringingAlarmId == null) }
 
     NightstandTheme(settings.menuAccent) {
         Box(Modifier.fillMaxSize().background(Color.Black)) {
             if (ringingAlarmId != null) {
-                RingingRoute(container, ringingAlarmId)
+                RingingRoute(container, ringingAlarmId, clockViewModel)
             } else {
                 BackHandler(enabled = route != Route.Clock) {
                     route = if (route is Route.AlarmEdit) Route.Alarms else Route.Clock
@@ -79,7 +90,7 @@ fun NightstandApp(
                 )
                 when (val r = route) {
                     Route.Clock -> ClockRoute(
-                        container, system,
+                        container, system, clockViewModel,
                         onAlarms = { route = Route.Alarms },
                         onSettings = { route = Route.Settings(SettingsSection.CLOCK) },
                     )
@@ -103,13 +114,14 @@ fun NightstandApp(
                                 onSave = { vm.save { route = Route.Alarms } },
                                 onCancel = { route = Route.Alarms },
                                 onDelete = { vm.delete { route = Route.Alarms } },
-                                onPickDeviceFile = system.onPickSoundFile,
+                                onPickDeviceFile = { system.onPickSoundFile(vm::onDeviceFilePicked) },
                             )
                         }
                     }
                     is Route.Settings -> {
                         val vm = containerViewModel(container) { SettingsViewModel(it) }
                         val state by vm.uiState.collectAsStateWithLifecycle()
+                        DisposableEffect(Unit) { onDispose { system.onStopPreview() } }
                         SettingsScreen(
                             section = r.section,
                             state = state,
@@ -118,8 +130,8 @@ fun NightstandApp(
                                 onQuery = vm::onQuery,
                                 onSelectPlace = vm::onSelectPlace,
                                 onClearLocation = vm::onClearLocation,
-                                onPickFolder = system.onPickFolder,
-                                onPreviewSound = { vm.onPreviewSound(it); system.onPreviewSound(it) },
+                                onPickFolder = { system.onPickFolder(vm::onFolderPicked) },
+                                onPreviewSound = system.onPreviewSound,
                                 onOpenAlarmList = { route = Route.Alarms },
                             ),
                             nav = SettingsNav(
@@ -137,8 +149,14 @@ fun NightstandApp(
 }
 
 @Composable
-private fun ClockRoute(container: AppContainer, system: SystemActions, onAlarms: () -> Unit, onSettings: () -> Unit) {
-    val vm = containerViewModel(container) { ClockViewModel(it) }
+private fun ClockRoute(
+    container: AppContainer,
+    system: SystemActions,
+    shared: ClockViewModel?,
+    onAlarms: () -> Unit,
+    onSettings: () -> Unit,
+) {
+    val vm = shared ?: containerViewModel(container) { ClockViewModel(it) }
     val ui by vm.uiState.collectAsStateWithLifecycle()
     val menu by vm.menu.collectAsStateWithLifecycle()
     val bg by vm.background.collectAsStateWithLifecycle()
@@ -164,10 +182,10 @@ private fun ClockRoute(container: AppContainer, system: SystemActions, onAlarms:
 }
 
 @Composable
-private fun RingingRoute(container: AppContainer, alarmId: String) {
+private fun RingingRoute(container: AppContainer, alarmId: String, shared: ClockViewModel?) {
     val vm = containerViewModel(container, key = "ringing-$alarmId") { RingingViewModel(it, alarmId) }
     val state by vm.state.collectAsStateWithLifecycle()
-    val bgVm = containerViewModel(container) { ClockViewModel(it) }
+    val bgVm = shared ?: containerViewModel(container) { ClockViewModel(it) }
     val bg by bgVm.background.collectAsStateWithLifecycle()
     val painter = rememberBackgroundPainter(bg)
     state?.let {

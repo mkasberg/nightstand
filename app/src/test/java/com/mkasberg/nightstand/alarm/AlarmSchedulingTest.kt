@@ -1,0 +1,63 @@
+package com.mkasberg.nightstand.alarm
+
+import com.google.common.truth.Truth.assertThat
+import com.mkasberg.nightstand.model.Alarm
+import com.mkasberg.nightstand.model.AlarmSchedule
+import com.mkasberg.nightstand.model.RuntimeState
+import org.junit.Test
+import java.time.DayOfWeek
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.ZonedDateTime
+
+class AlarmSchedulingTest {
+    private val zone = ZoneId.of("America/Denver")
+    private val now = ZonedDateTime.of(2026, 11, 24, 22, 0, 0, 0, zone) // Tuesday evening
+
+    private fun daily(id: String, h: Int, m: Int = 0) = Alarm(id = id, hour = h, minute = m)
+
+    @Test fun noAlarmsMeansNothingToSchedule() {
+        assertThat(AlarmScheduling.target(emptyList(), RuntimeState(), now)).isNull()
+    }
+
+    @Test fun picksTheEarliestOfSeveralAlarms() {
+        val t = AlarmScheduling.target(listOf(daily("late", 9), daily("early", 6, 30)), RuntimeState(), now)!!
+        assertThat(t.alarmId).isEqualTo("early")
+        assertThat(t.triggerAt).isEqualTo(ZonedDateTime.of(2026, 11, 25, 6, 30, 0, 0, zone).toInstant())
+        assertThat(t.isSnooze).isFalse()
+    }
+
+    @Test fun disabledAlarmsAreNotScheduled() {
+        assertThat(AlarmScheduling.target(listOf(daily("a", 7).copy(enabled = false)), RuntimeState(), now)).isNull()
+    }
+
+    @Test fun aSnoozeBeforeTheNextAlarmWins() {
+        val until = now.plusMinutes(9).toInstant()
+        val t = AlarmScheduling.target(listOf(daily("a", 7)), RuntimeState(snoozedUntil = mapOf("a" to until)), now)!!
+        assertThat(t.isSnooze).isTrue()
+        assertThat(t.triggerAt).isEqualTo(until)
+    }
+
+    @Test fun aSkippedOccurrenceMovesToTheFollowingOne() {
+        val skipped = ZonedDateTime.of(2026, 11, 25, 7, 0, 0, 0, zone).toInstant()
+        val t = AlarmScheduling.target(listOf(daily("a", 7)), RuntimeState(skippedOccurrences = mapOf("a" to skipped)), now)!!
+        assertThat(t.triggerAt).isEqualTo(ZonedDateTime.of(2026, 11, 26, 7, 0, 0, 0, zone).toInstant())
+    }
+
+    @Test fun oneTimeAlarmInThePastIsDropped() {
+        val a = Alarm(id = "o", schedule = AlarmSchedule.OneTime(LocalDate.of(2026, 11, 20)))
+        assertThat(AlarmScheduling.target(listOf(a), RuntimeState(), now)).isNull()
+    }
+
+    @Test fun weekdayAlarmSkipsTheWeekend() {
+        val a = Alarm(id = "w", schedule = AlarmSchedule.Repeating(setOf(DayOfWeek.MONDAY)))
+        val t = AlarmScheduling.target(listOf(a), RuntimeState(), now)!!
+        assertThat(t.triggerAt).isEqualTo(ZonedDateTime.of(2026, 11, 30, 7, 0, 0, 0, zone).toInstant())
+    }
+
+    @Test fun staleSnoozeInThePastIsIgnored() {
+        val t = AlarmScheduling.target(listOf(daily("a", 7)), RuntimeState(snoozedUntil = mapOf("a" to Instant.EPOCH)), now)!!
+        assertThat(t.isSnooze).isFalse()
+    }
+}

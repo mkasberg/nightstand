@@ -9,5 +9,6 @@ class NightstandApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         container = AppContainer(applicationContext)
+        container.start()
     }
 }

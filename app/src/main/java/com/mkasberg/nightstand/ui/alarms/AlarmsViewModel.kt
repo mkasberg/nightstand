@@ -75,7 +75,7 @@ class AlarmEditorViewModel(
         _state.value = state
     }
 
-    /** Phase 4: call with the content URI returned by the system audio file picker. */
+    /** Call with the content URI returned by the system audio file picker. */
     fun onDeviceFilePicked(uri: String) {
         _state.value = _state.value?.copy(sound = com.mkasberg.nightstand.model.AlarmSound.DeviceFile(uri))
     }
