@@ -81,7 +81,7 @@ data class Settings(
     // Sounds
     /** One volume for all alarms, 0..1. */
     val alarmVolume: Float = 0.8f,
-    val fadeInSeconds: Int = 60,
+    val fadeInSeconds: Int = 90,
     val snoozeMinutes: Int = 9,
 ) {
     val fixedNightStart: LocalTime get() = LocalTime.of(fixedNightStartMinute / 60, fixedNightStartMinute % 60)
