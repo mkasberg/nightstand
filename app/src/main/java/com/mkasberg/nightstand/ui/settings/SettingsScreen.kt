@@ -412,8 +412,13 @@ private fun BackgroundSettings(s: Settings, a: SettingsActions, thumbnail: @Comp
             BUNDLED_BACKGROUNDS.chunked(3).forEach { row ->
                 Row(Modifier.fillMaxWidth().padding(bottom = 10.pd), horizontalArrangement = Arrangement.spacedBy(12.pd)) {
                     row.forEach { name ->
-                        val on = (source as? BackgroundSource.Bundled)?.name == name
-                        Column(Modifier.weight(1f).clickable(role = Role.RadioButton) { a.onSettings { cur -> cur.copy(background = BackgroundSource.Bundled(name)) } }) {
+                        // While the bundled set rotates daily no single picture is the choice; picking one stops rotating.
+                        val on = s.rotation == BackgroundRotation.NEVER && (source as? BackgroundSource.Bundled)?.name == name
+                        Column(
+                            Modifier.weight(1f).clickable(role = Role.RadioButton) {
+                                a.onSettings { cur -> cur.copy(background = BackgroundSource.Bundled(name), rotation = BackgroundRotation.NEVER) }
+                            },
+                        ) {
                             Box(
                                 Modifier.fillMaxWidth().aspectRatio(2f).clip(RoundedCornerShape(10.pd))
                                     .background(NsSurface3)

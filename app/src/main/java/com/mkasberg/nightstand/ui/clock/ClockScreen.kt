@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
@@ -35,6 +36,7 @@ import androidx.compose.ui.layout.FirstBaseline
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.IntOffset
 import kotlin.math.roundToInt
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -69,6 +71,8 @@ data class ClockUiState(
     val darkenOverlay: Float = 0.3f,
     /** Extra black overlay of the sunrise ramp, 0..1 (see `SunriseRamp.overlayAlpha`). */
     val sunriseOverlayAlpha: Float = 0f,
+    /** Anti-burn-in offset of the text, changed on the minute tick (see [PixelShift]). */
+    val drift: Drift = Drift.ZERO,
 )
 
 private val Double.em: TextUnit get() = TextUnit(this.toFloat(), TextUnitType.Em)
@@ -142,10 +146,11 @@ private fun BoxScope.DayClock(state: ClockUiState, background: Painter?) {
         },
     )
 
-    WeatherAndClock(state)
+    // Only the text drifts; the picture and the soft scrims stay put.
+    WeatherAndClock(state, Modifier.drift(state.drift))
     if (state.nextAlarm != null) {
         Row(
-            Modifier.align(Alignment.TopEnd).padding(top = 26.pd, end = 30.pd).alpha(0.9f),
+            Modifier.align(Alignment.TopEnd).padding(top = 26.pd, end = 30.pd).drift(state.drift).alpha(0.9f),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.pd),
         ) {
@@ -219,12 +224,16 @@ private fun Modifier.lineBox(fontSizePx: Double, lineHeightEm: Double): Modifier
     layout(p.width, boxHeight.roundToInt()) { p.place(0, (baselineFromTop - baseline).roundToInt()) }
 }
 
+/** Moves the content by [d] device px without changing its layout. */
+private fun Modifier.drift(d: Drift): Modifier =
+    if (d == Drift.ZERO) this else offset { IntOffset(d.x, d.y) }
+
 /** Baseline position beyond half the line height, in em, measured from the HTML prototype (Outfit Bold). */
 private const val OUTFIT_BASELINE_BIAS = 0.385
 
 @Composable
 private fun BoxScope.NightClock(state: ClockUiState) {
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+    Box(Modifier.fillMaxSize().drift(state.drift), contentAlignment = Alignment.Center) {
         TimeLine(state.time, 250.0, Color(state.nightOutline.argb), outline = 2.5f, letterSpacing = -0.01, lineHeightEm = 1.0)
     }
 }
@@ -235,7 +244,7 @@ private fun BoxScope.NightClock(state: ClockUiState) {
  * the clock have fixed heights, so the clock only moves when the weather appears or disappears.
  */
 @Composable
-private fun WeatherAndClock(state: ClockUiState) {
+private fun WeatherAndClock(state: ClockUiState, modifier: Modifier = Modifier) {
     val forecast = state.forecast
     Layout(
         content = {
@@ -253,7 +262,7 @@ private fun WeatherAndClock(state: ClockUiState) {
                 DayBlock("Tomorrow", forecast.tomorrow, large = false, Modifier.alpha(0.92f))
             }
         },
-        modifier = Modifier.fillMaxSize(),
+        modifier = modifier.fillMaxSize(),
     ) { measurables, constraints ->
         val loose = constraints.copy(minWidth = 0, minHeight = 0)
         val clock = measurables[0].measure(loose)

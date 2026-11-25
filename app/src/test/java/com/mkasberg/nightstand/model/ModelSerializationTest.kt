@@ -52,7 +52,7 @@ class ModelSerializationTest {
         assertThat(s.snoozeMinutes).isEqualTo(9)
         assertThat(s.fadeInSeconds).isEqualTo(90)
         assertThat(s.temperatureUnit).isEqualTo(TemperatureUnit.F)
-        assertThat(s.rotation).isEqualTo(BackgroundRotation.NEVER)
+        assertThat(s.rotation).isEqualTo(BackgroundRotation.DAILY)
         assertThat(s.menuAccent).isEqualTo(MenuAccent.AMBER)
         assertThat(s.nightOutline).isEqualTo(NightOutline.DEFAULT)
         assertThat(s.fixedNightStart.toString()).isEqualTo("21:00")

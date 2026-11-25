@@ -269,6 +269,7 @@ class ClockViewModel(
             nightOutline = s.nightOutline,
             darkenOverlay = s.darkenOverlay,
             sunriseOverlayAlpha = ramp?.overlayAlpha(i.now.toInstant()) ?: 0f,
+            drift = PixelShift.offset(i.now.toInstant(), if (night) PixelShift.NIGHT else PixelShift.DAY),
         )
     }
 

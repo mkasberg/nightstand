@@ -30,13 +30,13 @@ class BackgroundResolverTest {
     }
 
     @Test fun bundledNeverReturnsChosen() {
-        val s = Settings(background = BackgroundSource.Bundled("maldives-beach"))
+        val s = Settings(background = BackgroundSource.Bundled("maldives-beach"), rotation = BackgroundRotation.NEVER)
         assertThat(resolver.resolve(d, s)).isEqualTo(BackgroundChoice.Bundled("maldives-beach"))
         assertThat(resolver.resolve(d.plusDays(5), s)).isEqualTo(BackgroundChoice.Bundled("maldives-beach"))
     }
 
     @Test fun unknownBundledFallsBack() {
-        val s = Settings(background = BackgroundSource.Bundled("nope"))
+        val s = Settings(background = BackgroundSource.Bundled("nope"), rotation = BackgroundRotation.NEVER)
         assertThat(resolver.resolve(d, s)).isEqualTo(BackgroundChoice.Bundled(BUNDLED_BACKGROUNDS.first()))
     }
 
