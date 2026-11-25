@@ -64,6 +64,9 @@ class QuickMenuActions(
 private val NightRed = Color(0xFF7A1A1A)
 private val NightRedLine = Color(0xFF3A0A0A)
 
+/** Opaque, so the big clock digits behind the veil do not show through the tiles. */
+private val DayTile = Color(0xFF221D2A)
+
 /** Observes every pointer event without consuming it. */
 fun Modifier.onAnyTouch(callback: () -> Unit): Modifier = pointerInput(callback) {
     awaitPointerEventScope {
@@ -81,7 +84,7 @@ fun QuickMenu(state: QuickMenuUiState, actions: QuickMenuActions, modifier: Modi
     Box(
         modifier
             .fillMaxSize()
-            .background(if (night) Color.Black else Color(0xFF08060C).copy(alpha = 0.86f))
+            .background(if (night) Color.Black else Color(0xFF08060C).copy(alpha = 0.96f))
             .onAnyTouch(actions.onInteraction)
             // Swallow taps on the empty veil so they do not reach the clock underneath.
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = {}),
@@ -145,7 +148,7 @@ private fun Tile(
             .height(150.pd)
             .alpha(if (enabled) 1f else 0.4f)
             .clip(shape)
-            .background(if (night) Color.Transparent else Color.White.copy(alpha = 0.1f))
+            .background(if (night) Color.Transparent else DayTile)
             .border(BorderStroke(1.dp, if (night) NightRedLine else Color.White.copy(alpha = 0.16f)), shape)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .padding(horizontal = 6.pd),
