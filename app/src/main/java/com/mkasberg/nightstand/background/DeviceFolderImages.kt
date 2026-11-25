@@ -1,0 +1,19 @@
+package com.mkasberg.nightstand.background
+
+import android.content.Context
+import android.net.Uri
+import androidx.documentfile.provider.DocumentFile
+import com.mkasberg.nightstand.model.BackgroundRotation
+import java.time.LocalDate
+
+/** Finds the picture to show from a folder chosen with the system folder picker. Blocking; call off the main thread. */
+object DeviceFolderImages {
+    fun pick(context: Context, treeUri: String, date: LocalDate, rotation: BackgroundRotation): Uri? = runCatching {
+        val dir = DocumentFile.fromTreeUri(context, Uri.parse(treeUri)) ?: return null
+        val images = dir.listFiles().filter { it.isFile && it.type?.startsWith("image/") == true && it.name != null }
+        if (images.isEmpty()) return null
+        val byName = images.associateBy { it.name!! }
+        val name = if (rotation == BackgroundRotation.DAILY) pickDailyImage(byName.keys.toList(), date) else byName.keys.sorted().first()
+        byName[name]?.uri
+    }.getOrNull()
+}

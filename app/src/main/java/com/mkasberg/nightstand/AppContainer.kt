@@ -5,6 +5,10 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.preferencesDataStoreFile
+import com.mkasberg.nightstand.alarm.AlarmScheduler
+import com.mkasberg.nightstand.alarm.NoOpAlarmScheduler
+import com.mkasberg.nightstand.ui.ringing.AlarmController
+import com.mkasberg.nightstand.ui.ringing.NoOpAlarmController
 import com.mkasberg.nightstand.background.BackgroundResolver
 import com.mkasberg.nightstand.background.DefaultBackgroundResolver
 import com.mkasberg.nightstand.data.AlarmRepository
@@ -24,6 +28,10 @@ import java.util.concurrent.TimeUnit
 class AppContainer(
     val appContext: Context,
     val clock: Clock = Clock.systemDefaultZone(),
+    /** Phase 4: pass the AlarmManager-backed scheduler. */
+    val alarmScheduler: AlarmScheduler = NoOpAlarmScheduler,
+    /** Phase 4: pass the controller backed by the ringing foreground service. */
+    val alarmController: AlarmController = NoOpAlarmController,
 ) {
     val dataStore: DataStore<Preferences> by lazy {
         PreferenceDataStoreFactory.create { appContext.preferencesDataStoreFile("nightstand") }
