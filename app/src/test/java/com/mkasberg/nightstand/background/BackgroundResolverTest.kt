@@ -11,15 +11,28 @@ class BackgroundResolverTest {
     private val resolver = DefaultBackgroundResolver()
     private val d = LocalDate.of(2026, 11, 24)
 
-    @Test fun elevenBundledNamesMatchSpec() {
-        assertThat(BUNDLED_BACKGROUNDS).hasSize(11)
+    @Test fun fifteenBundledNamesMatchSpec() {
+        assertThat(BUNDLED_BACKGROUNDS).hasSize(15)
         assertThat(BUNDLED_BACKGROUNDS).containsNoDuplicates()
+        assertThat(BUNDLED_BACKGROUNDS).isInOrder()
+    }
+
+    @Test fun everyBundledPictureHasAnAssetAndACredit() {
+        val assets = java.io.File("src/main/assets/backgrounds").list()!!.map { it.removeSuffix(".jpg") }
+        assertThat(assets).containsExactlyElementsIn(BUNDLED_BACKGROUNDS)
+        BUNDLED_BACKGROUND_CREDITS.forEach {
+            assertThat(it.title).isNotEmpty()
+            assertThat(it.author).isNotEmpty()
+            assertThat(it.source).startsWith("flickr.com/photos/")
+        }
+        val creditsFile = java.io.File("../backgrounds/CREDITS.md").readText()
+        BUNDLED_BACKGROUNDS.forEach { assertThat(creditsFile).contains("`$it.jpg`") }
     }
 
     @Test fun bundledNeverReturnsChosen() {
-        val s = Settings(background = BackgroundSource.Bundled("ocean-sunrise"))
-        assertThat(resolver.resolve(d, s)).isEqualTo(BackgroundChoice.Bundled("ocean-sunrise"))
-        assertThat(resolver.resolve(d.plusDays(5), s)).isEqualTo(BackgroundChoice.Bundled("ocean-sunrise"))
+        val s = Settings(background = BackgroundSource.Bundled("maldives-beach"))
+        assertThat(resolver.resolve(d, s)).isEqualTo(BackgroundChoice.Bundled("maldives-beach"))
+        assertThat(resolver.resolve(d.plusDays(5), s)).isEqualTo(BackgroundChoice.Bundled("maldives-beach"))
     }
 
     @Test fun unknownBundledFallsBack() {
@@ -28,9 +41,9 @@ class BackgroundResolverTest {
     }
 
     @Test fun bundledDailyCyclesThroughBundled() {
-        val s = Settings(background = BackgroundSource.Bundled("ocean-sunrise"), rotation = BackgroundRotation.DAILY)
-        val names = (0 until 11).map { (resolver.resolve(d.plusDays(it.toLong()), s) as BackgroundChoice.Bundled).name }
-        assertThat(names.toSet()).hasSize(11)
+        val s = Settings(background = BackgroundSource.Bundled("maldives-beach"), rotation = BackgroundRotation.DAILY)
+        val names = (0 until 15).map { (resolver.resolve(d.plusDays(it.toLong()), s) as BackgroundChoice.Bundled).name }
+        assertThat(names.toSet()).hasSize(15)
     }
 
     @Test fun deviceFolderCarriesRotation() {

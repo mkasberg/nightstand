@@ -5,12 +5,8 @@ import com.mkasberg.nightstand.model.BackgroundSource
 import com.mkasberg.nightstand.model.Settings
 import java.time.LocalDate
 
-/** Names of the pictures bundled in assets/backgrounds (file `<name>.jpg`). */
-val BUNDLED_BACKGROUNDS: List<String> = listOf(
-    "glacier-lake-sunset", "granite-dome", "milky-way-peaks", "mountain-lake-twilight", "mountain-reflection",
-    "northern-lights-lake", "ocean-sunrise", "palm-silhouettes", "pink-sky-peaks", "rocky-coast-dusk",
-    "tropical-beach-sunset",
-)
+/** Names of the pictures bundled in assets/backgrounds (file `<name>.jpg`), from their credits. */
+val BUNDLED_BACKGROUNDS: List<String> = BUNDLED_BACKGROUND_CREDITS.map { it.name }
 
 /** The background to show for a date. */
 sealed interface BackgroundChoice {

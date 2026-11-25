@@ -205,16 +205,16 @@ class ClockViewModelTest {
 
 
     @Test fun swipeSavesTheNextSingleBundledPicture() = env.test {
-        env.settings.update { it.copy(background = BackgroundSource.Bundled("ocean-sunrise"), rotation = BackgroundRotation.NEVER) }
+        env.settings.update { it.copy(background = BackgroundSource.Bundled("maldives-beach"), rotation = BackgroundRotation.NEVER) }
         val vm = vm("2026-11-24T12:00:00Z")
         runCurrent()
         vm.cycleBackground(1)
         runCurrent()
-        assertThat(env.settings.get().background).isEqualTo(BackgroundSource.Bundled("palm-silhouettes"))
-        assertThat(vm.background.value).isEqualTo(BackgroundChoice.Bundled("palm-silhouettes"))
+        assertThat(env.settings.get().background).isEqualTo(BackgroundSource.Bundled("milky-way-reflection-lake"))
+        assertThat(vm.background.value).isEqualTo(BackgroundChoice.Bundled("milky-way-reflection-lake"))
         vm.cycleBackground(-2)
         runCurrent()
-        assertThat(vm.background.value).isEqualTo(BackgroundChoice.Bundled("northern-lights-lake"))
+        assertThat(vm.background.value).isEqualTo(BackgroundChoice.Bundled("magic-island-waves"))
     }
 
     @Test fun swipeWithDailyRotationShiftsUntilTheNextDay() = env.test {

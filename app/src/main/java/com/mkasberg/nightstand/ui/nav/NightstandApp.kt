@@ -29,6 +29,7 @@ import com.mkasberg.nightstand.ui.rememberBackgroundPainter
 import com.mkasberg.nightstand.ui.rememberBundledPainter
 import com.mkasberg.nightstand.ui.ringing.RingingScreen
 import com.mkasberg.nightstand.ui.ringing.RingingViewModel
+import com.mkasberg.nightstand.ui.settings.CreditsScreen
 import com.mkasberg.nightstand.ui.settings.SettingsActions
 import com.mkasberg.nightstand.ui.settings.SettingsNav
 import com.mkasberg.nightstand.ui.settings.SettingsScreen
@@ -43,6 +44,8 @@ sealed interface Route {
     /** [token] makes every visit a fresh editor ViewModel. */
     data class AlarmEdit(val alarmId: String?, val token: Long = System.nanoTime()) : Route
     data class Settings(val section: SettingsSection) : Route
+    /** Credits for bundled pictures, sounds and font, opened from (and returning to) [from]. */
+    data class Credits(val from: SettingsSection) : Route
 }
 
 /** Hooks into the Android system, supplied by the activity; the defaults do nothing. */
@@ -81,7 +84,11 @@ fun NightstandApp(
                 RingingRoute(container, ringingAlarmId, clockViewModel)
             } else {
                 BackHandler(enabled = route != Route.Clock) {
-                    route = if (route is Route.AlarmEdit) Route.Alarms else Route.Clock
+                    route = when (val r = route) {
+                        is Route.AlarmEdit -> Route.Alarms
+                        is Route.Credits -> Route.Settings(r.from)
+                        else -> Route.Clock
+                    }
                 }
                 val nav = SettingsNav(
                     onSelectSection = { s -> route = Route.Settings(s) },
@@ -133,6 +140,7 @@ fun NightstandApp(
                                 onPickFolder = { system.onPickFolder(vm::onFolderPicked) },
                                 onPreviewSound = system.onPreviewSound,
                                 onOpenAlarmList = { route = Route.Alarms },
+                                onOpenCredits = { from -> route = Route.Credits(from) },
                             ),
                             nav = SettingsNav(
                                 onSelectSection = { s -> route = Route.Settings(s) },
@@ -142,6 +150,7 @@ fun NightstandApp(
                             thumbnail = { name -> rememberBundledPainter(name) },
                         )
                     }
+                    is Route.Credits -> CreditsScreen(r.from, nav, onBack = { route = Route.Settings(r.from) })
                 }
             }
         }

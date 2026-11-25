@@ -110,6 +110,8 @@ class SettingsActions(
     /** Play (or stop, when already previewing) the bundled sound with this id. */
     val onPreviewSound: (String) -> Unit = {},
     val onOpenAlarmList: () -> Unit = {},
+    /** Open the Credits screen (photos, music and font), coming from the given section. */
+    val onOpenCredits: (SettingsSection) -> Unit = {},
 )
 
 /** Settings screens other than the alarm list: one composable, the section picks the body. */
@@ -432,6 +434,7 @@ private fun BackgroundSettings(s: Settings, a: SettingsActions, thumbnail: @Comp
                     repeat(3 - row.size) { Box(Modifier.weight(1f)) }
                 }
             }
+            CreditsLink("Photo credits", { a.onOpenCredits(SettingsSection.BACKGROUNDS) })
         }
         Column(Modifier.width(260.pd)) {
             NsCard {
@@ -478,5 +481,6 @@ private fun SoundSettings(state: SettingsUiState, a: SettingsActions) {
             "Each alarm picks its own sound in the alarm editor, where you can also choose any audio file on the device.",
             Modifier.padding(start = 4.pd, top = 10.pd), size = 12.5, color = NsDim,
         )
+        CreditsLink("Music credits", { a.onOpenCredits(SettingsSection.SOUNDS) }, Modifier.padding(top = 6.pd))
     }
 }
