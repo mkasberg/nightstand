@@ -1,0 +1,135 @@
+package com.mkasberg.nightstand.ui.ringing
+
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import com.mkasberg.nightstand.format.TimeText
+import com.mkasberg.nightstand.ui.clock.TimeLine
+import com.mkasberg.nightstand.ui.components.NsIcon
+import com.mkasberg.nightstand.ui.components.NsIconView
+import com.mkasberg.nightstand.ui.theme.OutfitFamily
+import com.mkasberg.nightstand.ui.theme.pd
+import com.mkasberg.nightstand.ui.theme.ps
+
+/** Controls the ringing alarm. Phase 4 implements this with the foreground service (stop sound, schedule snooze). */
+interface AlarmController {
+    /** Stop ringing and ring again after the snooze length. */
+    fun snooze(alarmId: String)
+
+    /** Stop ringing; the alarm counts as handled. */
+    fun dismiss(alarmId: String)
+}
+
+/** Default until Phase 4 wires the service. */
+object NoOpAlarmController : AlarmController {
+    // Phase 4: replace with the controller backed by the alarm foreground service.
+    override fun snooze(alarmId: String) = Unit
+    override fun dismiss(alarmId: String) = Unit
+}
+
+@Immutable
+data class RingingUiState(
+    /** "Work days · Morning Birds": the alarm label and what is playing. */
+    val title: String,
+    val time: TimeText,
+    val snoozeMinutes: Int,
+)
+
+private val RingShadow = Shadow(Color.Black.copy(alpha = 0.45f), Offset(0f, 1.5f), 4f)
+private val DismissBg = Color(0xFFF2A65A)
+private val DismissInk = Color(0xFF2A1606)
+
+/** The ringing screen. Ringing keeps its own colors; it does not follow the menu accent. */
+@Composable
+fun RingingScreen(
+    state: RingingUiState,
+    background: Painter?,
+    onSnooze: () -> Unit,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Box(modifier.fillMaxSize().background(Color.Black)) {
+        if (background != null) {
+            Image(background, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+        } else {
+            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF1E2233), Color(0xFF3A2D3F)))))
+        }
+        Box(Modifier.fillMaxSize().background(Color(0xFF06060C).copy(alpha = 0.5f)))
+        Column(
+            Modifier.align(Alignment.TopCenter).fillMaxWidth().padding(top = 38.pd),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.pd)) {
+                NsIconView(NsIcon.BELL, Color.White, size = 20.pd)
+                Text(
+                    state.title,
+                    style = TextStyle(color = Color.White, fontSize = 20.ps, fontWeight = FontWeight.Medium, shadow = RingShadow),
+                    maxLines = 1,
+                )
+            }
+            TimeLine(state.time, 150.0, Color.White, Modifier.padding(top = 10.pd), shadow = RingShadow, lineHeightEm = 0.9)
+        }
+        Row(
+            Modifier.align(Alignment.BottomCenter).padding(bottom = 58.pd),
+            horizontalArrangement = Arrangement.spacedBy(28.pd),
+        ) {
+            BigButton(
+                "Snooze", "${state.snoozeMinutes} minutes", onSnooze,
+                bg = Color.White.copy(alpha = 0.16f), fg = Color.White, border = Color.White.copy(alpha = 0.38f),
+            )
+            BigButton("Dismiss", "Stop alarm", onDismiss, bg = DismissBg, fg = DismissInk, border = null)
+        }
+        Text(
+            "Volume buttons also snooze",
+            Modifier.align(Alignment.BottomCenter).padding(bottom = 18.pd).fillMaxWidth(),
+            style = TextStyle(color = Color.White.copy(alpha = 0.78f), fontSize = 14.ps, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center),
+        )
+    }
+}
+
+@Composable
+private fun BigButton(label: String, sub: String, onClick: () -> Unit, bg: Color, fg: Color, border: Color?) {
+    val shape = RoundedCornerShape(28.pd)
+    Column(
+        Modifier
+            .width(360.pd)
+            .height(118.pd)
+            .clip(shape)
+            .background(bg)
+            .then(if (border != null) Modifier.border(1.5.dp, border, shape) else Modifier)
+            .clickable(role = Role.Button, onClick = onClick),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Text(label, style = TextStyle(color = fg, fontFamily = OutfitFamily, fontWeight = FontWeight.Bold, fontSize = 34.ps))
+        Text(sub, Modifier.padding(top = 2.pd), style = TextStyle(color = fg.copy(alpha = 0.8f), fontSize = 16.ps, fontWeight = FontWeight.Medium))
+    }
+}
