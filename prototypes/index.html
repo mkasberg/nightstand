@@ -295,33 +295,14 @@ body.solo .solo-back:hover, body.solo .solo-back:focus-visible { opacity: 1; }
 .later .k { color: var(--a-muted); }
 .tag { font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--a-dim); border: 1px solid var(--a-surface3); padding: 3px 8px; border-radius: 6px; white-space: nowrap; }
 
-/* Tokyo Night menu palette (settings screens only, never the clock) */
-.tn {
-  --a-bg: #1a1b26; --a-rail: #16161e; --a-surface: #1f2335; --a-surface2: #292e42; --a-surface3: #3b4261;
-  --a-line: #292e42; --a-ink: #c0caf5; --a-muted: #a9b1d6; --a-dim: #737aa2;
-  --a-accent: #7aa2f7; --a-accent-ink: #1a1b26; --a-accent-soft: rgba(122,162,247,.18);
-}
-.tn .brand svg.i { color: #bb9af7; }
-.tn .a-wake svg.i { color: #7dcfff; }
-/* Tokyo Night round 3: Omarchy colors. Two accents, two meanings:
-   blue = navigation (menu, back, section labels); purple = everything interactive inside a page. */
-.tn3 {
-  --a-bg: #1a1b26; --a-rail: #13141c; --a-surface: #24283b; --a-surface2: #292e42; --a-surface3: #414868;
-  --a-line: #1f2233; --a-ink: #c0caf5; --a-muted: #a9b1d6; --a-dim: #565f89;
-  --a-accent: #bb9af7; --a-accent-ink: #1a1b26; --a-accent-soft: rgba(187,154,247,.18);
-  --tn-blue: #7aa2f7;
-}
-.tn3 .brand svg.i { color: #bb9af7; }
-.tn3 .rail .ri.on { background: #292e42; color: var(--tn-blue); }
-.tn3 .rail .ri.on svg.i, .tn3 .c-head h3 svg.i { color: var(--tn-blue); }
-.tn3 .val svg.i, .tn3 .input .muted svg.i { color: #bb9af7; }
-.tn3 .group-label { color: var(--tn-blue); }
-.tn3 .once b { color: #bb9af7; background: rgba(187,154,247,.16); }
-.tn3 .seg button[aria-pressed="true"] { background: rgba(187,154,247,.2); color: #bb9af7; box-shadow: inset 0 0 0 1px rgba(187,154,247,.55); }
-.tn3 .btn.danger { color: #f7768e; }
-.legend { display: flex; flex-wrap: wrap; gap: 10px 22px; font-size: 13.5px; color: var(--muted); }
-.legend span { display: inline-flex; align-items: center; gap: 8px; }
-.legend i { width: 14px; height: 14px; border-radius: 50%; display: inline-block; }
+/* Menu accent setting: Amber (default), plus Blue and Purple taken from Tokyo Night */
+.acc-blue { --a-accent: #7aa2f7; --a-accent-ink: #1a1b26; --a-accent-soft: rgba(122,162,247,.16); }
+.acc-purple { --a-accent: #bb9af7; --a-accent-ink: #1a1b26; --a-accent-soft: rgba(187,154,247,.16); }
+.accents { display: flex; gap: 12px; }
+.cols .row { min-height: 56px; padding-block: 6px; }
+.app { overflow: hidden; }
+.acc { width: 30px; height: 30px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 2px var(--a-surface), 0 0 0 4px transparent; }
+.acc[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--a-surface), 0 0 0 4px var(--a-ink); }
 .pairs { display: grid; grid-template-columns: 1fr; gap: 28px; }
 
 @media (prefers-reduced-motion: reduce) {
@@ -343,7 +324,7 @@ body.solo .solo-back:hover, body.solo .solo-back:focus-visible { opacity: 1; }
   </div>
   <nav class="toc" aria-label="Screens">
     <a href="#s-day">Day clock</a><a href="#s-night">Night clock</a><a href="#s-sunrise">Sunrise alarm</a><a href="#s-ring">Sound alarm</a>
-    <a href="#s-menu">Quick menu</a><a href="#s-alarms">Alarm list</a><a href="#s-edit">Edit alarm</a><a href="#s-tokyo">Tokyo Night colors</a><a href="#s-clockprefs">Clock &amp; night settings</a>
+    <a href="#s-menu">Quick menu</a><a href="#s-alarms">Alarm list</a><a href="#s-edit">Edit alarm</a><a href="#s-accent">Menu accent colors</a><a href="#s-clockprefs">Clock &amp; night settings</a>
     <a href="#s-weather">Weather settings</a><a href="#s-bg">Backgrounds</a><a href="#s-questions">Open questions</a>
   </nav>
 </header>
@@ -577,36 +558,24 @@ body.solo .solo-back:hover, body.solo .solo-back:focus-visible { opacity: 1; }
   </div>
 </section>
 
-<!-- TOKYO NIGHT -->
-<section class="shot" id="s-tokyo">
+<!-- MENU ACCENTS -->
+<section class="shot" id="s-accent">
   <div class="shot-head">
-    <h2>Menu colors: Tokyo Night, round 3</h2>
-    <p>Back to the clean round 1 layout in Omarchy's Tokyo Night colors, with two accents that each mean one thing. Red appears only on Delete. The clock screens keep their own colors.</p>
-  </div>
-  <div class="legend">
-    <span><i style="background:#7aa2f7"></i><b style="color:var(--ink)">Blue</b> = navigation: the current section in the left menu, the back arrow, and section labels like CLOCK.</span>
-    <span><i style="background:#bb9af7"></i><b style="color:var(--ink)">Purple</b> = interactive controls on the page: switches, selected options, weekdays, AM/PM, › arrows, the search box, the ONCE tag, and the Save and Add alarm buttons.</span>
+    <h2>Menu accent colors</h2>
+    <p>The settings screens keep the original look. A new Menu accent setting under Clock &amp; night picks the accent color: Amber (default), or Tokyo Night's Blue (#7aa2f7) or Purple (#bb9af7). Try it: tap a color in the Clock &amp; night settings screen below and every settings screen on this page changes. The clock screens are not affected.</p>
   </div>
   <div class="pairs">
     <div class="frame">
-      <div class="frame-wrap" data-screen="alarms-tokyo3" data-clone="alarms" data-theme-class="tn3"><div class="device"></div></div>
-      <div class="caption"><span><b>Round 3.</b> Alarm list.</span><a href="#alarms-tokyo3">Open full screen</a></div>
+      <div class="frame-wrap" data-screen="alarms-amber" data-clone="alarms"><div class="device"></div></div>
+      <div class="caption"><span><b>Amber.</b> Default.</span><a href="#alarms-amber">Open full screen</a></div>
     </div>
     <div class="frame">
-      <div class="frame-wrap" data-screen="alarm-edit-tokyo3" data-clone="alarm-edit" data-theme-class="tn3"><div class="device"></div></div>
-      <div class="caption"><span><b>Round 3.</b> Edit alarm (interactive).</span><a href="#alarm-edit-tokyo3">Open full screen</a></div>
+      <div class="frame-wrap" data-screen="alarms-blue" data-clone="alarms" data-theme-class="acc-blue"><div class="device"></div></div>
+      <div class="caption"><span><b>Blue.</b> Tokyo Night #7aa2f7.</span><a href="#alarms-blue">Open full screen</a></div>
     </div>
     <div class="frame">
-      <div class="frame-wrap" data-screen="clock-prefs-tokyo3" data-clone="clock-prefs" data-theme-class="tn3"><div class="device"></div></div>
-      <div class="caption"><span><b>Round 3.</b> Clock &amp; night settings.</span><a href="#clock-prefs-tokyo3">Open full screen</a></div>
-    </div>
-    <div class="frame">
-      <div class="frame-wrap" data-screen="weather-prefs-tokyo3" data-clone="weather-prefs" data-theme-class="tn3"><div class="device"></div></div>
-      <div class="caption"><span><b>Round 3.</b> Weather search.</span><a href="#weather-prefs-tokyo3">Open full screen</a></div>
-    </div>
-    <div class="frame">
-      <div class="frame-wrap" data-screen="alarms-tokyo" data-clone="alarms" data-theme-class="tn"><div class="device"></div></div>
-      <div class="caption"><span><b>Round 1 · all blue.</b> For comparison.</span><a href="#alarms-tokyo">Open full screen</a></div>
+      <div class="frame-wrap" data-screen="alarms-purple" data-clone="alarms" data-theme-class="acc-purple"><div class="device"></div></div>
+      <div class="caption"><span><b>Purple.</b> Tokyo Night #bb9af7.</span><a href="#alarms-purple">Open full screen</a></div>
     </div>
   </div>
 </section>
@@ -615,7 +584,7 @@ body.solo .solo-back:hover, body.solo .solo-back:focus-visible { opacity: 1; }
 <section class="shot" id="s-clockprefs">
   <div class="shot-head">
     <h2>Clock &amp; night settings</h2>
-    <p>12- or 24-hour time and the clock typeface on the left. On the right, what turns night mode on and off. If the light sensor works we'll offer it; otherwise the schedule runs from sunset until your first alarm.</p>
+    <p>12- or 24-hour time, the clock typeface and the menu accent color on the left. On the right, what turns night mode on and off. If the light sensor works we'll offer it; otherwise the schedule runs from sunset until your first alarm.</p>
   </div>
   <div class="frame">
     <div class="frame-wrap" data-screen="clock-prefs"><div class="device">
@@ -631,6 +600,7 @@ body.solo .solo-back:hover, body.solo .solo-back:focus-visible { opacity: 1; }
                 <div class="row"><div><div class="k">Typeface</div><div class="sub">Bold, used day and night</div></div><div class="val">Outfit<i data-i="chev"></i></div></div>
                 <div class="row"><div class="k">Show date</div><button class="switch" aria-pressed="true" aria-label="Show date"></button></div>
                 <div class="row"><div class="k">Show next alarm</div><button class="switch" aria-pressed="true" aria-label="Show next alarm"></button></div>
+                <div class="row"><div><div class="k">Menu accent</div><div class="sub">Settings screens only</div></div><div class="accents"><button class="acc" data-acc="" style="--c:#f2a65a" aria-label="Amber" aria-pressed="true"></button><button class="acc" data-acc="acc-blue" style="--c:#7aa2f7" aria-label="Blue" aria-pressed="false"></button><button class="acc" data-acc="acc-purple" style="--c:#bb9af7" aria-label="Purple" aria-pressed="false"></button></div></div>
               </div>
             </div>
             <div>
@@ -733,8 +703,7 @@ body.solo .solo-back:hover, body.solo .solo-back:focus-visible { opacity: 1; }
     <li><b>AM/PM at night.</b> <span>Digits only at night means AM/PM is hidden. Is that right?</span></li>
     <li><b>Returning to night mode.</b> <span>After a morning alarm the screen stays in day mode until the next sunset. Should it go back to night if you dismiss an alarm very early (say 4 AM)?</span></li>
     <li><b>Place search.</b> <span>NWS covers US locations only and has no city or ZIP search. I'd pair it with a free lookup service (Open-Meteo's geocoder or the US Census geocoder). Is that OK?</span></li>
-    <li><b>Tokyo Night.</b> <span>Does blue for navigation and purple for controls work?</span></li>
-  </ol>
+      </ol>
 </section>
 <p class="note">Sizes here are physical pixels. Android lays screens out in density-independent pixels (dp), so once we have the output of <code>adb shell wm density</code> we'll convert these sizes for the Compose build. The background pictures are drawn placeholders standing in for your photos.</p>
 </div>
@@ -818,6 +787,15 @@ body.solo .solo-back:hover, body.solo .solo-back:focus-visible { opacity: 1; }
         const form = g.closest('.form');
         form.querySelectorAll(`[data-panel^="${g.dataset.swap}:"]`).forEach(p => { p.hidden = p.dataset.panel !== `${g.dataset.swap}:${segBtn.dataset.show}`; });
       }
+      return;
+    }
+    const acc = e.target.closest('.acc');
+    if (acc) {
+      document.querySelectorAll('.acc').forEach(b => b.setAttribute('aria-pressed', b.dataset.acc === acc.dataset.acc));
+      document.querySelectorAll('.frame-wrap:not([data-clone]) .app').forEach(app => {
+        app.classList.remove('acc-blue', 'acc-purple');
+        if (acc.dataset.acc) app.classList.add(acc.dataset.acc);
+      });
       return;
     }
     const spinBtn = e.target.closest('.spin button');
