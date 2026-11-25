@@ -24,7 +24,7 @@ An always-on bedside alarm clock app for an Amazon Echo Show 5 running LineageOS
 
 - Kotlin + Jetpack Compose, `minSdk 30`, `targetSdk 30`.
 - Distributed as a sideloaded APK (built by GitHub Actions).
-- Screens checked with Paparazzi (or Roborazzi) screenshot tests at the device's exact size and density.
+- Screens checked with Paparazzi screenshot tests at the device's exact size and density.
 - Design-stage prototypes are HTML at 960 × 480 in `prototypes/`.
 
 ## Running 24/7
@@ -48,7 +48,7 @@ An always-on bedside alarm clock app for an Amazon Echo Show 5 running LineageOS
 - Background image from device storage (a chosen folder, e.g. `/sdcard/Pictures/Nightstand`).
 - Center-cropped to 2:1, with an adjustable darken overlay for readability.
 - Rotate through the folder: **Never** (default, one chosen picture) or **Daily**.
-- **Bundled backgrounds:** 15 openly licensed photos from Flickr ship with the app, in `backgrounds/` (960 × 480 JPEG, cropped by hand to frame each scene). The user can pick from these or from their own folder on the device.
+- **Bundled backgrounds:** 15 openly licensed photos from Flickr ship with the app, in `app/src/main/assets/backgrounds/` (960 × 480 JPEG, cropped by hand to frame each scene). The user can pick from these or from their own folder on the device.
   - `alpine-ridge-sunset`, `aurora-valley`, `belt-of-venus-storm`, `kearsarge-pinnacles-stars`, `lake-mcdonald-alpenglow`, `magic-island-clouds`, `magic-island-sunset`, `magic-island-waves`, `maldives-beach`, `milky-way-reflection-lake`, `molokai-ocean-sunset`, `moraine-lake-sunrise`, `rock-shelf-glow`, `starry-dusk`, `storm-cloud-sunset`
   - Licenses and photographer credits are in `backgrounds/CREDITS.md`. Most are CC BY 2.0, so the app shows them on a **Credits** screen, opened from a small "Photo credits" link at the bottom of the Backgrounds settings (and "Music credits" at the bottom of Sounds). It lists every photo (title, photographer, license, Flickr page), the alarm sounds and the clock font. Two are CC BY-SA 2.0 (`maldives-beach`, `moraine-lake-sunrise`); their crops stay under CC BY-SA.
   - Only add backgrounds whose license allows redistribution (CC0, public domain, CC BY, CC BY-SA), and record each one in `CREDITS.md`.
@@ -121,12 +121,3 @@ An always-on bedside alarm clock app for an Amazon Echo Show 5 running LineageOS
 Done (Nov 24, 2026): screen size and density, Google Play Services, light sensor (lights off vs. on), volume keys, mute button, backlight dimming and ramp, launcher, Census geocoder (rejected in favor of Open-Meteo), NWS `/points`.
 
 Still open: whether brightness 1/255 is dark enough in a dark bedroom. Judge it on the first build.
-
-## Next step: implementation
-
-Start in a new session from this spec and `prototypes/index.html`:
-
-1. Android project: Kotlin, Jetpack Compose, `minSdk`/`targetSdk` 30, package `com.mkasberg.nightstand`, 32-bit ARM device.
-2. Paparazzi screenshot tests at 960 × 480 px, 195 dpi.
-3. GitHub Actions build that produces a sideloadable APK.
-4. First screen: the day clock (layout A, Outfit Bold), then night mode, then alarms.

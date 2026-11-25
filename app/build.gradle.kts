@@ -40,6 +40,10 @@ android {
     lint {
         // Sideloaded onto an Android 11 device; Play Store target-SDK rules do not apply.
         disable += "ExpiredTargetSdkVersion"
+        // A bedside alarm clock must ring on time; the one-time Doze exemption prompt is the point.
+        disable += "BatteryLife"
+        // The device is a fixed landscape display on Android 11; the Android 16 orientation change does not apply.
+        disable += "DiscouragedApi"
     }
 
     testOptions {

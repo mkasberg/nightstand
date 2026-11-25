@@ -2,10 +2,10 @@ package com.mkasberg.nightstand.system
 
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
 import android.os.PowerManager
 import android.provider.Settings
 import android.util.Log
+import androidx.core.net.toUri
 
 private const val TAG = "SystemHelpers"
 private const val PREFS = "nightstand_system"
@@ -22,7 +22,7 @@ fun requestBatteryOptimizationExemptionOnce(context: Context, launch: (Intent) -
     val pm = context.getSystemService(PowerManager::class.java)
     if (pm.isIgnoringBatteryOptimizations(context.packageName)) return false
     return try {
-        launch(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:${context.packageName}")))
+        launch(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, "package:${context.packageName}".toUri()))
         true
     } catch (e: Exception) {
         Log.w(TAG, "battery optimisation request unavailable: $e")

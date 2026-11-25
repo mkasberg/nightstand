@@ -4,8 +4,8 @@ import android.content.Context
 import android.media.AudioAttributes
 import android.media.AudioManager
 import android.media.MediaPlayer
-import android.net.Uri
 import android.util.Log
+import androidx.core.net.toUri
 import com.mkasberg.nightstand.alarm.SoundFade
 import com.mkasberg.nightstand.model.AlarmSound
 import kotlinx.coroutines.CoroutineScope
@@ -89,7 +89,7 @@ class SoundPlayer(private val context: Context, private val scope: CoroutineScop
     private fun openPlayer(sound: AlarmSound, loop: Boolean): MediaPlayer? {
         if (sound is AlarmSound.DeviceFile) {
             try {
-                return prepared(loop) { it.setDataSource(context, Uri.parse(sound.uri)) }
+                return prepared(loop) { it.setDataSource(context, sound.uri.toUri()) }
             } catch (e: Exception) {
                 Log.w(TAG, "device sound failed, using the default: $e")
             }

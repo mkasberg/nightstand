@@ -84,10 +84,10 @@ Screenshot tests use [Paparazzi](https://github.com/cashapp/paparazzi) at the de
 
 ### Backgrounds and fonts
 
-Bundled backgrounds (960 x 480 JPEG) are in `app/src/main/assets/backgrounds/` (copies of `backgrounds/`).
+Bundled backgrounds (960 x 480 JPEG) are in `app/src/main/assets/backgrounds/`.
 They are openly licensed Flickr photos; `backgrounds/CREDITS.md` lists each one's photographer, source and
 license, and the app shows the same credits on its Credits screen (from the bottom of the Backgrounds or Sounds
-settings). To add a picture, put it in both folders and add its credit to `CREDITS.md` and to
+settings). To add a picture, put it in that folder and add its credit to `CREDITS.md` and to
 `BUNDLED_BACKGROUND_CREDITS` in `background/BackgroundCredits.kt` (the bundled list comes from there).
 The clock typeface is Outfit Bold, licensed under the SIL OFL (`app/src/main/assets/licenses/OFL-Outfit.txt`).
 
