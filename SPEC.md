@@ -117,5 +117,5 @@ Done (Nov 24, 2026): screen size and density, Google Play Services, light sensor
 
 Still open:
 1. Light sensor reading in a fully dark bedroom (does it reach 0?), to set the night-mode threshold.
-2. Whether brightness 1/255 is dark enough at night, and whether the ramp looks smooth enough for the sunrise alarm.
+2. Whether brightness 1/255 is dark enough in a dark bedroom. Dimming to minimum and ramping back up both work.
 3. Whether the top mute button turns the screen off, and whether to handle that.
