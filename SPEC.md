@@ -32,6 +32,7 @@ An always-on bedside alarm clock app for an Amazon Echo Show 5 running LineageOS
 - The app registers as a **home screen** (`CATEGORY_HOME` + `CATEGORY_DEFAULT`). The user sets it as the default home app once, so the clock shows after every boot and every press of Home.
 - Full-screen immersive mode, `FLAG_KEEP_SCREEN_ON`, landscape locked.
 - Excluded from battery optimisation.
+- **Image retention.** The LCD can ghost a high-contrast image that never moves. On every minute tick the clock's text drifts by 1 px per axis along a fixed path: up to ±12 × ±7 px at night (the outlined time) and ±6 × ±5 px by day (weather, time, date, alarm indicator; the picture and scrims stay put). Daily background rotation is on by default.
 - The Quick menu's **Other apps** opens the LineageOS launcher (Trebuchet) explicitly. Pressing Home returns to the clock.
 - Alarms are scheduled with `AlarmManager.setAlarmClock()` and rescheduled on boot, time change and time zone change.
 
@@ -47,7 +48,7 @@ An always-on bedside alarm clock app for an Amazon Echo Show 5 running LineageOS
 
 - Background image from device storage (a chosen folder, e.g. `/sdcard/Pictures/Nightstand`).
 - Center-cropped to 2:1, with an adjustable darken overlay for readability.
-- Rotate through the folder: **Never** (default, one chosen picture) or **Daily**.
+- Rotate through the pictures: **Daily** (default) or **Never** (one chosen picture). Picking a bundled picture sets Never; while the bundled set rotates, no picture is shown as selected.
 - **Bundled backgrounds:** 15 openly licensed photos from Flickr ship with the app, in `app/src/main/assets/backgrounds/` (960 × 480 JPEG, cropped by hand to frame each scene). The user can pick from these or from their own folder on the device.
   - `alpine-ridge-sunset`, `aurora-valley`, `belt-of-venus-storm`, `kearsarge-pinnacles-stars`, `lake-mcdonald-alpenglow`, `magic-island-clouds`, `magic-island-sunset`, `magic-island-waves`, `maldives-beach`, `milky-way-reflection-lake`, `molokai-ocean-sunset`, `moraine-lake-sunrise`, `rock-shelf-glow`, `starry-dusk`, `storm-cloud-sunset`
   - Licenses and photographer credits are in `backgrounds/CREDITS.md`. Most are CC BY 2.0, so the app shows them on a **Credits** screen, opened from a small "Photo credits" link at the bottom of the Backgrounds settings (and "Music credits" at the bottom of Sounds). It lists every photo (title, photographer, license, Flickr page), the alarm sounds and the clock font. Two are CC BY-SA 2.0 (`maldives-beach`, `moraine-lake-sunrise`); their crops stay under CC BY-SA.

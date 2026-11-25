@@ -61,6 +61,26 @@ class ClockViewModelTest {
         assertThat(vm.uiState.value!!.time.time).isEqualTo("12:02")
     }
 
+    @Test fun driftMovesOnlyOnTheMinuteTickWithTheRangeForTheMode() = env.test {
+        val vm = vm("2026-11-24T12:00:25Z")
+        runCurrent()
+        val noon = Instant.parse("2026-11-24T12:00:00Z")
+        assertThat(vm.uiState.value!!.drift).isEqualTo(PixelShift.offset(noon, PixelShift.DAY))
+        // A sunrise ramp updates every second; the drift still waits for the minute.
+        vm.onSunriseRamp(SunriseRamp(noon, 10))
+        advanceTimeBy(30_000)
+        runCurrent()
+        assertThat(vm.uiState.value!!.drift).isEqualTo(PixelShift.offset(noon, PixelShift.DAY))
+        advanceTimeBy(5_000)
+        runCurrent()
+        assertThat(vm.uiState.value!!.drift).isEqualTo(PixelShift.offset(noon.plusSeconds(60), PixelShift.DAY))
+        vm.onSunriseRamp(null)
+        vm.toggleNightMode()
+        runCurrent()
+        assertThat(vm.uiState.value!!.night).isTrue()
+        assertThat(vm.uiState.value!!.drift).isEqualTo(PixelShift.offset(noon.plusSeconds(60), PixelShift.NIGHT))
+    }
+
     @Test fun showsDateAmPmAndNextAlarm() = env.test {
         env.alarms.add(daily730)
         val vm = vm("2026-11-24T12:15:00Z")
