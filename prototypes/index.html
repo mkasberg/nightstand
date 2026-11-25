@@ -303,27 +303,26 @@ body.solo .solo-back:hover, body.solo .solo-back:focus-visible { opacity: 1; }
 }
 .tn .brand svg.i { color: #bb9af7; }
 .tn .a-wake svg.i { color: #7dcfff; }
-/* Tokyo Night v2: purple-forward, each palette color has one job */
-.tn2 {
-  --a-bg: #1a1b26; --a-rail: #16161e; --a-surface: #1f2335; --a-surface2: #292e42; --a-surface3: #3b4261;
-  --a-line: #292e42; --a-ink: #c0caf5; --a-muted: #a9b1d6; --a-dim: #737aa2;
-  --a-accent: #bb9af7; --a-accent-ink: #1a1b26; --a-accent-soft: rgba(187,154,247,.16);
-  --tn-grad: linear-gradient(135deg, #bb9af7 0%, #9d7cd8 45%, #7aa2f7 100%);
+/* Tokyo Night round 3: Omarchy colors. Two accents, two meanings:
+   purple = what you've chosen or switched on; blue = where you are and where a tap takes you. */
+.tn3 {
+  --a-bg: #1a1b26; --a-rail: #13141c; --a-surface: #24283b; --a-surface2: #292e42; --a-surface3: #414868;
+  --a-line: #1f2233; --a-ink: #c0caf5; --a-muted: #a9b1d6; --a-dim: #565f89;
+  --a-accent: #bb9af7; --a-accent-ink: #1a1b26; --a-accent-soft: rgba(187,154,247,.18);
+  --tn-blue: #7aa2f7;
 }
-.tn2 .brand { background: var(--tn-grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
-.tn2 .brand svg.i { color: #bb9af7; }
-.tn2 .rail .ri.on { background: rgba(187,154,247,.14); color: #bb9af7; }
-.tn2 .btn.primary, .tn2 .switch[aria-pressed="true"] { background: var(--tn-grad); }
-.tn2 .seg button[aria-pressed="true"] { background: #bb9af7; color: #1a1b26; }
-.tn2 .card, .tn2 .alarm { box-shadow: inset 0 0 0 1px #292e42; }
-.tn2 .a-time span { color: #9d7cd8; }
-.tn2 .group-label { color: #7aa2f7; }
-.tn2 .val { color: #7dcfff; }
-.tn2 .w-sound svg.i { color: #7dcfff; }
-.tn2 .w-sunrise svg.i { color: #ff9e64; }
-.tn2 .once b { color: #9ece6a; background: rgba(158,206,106,.14); }
-.tn2 .btn.danger { color: #f7768e; }
-.tn2 .swatches span.sel { border-color: #bb9af7; }
+.tn3 .brand svg.i { color: #bb9af7; }
+.tn3 .rail .ri.on { background: #292e42; color: var(--tn-blue); }
+.tn3 .rail .ri.on svg.i, .tn3 .c-head h3 svg.i, .tn3 .val svg.i, .tn3 .input .muted svg.i { color: var(--tn-blue); }
+.tn3 .group-label { color: var(--tn-blue); }
+.tn3 .once b { color: var(--tn-blue); background: rgba(122,162,247,.16); }
+.tn3 .search { border-color: var(--tn-blue); }
+.tn3 .caret { background: var(--tn-blue); }
+.tn3 .seg button[aria-pressed="true"] { background: rgba(187,154,247,.2); color: #bb9af7; box-shadow: inset 0 0 0 1px rgba(187,154,247,.55); }
+.tn3 .btn.danger { color: #f7768e; }
+.legend { display: flex; flex-wrap: wrap; gap: 10px 22px; font-size: 13.5px; color: var(--muted); }
+.legend span { display: inline-flex; align-items: center; gap: 8px; }
+.legend i { width: 14px; height: 14px; border-radius: 50%; display: inline-block; }
 .pairs { display: grid; grid-template-columns: 1fr; gap: 28px; }
 
 @media (prefers-reduced-motion: reduce) {
@@ -582,29 +581,33 @@ body.solo .solo-back:hover, body.solo .solo-back:focus-visible { opacity: 1; }
 <!-- TOKYO NIGHT -->
 <section class="shot" id="s-tokyo">
   <div class="shot-head">
-    <h2>Menu colors: Tokyo Night, round 2</h2>
-    <p>Round 1 used Tokyo Night's blue for everything, so it read as one flat blue. Round 2 makes purple the main accent and gives each of the other palette colors one job. Purple marks what's selected or switched on, with a purple-to-blue gradient on the main button and switches. Blue is for section labels, cyan for values and sound, orange for sunrise, green for one-time alarms, and red for Delete. The clock screens keep their own colors.</p>
+    <h2>Menu colors: Tokyo Night, round 3</h2>
+    <p>Back to the clean round 1 layout in Omarchy's Tokyo Night colors, with two accents that each mean one thing. Red appears only on Delete. The clock screens keep their own colors.</p>
+  </div>
+  <div class="legend">
+    <span><i style="background:#bb9af7"></i><b style="color:var(--ink)">Purple</b> = what you've chosen or switched on: switches, selected options, weekdays, AM/PM, Save and Add alarm.</span>
+    <span><i style="background:#7aa2f7"></i><b style="color:var(--ink)">Blue</b> = where you are and where a tap takes you: the current menu section, section labels, back and › arrows, the search box.</span>
   </div>
   <div class="pairs">
     <div class="frame">
-      <div class="frame-wrap" data-screen="alarms-tokyo2" data-clone="alarms" data-theme-class="tn2"><div class="device"></div></div>
-      <div class="caption"><span><b>Round 2 · purple.</b> Alarm list.</span><a href="#alarms-tokyo2">Open full screen</a></div>
+      <div class="frame-wrap" data-screen="alarms-tokyo3" data-clone="alarms" data-theme-class="tn3"><div class="device"></div></div>
+      <div class="caption"><span><b>Round 3.</b> Alarm list.</span><a href="#alarms-tokyo3">Open full screen</a></div>
+    </div>
+    <div class="frame">
+      <div class="frame-wrap" data-screen="alarm-edit-tokyo3" data-clone="alarm-edit" data-theme-class="tn3"><div class="device"></div></div>
+      <div class="caption"><span><b>Round 3.</b> Edit alarm (interactive).</span><a href="#alarm-edit-tokyo3">Open full screen</a></div>
+    </div>
+    <div class="frame">
+      <div class="frame-wrap" data-screen="clock-prefs-tokyo3" data-clone="clock-prefs" data-theme-class="tn3"><div class="device"></div></div>
+      <div class="caption"><span><b>Round 3.</b> Clock &amp; night settings.</span><a href="#clock-prefs-tokyo3">Open full screen</a></div>
+    </div>
+    <div class="frame">
+      <div class="frame-wrap" data-screen="weather-prefs-tokyo3" data-clone="weather-prefs" data-theme-class="tn3"><div class="device"></div></div>
+      <div class="caption"><span><b>Round 3.</b> Weather search.</span><a href="#weather-prefs-tokyo3">Open full screen</a></div>
     </div>
     <div class="frame">
       <div class="frame-wrap" data-screen="alarms-tokyo" data-clone="alarms" data-theme-class="tn"><div class="device"></div></div>
-      <div class="caption"><span><b>Round 1 · blue.</b> For comparison.</span><a href="#alarms-tokyo">Open full screen</a></div>
-    </div>
-    <div class="frame">
-      <div class="frame-wrap" data-screen="alarm-edit-tokyo2" data-clone="alarm-edit" data-theme-class="tn2"><div class="device"></div></div>
-      <div class="caption"><span><b>Round 2 · purple.</b> Edit alarm (interactive).</span><a href="#alarm-edit-tokyo2">Open full screen</a></div>
-    </div>
-    <div class="frame">
-      <div class="frame-wrap" data-screen="clock-prefs-tokyo2" data-clone="clock-prefs" data-theme-class="tn2"><div class="device"></div></div>
-      <div class="caption"><span><b>Round 2 · purple.</b> Clock &amp; night settings.</span><a href="#clock-prefs-tokyo2">Open full screen</a></div>
-    </div>
-    <div class="frame">
-      <div class="frame-wrap" data-screen="alarms-current" data-clone="alarms"><div class="device"></div></div>
-      <div class="caption"><span><b>Original · amber.</b> For comparison.</span><a href="#alarms-current">Open full screen</a></div>
+      <div class="caption"><span><b>Round 1 · all blue.</b> For comparison.</span><a href="#alarms-tokyo">Open full screen</a></div>
     </div>
   </div>
 </section>
@@ -731,7 +734,7 @@ body.solo .solo-back:hover, body.solo .solo-back:focus-visible { opacity: 1; }
     <li><b>AM/PM at night.</b> <span>Digits only at night means AM/PM is hidden. Is that right?</span></li>
     <li><b>Returning to night mode.</b> <span>After a morning alarm the screen stays in day mode until the next sunset. Should it go back to night if you dismiss an alarm very early (say 4 AM)?</span></li>
     <li><b>Place search.</b> <span>NWS covers US locations only and has no city or ZIP search. I'd pair it with a free lookup service (Open-Meteo's geocoder or the US Census geocoder). Is that OK?</span></li>
-    <li><b>Tokyo Night.</b> <span>Keep it? Blue accent, or purple?</span></li>
+    <li><b>Tokyo Night.</b> <span>Does the purple-for-choices, blue-for-navigation rule work?</span></li>
   </ol>
 </section>
 <p class="note">Sizes here are physical pixels. Android lays screens out in density-independent pixels (dp), so once we have the output of <code>adb shell wm density</code> we'll convert these sizes for the Compose build. The background pictures are drawn placeholders standing in for your photos.</p>
