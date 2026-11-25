@@ -9,14 +9,16 @@ An always-on bedside alarm clock app for an Amazon Echo Show 5 running LineageOS
 
 | | |
 |---|---|
-| Device | Echo Show 5, 2nd gen |
-| OS | LineageOS 18.1 (Android 11, API 30) |
+| Device | Echo Show 5, 2nd gen (codename `cronos`) |
+| OS | LineageOS 18.1 unofficial (Android 11, API 30), 32-bit ARM (`armeabi-v7a`) |
 | Screen | 960 × 480 px, landscape only |
-| Density | **TBD** — run `adb shell wm density` |
-| Google Play Services | **TBD** — design must not depend on it |
-| Ambient light sensor | **TBD** — test whether LineageOS exposes it and what it reads in a dark room |
-| Volume keys | **TBD** — check that key presses reach the app (for snooze) |
-| Backlight control | **TBD** — check the minimum level and that it can ramp smoothly |
+| Density | 195 dpi, so 1 dp = 1.22 px and the screen is about **788 × 394 dp** |
+| Google Play Services | **Not installed.** Use no Google libraries that need it (no Fused Location, no Firebase). |
+| Ambient light sensor | **Works.** "amazon-oss" light sensor (`TYPE_LIGHT`), on-change. Read about 20 lux in the room, 10 when covered, about 200 under a flashlight. System auto-brightness already follows it. Still to check: the reading in a fully dark room. |
+| Volume keys | **Work.** Standard `KEYCODE_VOLUME_UP` / `KEYCODE_VOLUME_DOWN`, so the ringing screen can snooze on them. |
+| Mute button (top) | Sends **`KEY_POWER`** plus a privacy-mute switch (`SW_MUTE_DEVICE`). It is not usable as an app button and likely turns the screen off. |
+| Backlight control | Range 1–255 (float 0.0039–1.0); no sysfs backlight node. The app sets it through its window's `screenBrightness`, which needs no permission. |
+| Default launcher | `com.android.launcher3` (Quickstep). The Quick menu's **Other apps** opens it. |
 
 ## Tech
 
@@ -47,7 +49,7 @@ An always-on bedside alarm clock app for an Amazon Echo Show 5 running LineageOS
 - Center-cropped to 2:1, with an adjustable darken overlay for readability.
 - Rotate through the folder: **Never** (default, one chosen picture) or **Daily**.
 - Weather in the top left (see Weather).
-- Backlight follows the ambient light sensor if it works; otherwise a fixed brightness set in settings.
+- Backlight follows the ambient light sensor (it works on this device), with a fixed brightness in settings as a fallback.
 
 ## Night mode
 
@@ -80,7 +82,7 @@ An always-on bedside alarm clock app for an Amazon Echo Show 5 running LineageOS
 ## Weather
 
 - Source: **National Weather Service** API (`api.weather.gov`). US only, no API key; requires a descriptive User-Agent.
-- Location chosen by searching a city or ZIP code. NWS has no place search, so search uses a separate free geocoder to get coordinates. Prefer the **US Census geocoder**; check early that it accepts city-only and ZIP-only input (it is built for street addresses). If it doesn't, fall back to Open-Meteo's geocoder, then calls NWS `/points/{lat},{lon}`.
+- Location chosen by searching a city or ZIP code. NWS has no place search, so search uses **Open-Meteo's geocoder** (`geocoding-api.open-meteo.com/v1/search?name=…&countryCode=US`, free, no key) to get coordinates. It handles city names (returning state and ZIP codes for each match) and bare ZIP codes. Send only the city or the ZIP: a "City, ST" string returns nothing, so strip the state. The US Census geocoder was tested and rejected: it returns no matches without a street address, then calls NWS `/points/{lat},{lon}`.
 - Shown in day mode, top left:
   - **Today** (larger): icon, high / low, 1–2 line description (from NWS `shortForecast` / trimmed `detailedForecast`).
   - **Tomorrow** (smaller, below): icon, high / low, one-line description.
@@ -109,11 +111,11 @@ An always-on bedside alarm clock app for an Amazon Echo Show 5 running LineageOS
 - Backgrounds chosen by date or event: Christmas, Halloween, other holidays, birthdays.
 - Plan: keep "which background is active" behind a single resolver (`BackgroundResolver(date) -> background set`) so date rules can be added later without touching the clock screen.
 
-## Device checks (next step, on the real Echo)
+## Device checks
 
-1. `adb shell wm size` and `adb shell wm density`, to convert prototype pixels to dp.
-2. Ambient light sensor: present, and its readings in daylight vs. a dark room.
-3. Volume key events reach the foreground app.
-4. Google Play Services present or not.
-5. Backlight: lowest usable level, and a smooth ramp for the sunrise alarm.
-6. Census geocoder: city-only and ZIP-only searches.
+Done (Nov 24, 2026): screen size and density, Google Play Services, light sensor, volume keys, launcher, Census geocoder (rejected in favor of Open-Meteo), NWS `/points`.
+
+Still open:
+1. Light sensor reading in a fully dark bedroom (does it reach 0?), to set the night-mode threshold.
+2. Whether brightness 1/255 is dark enough at night, and whether the ramp looks smooth enough for the sunrise alarm.
+3. Whether the top mute button turns the screen off, and whether to handle that.
