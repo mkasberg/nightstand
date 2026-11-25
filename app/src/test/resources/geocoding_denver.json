@@ -1,0 +1,50 @@
+{
+  "results": [
+    {
+      "id": 5419384,
+      "name": "Denver",
+      "latitude": 39.73915,
+      "longitude": -104.9847,
+      "elevation": 1609.0,
+      "feature_code": "PPLA",
+      "country_code": "US",
+      "admin1_id": 5417618,
+      "admin2_id": 5419396,
+      "timezone": "America/Denver",
+      "population": 729019,
+      "postcodes": [
+        "80201",
+        "80202",
+        "80203",
+        "80204"
+      ],
+      "country_id": 6252001,
+      "country": "United States",
+      "admin1": "Colorado",
+      "admin2": "Denver"
+    },
+    {
+      "id": 5186794,
+      "name": "Denver",
+      "latitude": 40.23315,
+      "longitude": -76.13717,
+      "elevation": 128.0,
+      "feature_code": "PPL",
+      "country_code": "US",
+      "admin1_id": 6254927,
+      "admin2_id": 5197085,
+      "admin3_id": 5186763,
+      "timezone": "America/New_York",
+      "population": 3875,
+      "postcodes": [
+        "17517"
+      ],
+      "country_id": 6252001,
+      "country": "United States",
+      "admin1": "Pennsylvania",
+      "admin2": "Lancaster",
+      "admin3": "Borough of Denver"
+    }
+  ],
+  "generationtime_ms": 0.17035007
+}
