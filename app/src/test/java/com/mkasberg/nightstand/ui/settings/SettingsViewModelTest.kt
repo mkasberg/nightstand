@@ -29,7 +29,7 @@ class SettingsViewModelTest {
     @Test fun updatesAreStoredAndPublished() = env.test {
         val vm = vm()
         runCurrent()
-        vm.onSettings(vm.uiState.value.settings.copy(temperatureUnit = TemperatureUnit.C, snoozeMinutes = 12))
+        vm.onSettings { it.copy(temperatureUnit = TemperatureUnit.C, snoozeMinutes = 12) }
         runCurrent()
         assertThat(env.settings.get().snoozeMinutes).isEqualTo(12)
         assertThat(vm.uiState.value.settings.temperatureUnit).isEqualTo(TemperatureUnit.C)
@@ -43,6 +43,16 @@ class SettingsViewModelTest {
         vm.onClearLocation()
         runCurrent()
         assertThat(env.settings.get().weatherLocation).isNull()
+    }
+
+    @Test fun aSettingChangeKeepsALocationTheUiHasNotSeenYet() = env.test {
+        val vm = vm()
+        vm.onSelectPlace(Place("Denver", "Colorado", 39.74, -104.98))
+        // Same tick: the UI still renders the old snapshot without the location.
+        vm.onSettings { it.copy(snoozeMinutes = 12) }
+        runCurrent()
+        assertThat(env.settings.get().weatherLocation!!.displayName).isEqualTo("Denver, Colorado")
+        assertThat(env.settings.get().snoozeMinutes).isEqualTo(12)
     }
 
     @Test fun folderPickedStoresTheTree() = env.test {

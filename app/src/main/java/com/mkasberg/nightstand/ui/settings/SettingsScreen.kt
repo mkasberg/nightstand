@@ -101,7 +101,7 @@ data class SettingsUiState(
 /** Everything the settings screens can ask for. The system layer supplies the folder picker and sound preview. */
 @Immutable
 class SettingsActions(
-    val onSettings: (Settings) -> Unit = {},
+    val onSettings: ((Settings) -> Settings) -> Unit = {},
     val onQuery: (String) -> Unit = {},
     val onSelectPlace: (Place) -> Unit = {},
     val onClearLocation: () -> Unit = {},
@@ -178,21 +178,21 @@ private fun AlarmSettings(s: Settings, a: SettingsActions) {
         NsCard {
             SliderRow(
                 "Alarm volume", "One volume for every alarm", s.alarmVolume, 0.05f..1f, "${(s.alarmVolume * 100).toInt()}%",
-                { a.onSettings(s.copy(alarmVolume = (it * 20).toInt() / 20f)) }, divider = false, sliderWidth = 260,
+                { a.onSettings { cur -> cur.copy(alarmVolume = (it * 20).toInt() / 20f) } }, divider = false, sliderWidth = 260,
             )
             NsRow("Fade-in", subtitle = "Sound alarms start quiet and rise to full volume") {
                 NsStepper(
                     "${s.fadeInSeconds} s",
-                    { a.onSettings(s.copy(fadeInSeconds = (s.fadeInSeconds - 10).coerceAtLeast(0))) },
-                    { a.onSettings(s.copy(fadeInSeconds = (s.fadeInSeconds + 10).coerceAtMost(300))) },
+                    { a.onSettings { cur -> cur.copy(fadeInSeconds = (cur.fadeInSeconds - 10).coerceAtLeast(0)) } },
+                    { a.onSettings { cur -> cur.copy(fadeInSeconds = (cur.fadeInSeconds + 10).coerceAtMost(300)) } },
                     minusEnabled = s.fadeInSeconds > 0, plusEnabled = s.fadeInSeconds < 300,
                 )
             }
             NsRow("Snooze length") {
                 NsStepper(
                     "${s.snoozeMinutes} min",
-                    { a.onSettings(s.copy(snoozeMinutes = (s.snoozeMinutes - 1).coerceAtLeast(1))) },
-                    { a.onSettings(s.copy(snoozeMinutes = (s.snoozeMinutes + 1).coerceAtMost(30))) },
+                    { a.onSettings { cur -> cur.copy(snoozeMinutes = (cur.snoozeMinutes - 1).coerceAtLeast(1)) } },
+                    { a.onSettings { cur -> cur.copy(snoozeMinutes = (cur.snoozeMinutes + 1).coerceAtMost(30)) } },
                     minusEnabled = s.snoozeMinutes > 1, plusEnabled = s.snoozeMinutes < 30,
                 )
             }
@@ -218,9 +218,9 @@ private fun ClockSettings(s: Settings, a: SettingsActions) {
             GroupLabel("Clock")
             NsCard {
                 NsRow("Time format", divider = false) {
-                    NsSegmented(listOf(false to "12-hour", true to "24-hour"), s.use24Hour, { a.onSettings(s.copy(use24Hour = it)) })
+                    NsSegmented(listOf(false to "12-hour", true to "24-hour"), s.use24Hour, { a.onSettings { cur -> cur.copy(use24Hour = it) } })
                 }
-                NsRow("Show next alarm") { NsSwitch(s.showNextAlarm, { a.onSettings(s.copy(showNextAlarm = it)) }) }
+                NsRow("Show next alarm") { NsSwitch(s.showNextAlarm, { a.onSettings { cur -> cur.copy(showNextAlarm = it) } }) }
                 NsRow("Menu accent", subtitle = "Settings screens only") {
                     Row {
                         listOf(
@@ -228,7 +228,7 @@ private fun ClockSettings(s: Settings, a: SettingsActions) {
                         ).forEach { (accent, color) ->
                             val on = s.menuAccent == accent
                             Box(
-                                Modifier.size(MinTouch).clip(CircleShape).clickable(role = Role.RadioButton) { a.onSettings(s.copy(menuAccent = accent)) },
+                                Modifier.size(MinTouch).clip(CircleShape).clickable(role = Role.RadioButton) { a.onSettings { cur -> cur.copy(menuAccent = accent) } },
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Box(
@@ -241,7 +241,7 @@ private fun ClockSettings(s: Settings, a: SettingsActions) {
                 }
                 SliderRow(
                     "Brightness", "Without light sensor", s.fallbackBrightness, 0.05f..1f,
-                    "${(s.fallbackBrightness * 100).toInt()}%", { a.onSettings(s.copy(fallbackBrightness = (it * 20).toInt() / 20f)) },
+                    "${(s.fallbackBrightness * 100).toInt()}%", { a.onSettings { cur -> cur.copy(fallbackBrightness = (it * 20).toInt() / 20f) } },
                     sliderWidth = 80,
                 )
             }
@@ -252,7 +252,7 @@ private fun ClockSettings(s: Settings, a: SettingsActions) {
                 NsRow("Outline", subtitle = "Dim red, 3 levels", divider = false) {
                     Row {
                         NightOutline.entries.forEach { level ->
-                            OutlineSwatch(level, s.nightOutline == level) { a.onSettings(s.copy(nightOutline = level)) }
+                            OutlineSwatch(level, s.nightOutline == level) { a.onSettings { cur -> cur.copy(nightOutline = level) } }
                         }
                     }
                 }
@@ -262,22 +262,22 @@ private fun ClockSettings(s: Settings, a: SettingsActions) {
                 ) {
                     NsStepper(
                         offsetLabel(s.sunsetOffsetMinutes),
-                        { a.onSettings(s.copy(sunsetOffsetMinutes = (s.sunsetOffsetMinutes - 5).coerceAtLeast(-180))) },
-                        { a.onSettings(s.copy(sunsetOffsetMinutes = (s.sunsetOffsetMinutes + 5).coerceAtMost(180))) },
+                        { a.onSettings { cur -> cur.copy(sunsetOffsetMinutes = (cur.sunsetOffsetMinutes - 5).coerceAtLeast(-180)) } },
+                        { a.onSettings { cur -> cur.copy(sunsetOffsetMinutes = (cur.sunsetOffsetMinutes + 5).coerceAtMost(180)) } },
                     )
                 }
                 NsRow("Night starts", subtitle = "Fixed, without sunset") {
                     NsStepper(
                         minuteOfDayLabel(s.fixedNightStartMinute, s.use24Hour),
-                        { a.onSettings(s.copy(fixedNightStartMinute = Math.floorMod(s.fixedNightStartMinute - 15, 1440))) },
-                        { a.onSettings(s.copy(fixedNightStartMinute = Math.floorMod(s.fixedNightStartMinute + 15, 1440))) },
+                        { a.onSettings { cur -> cur.copy(fixedNightStartMinute = Math.floorMod(cur.fixedNightStartMinute - 15, 1440)) } },
+                        { a.onSettings { cur -> cur.copy(fixedNightStartMinute = Math.floorMod(cur.fixedNightStartMinute + 15, 1440)) } },
                     )
                 }
                 NsRow("Night ends", subtitle = "If no alarm") {
                     NsStepper(
                         minuteOfDayLabel(s.fixedNightEndMinute, s.use24Hour),
-                        { a.onSettings(s.copy(fixedNightEndMinute = Math.floorMod(s.fixedNightEndMinute - 15, 1440))) },
-                        { a.onSettings(s.copy(fixedNightEndMinute = Math.floorMod(s.fixedNightEndMinute + 15, 1440))) },
+                        { a.onSettings { cur -> cur.copy(fixedNightEndMinute = Math.floorMod(cur.fixedNightEndMinute - 15, 1440)) } },
+                        { a.onSettings { cur -> cur.copy(fixedNightEndMinute = Math.floorMod(cur.fixedNightEndMinute + 15, 1440)) } },
                     )
                 }
             }
@@ -375,7 +375,7 @@ private fun WeatherSettings(state: SettingsUiState, a: SettingsActions) {
                 NsRow("Units") {
                     NsSegmented(
                         listOf(TemperatureUnit.F to "°F", TemperatureUnit.C to "°C"), s.temperatureUnit,
-                        { a.onSettings(s.copy(temperatureUnit = it)) },
+                        { a.onSettings { cur -> cur.copy(temperatureUnit = it) } },
                     )
                 }
                 NsRow("Forecast", subtitle = "Refreshed every 30 minutes") {}
@@ -413,7 +413,7 @@ private fun BackgroundSettings(s: Settings, a: SettingsActions, thumbnail: @Comp
                 Row(Modifier.fillMaxWidth().padding(bottom = 10.pd), horizontalArrangement = Arrangement.spacedBy(12.pd)) {
                     row.forEach { name ->
                         val on = (source as? BackgroundSource.Bundled)?.name == name
-                        Column(Modifier.weight(1f).clickable(role = Role.RadioButton) { a.onSettings(s.copy(background = BackgroundSource.Bundled(name))) }) {
+                        Column(Modifier.weight(1f).clickable(role = Role.RadioButton) { a.onSettings { cur -> cur.copy(background = BackgroundSource.Bundled(name)) } }) {
                             Box(
                                 Modifier.fillMaxWidth().aspectRatio(2f).clip(RoundedCornerShape(10.pd))
                                     .background(NsSurface3)
@@ -441,12 +441,12 @@ private fun BackgroundSettings(s: Settings, a: SettingsActions, thumbnail: @Comp
                 NsRow("Rotate", divider = false) {
                     NsSegmented(
                         listOf(BackgroundRotation.NEVER to "Never", BackgroundRotation.DAILY to "Daily"), s.rotation,
-                        { a.onSettings(s.copy(rotation = it)) },
+                        { a.onSettings { cur -> cur.copy(rotation = it) } },
                     )
                 }
                 SliderRow(
                     "Darken", "Readability", s.darkenOverlay, 0f..0.8f, "${(s.darkenOverlay * 100).toInt()}%",
-                    { a.onSettings(s.copy(darkenOverlay = (it * 20).toInt() / 20f)) }, sliderWidth = 70,
+                    { a.onSettings { cur -> cur.copy(darkenOverlay = (it * 20).toInt() / 20f) } }, sliderWidth = 70,
                 )
                 NsRow("Holidays & birthdays", titleColor = NsMuted) {
                     Box(Modifier.clip(RoundedCornerShape(6.pd)).border(1.dp, NsSurface3, RoundedCornerShape(6.pd)).padding(horizontal = 8.pd, vertical = 3.pd)) {
