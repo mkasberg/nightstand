@@ -1,0 +1,202 @@
+package com.mkasberg.nightstand.ui.clock
+
+import com.google.common.truth.Truth.assertThat
+import com.mkasberg.nightstand.background.DefaultBackgroundResolver
+import com.mkasberg.nightstand.brightness.SunriseRamp
+import com.mkasberg.nightstand.model.Alarm
+import com.mkasberg.nightstand.model.AlarmSchedule
+import com.mkasberg.nightstand.model.NightOverrideMode
+import com.mkasberg.nightstand.night.DetectorSnapshot
+import com.mkasberg.nightstand.night.NightMode
+import com.mkasberg.nightstand.night.NightModePolicy
+import com.mkasberg.nightstand.testing.ViewModelTestEnv
+import com.mkasberg.nightstand.testing.VirtualClock
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
+import org.junit.Rule
+import org.junit.Test
+import java.time.Clock
+import java.time.Instant
+import java.time.ZoneOffset
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class ClockViewModelTest {
+    @get:Rule val env = ViewModelTestEnv()
+
+    private fun vm(start: String): ClockViewModel {
+        val clock: Clock = env.clock(start)
+        return env.track(
+            ClockViewModel(
+                env.settings, env.alarms, env.runtime, env.weather, NightModePolicy(), DefaultBackgroundResolver(), clock, env.scheduler,
+            ),
+        )
+    }
+
+    private val daily730 = Alarm(id = "a", hour = 7, minute = 30, schedule = AlarmSchedule.Repeating())
+
+    @Test fun millisUntilNextMinuteIsAlignedToTheBoundary() {
+        fun at(s: String) = Clock.fixed(Instant.parse(s), ZoneOffset.UTC)
+        assertThat(ClockTicker.millisUntilNextMinute(at("2026-11-24T07:00:25Z"))).isEqualTo(35_000)
+        assertThat(ClockTicker.millisUntilNextMinute(at("2026-11-24T07:00:59.900Z"))).isEqualTo(100)
+        assertThat(ClockTicker.millisUntilNextMinute(at("2026-11-24T07:01:00Z"))).isEqualTo(60_000)
+    }
+
+    @Test fun ticksOnTheMinuteBoundary() = env.test {
+        val vm = vm("2026-11-24T12:00:25Z")
+        runCurrent()
+        assertThat(vm.uiState.value!!.time.time).isEqualTo("12:00")
+        advanceTimeBy(34_000)
+        runCurrent()
+        assertThat(vm.uiState.value!!.time.time).isEqualTo("12:00")
+        advanceTimeBy(1_100)
+        runCurrent()
+        assertThat(vm.uiState.value!!.time.time).isEqualTo("12:01")
+        advanceTimeBy(60_000)
+        runCurrent()
+        assertThat(vm.uiState.value!!.time.time).isEqualTo("12:02")
+    }
+
+    @Test fun showsDateAmPmAndNextAlarm() = env.test {
+        env.alarms.add(daily730)
+        val vm = vm("2026-11-24T12:15:00Z")
+        runCurrent()
+        val ui = vm.uiState.value!!
+        assertThat(ui.time.time).isEqualTo("12:15")
+        assertThat(ui.time.amPm).isEqualTo("PM")
+        assertThat(ui.date).isEqualTo("Tuesday, November 24")
+        assertThat(ui.nextAlarm).isEqualTo("Wed 7:30 AM")
+        assertThat(ui.night).isFalse()
+    }
+
+    @Test fun nextAlarmHiddenBySettingButStillInMenu() = env.test {
+        env.alarms.add(daily730)
+        env.settings.update { it.copy(showNextAlarm = false) }
+        val vm = vm("2026-11-24T07:15:00Z")
+        runCurrent()
+        assertThat(vm.uiState.value!!.nextAlarm).isNull()
+        vm.openMenu()
+        runCurrent()
+        assertThat(vm.menu.value!!.dismissNextLabel).isEqualTo("Tue 7:30 AM")
+    }
+
+    @Test fun menuClosesItselfAfterTenSeconds() = env.test {
+        val vm = vm("2026-11-24T12:00:00Z")
+        runCurrent()
+        assertThat(vm.menu.value).isNull()
+        vm.openMenu()
+        runCurrent()
+        assertThat(vm.menu.value!!.closesInSeconds).isEqualTo(10)
+        advanceTimeBy(9_100)
+        runCurrent()
+        assertThat(vm.menu.value!!.closesInSeconds).isEqualTo(1)
+        advanceTimeBy(1_000)
+        runCurrent()
+        assertThat(vm.menu.value).isNull()
+    }
+
+    @Test fun interactionRestartsTheCountdown() = env.test {
+        val vm = vm("2026-11-24T12:00:00Z")
+        vm.openMenu()
+        advanceTimeBy(6_100)
+        runCurrent()
+        assertThat(vm.menu.value!!.closesInSeconds).isEqualTo(4)
+        vm.onMenuInteraction()
+        runCurrent()
+        assertThat(vm.menu.value!!.closesInSeconds).isEqualTo(10)
+        advanceTimeBy(9_100)
+        runCurrent()
+        assertThat(vm.menu.value).isNotNull()
+        advanceTimeBy(1_000)
+        runCurrent()
+        assertThat(vm.menu.value).isNull()
+    }
+
+    @Test fun closeMenuStopsTheTimer() = env.test {
+        val vm = vm("2026-11-24T12:00:00Z")
+        vm.openMenu()
+        runCurrent()
+        vm.closeMenu()
+        runCurrent()
+        assertThat(vm.menu.value).isNull()
+        vm.onMenuInteraction() // must not reopen
+        advanceTimeBy(20_000)
+        runCurrent()
+        assertThat(vm.menu.value).isNull()
+    }
+
+    @Test fun dismissNextSkipsTheOccurrenceForcesDayAndReschedules() = env.test {
+        env.alarms.add(daily730)
+        val vm = vm("2026-11-24T07:00:00Z")
+        runCurrent()
+        vm.openMenu()
+        vm.dismissNext()
+        runCurrent()
+        val state = env.runtime.get()
+        assertThat(state.skippedOccurrences["a"]).isEqualTo(Instant.parse("2026-11-24T07:30:00Z"))
+        assertThat(state.nightOverride!!.mode).isEqualTo(NightOverrideMode.FORCED_DAY)
+        assertThat(env.scheduler.calls).isEqualTo(1)
+        assertThat(vm.menu.value).isNull()
+        assertThat(vm.uiState.value!!.nextAlarm).isEqualTo("Wed 7:30 AM")
+    }
+
+    @Test fun dismissNextWithoutAlarmChangesNothing() = env.test {
+        val vm = vm("2026-11-24T07:00:00Z")
+        runCurrent()
+        vm.dismissNext()
+        runCurrent()
+        assertThat(env.runtime.get().skippedOccurrences).isEmpty()
+        assertThat(env.runtime.get().nightOverride).isNull()
+    }
+
+    @Test fun nightModeFollowsTheSchedule() = env.test {
+        val night = vm("2026-11-24T23:00:00Z")
+        runCurrent()
+        assertThat(night.uiState.value!!.night).isTrue()
+    }
+
+    @Test fun nightModeNowAndDayModeNowTogglePersistedOverrides() = env.test {
+        val vm = vm("2026-11-24T12:00:00Z")
+        runCurrent()
+        assertThat(vm.uiState.value!!.night).isFalse()
+        vm.toggleNightMode()
+        runCurrent()
+        assertThat(env.runtime.get().nightOverride!!.mode).isEqualTo(NightOverrideMode.FORCED_NIGHT)
+        assertThat(vm.uiState.value!!.night).isTrue()
+        vm.toggleNightMode()
+        runCurrent()
+        assertThat(env.runtime.get().nightOverride!!.mode).isEqualTo(NightOverrideMode.FORCED_DAY)
+        assertThat(vm.uiState.value!!.night).isFalse()
+    }
+
+    @Test fun menuIsNightVariantAtNight() = env.test {
+        val vm = vm("2026-11-24T23:00:00Z")
+        vm.openMenu()
+        runCurrent()
+        assertThat(vm.menu.value!!.night).isTrue()
+    }
+
+    @Test fun lightSensorSnapshotDecidesWhenProvided() = env.test {
+        val vm = vm("2026-11-24T12:00:00Z")
+        runCurrent()
+        vm.onLightSensorSnapshot(DetectorSnapshot(NightMode.NIGHT, Instant.parse("2026-11-24T11:59:00Z"), null))
+        runCurrent()
+        assertThat(vm.uiState.value!!.night).isTrue()
+        vm.onLightSensorSnapshot(null)
+        runCurrent()
+        assertThat(vm.uiState.value!!.night).isFalse()
+    }
+
+    @Test fun sunriseRampDarkensTheDayScreenAndFadesOut() = env.test {
+        val vm = vm("2026-11-24T23:00:00Z") // would be night by schedule; the ramp forces the day screen
+        runCurrent()
+        vm.onSunriseRamp(SunriseRamp(Instant.parse("2026-11-24T23:00:00Z"), 10))
+        runCurrent()
+        assertThat(vm.uiState.value!!.night).isFalse()
+        assertThat(vm.uiState.value!!.sunriseOverlayAlpha).isWithin(0.001f).of(0.9f)
+        advanceTimeBy(5 * 60_000L + 500)
+        runCurrent()
+        assertThat(vm.uiState.value!!.sunriseOverlayAlpha).isWithin(0.01f).of(0.45f)
+    }
+
+}

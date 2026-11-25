@@ -479,7 +479,7 @@ private fun DatePicker(state: AlarmEditorUiState, onPick: (LocalDate) -> Unit, o
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 NsIconButton(NsIcon.BACK, "Previous month", { onMonth(month.minusMonths(1)) })
                 NsHeading(
-                    "${month.month.getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale.getDefault())} ${month.year}",
+                    "${month.month.getDisplayName(java.time.format.TextStyle.FULL, androidx.compose.ui.platform.LocalLocale.current.platformLocale)} ${month.year}",
                     Modifier.weight(1f), size = 19.0,
                 )
                 NsIconButton(NsIcon.CHEVRON, "Next month", { onMonth(month.plusMonths(1)) })
