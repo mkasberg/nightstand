@@ -48,8 +48,10 @@ An always-on bedside alarm clock app for an Amazon Echo Show 5 running LineageOS
 - Background image from device storage (a chosen folder, e.g. `/sdcard/Pictures/Nightstand`).
 - Center-cropped to 2:1, with an adjustable darken overlay for readability.
 - Rotate through the folder: **Never** (default, one chosen picture) or **Daily**.
-- **Bundled backgrounds:** 11 pictures ship with the app, in `backgrounds/` (960 × 480 JPEG, cropped to frame each subject). The user can pick from these or from their own folder on the device. Full-size originals are kept locally in `backgrounds/originals/` (git-ignored).
-  - `glacier-lake-sunset`, `granite-dome`, `milky-way-peaks`, `mountain-lake-twilight`, `mountain-reflection`, `northern-lights-lake`, `ocean-sunrise`, `palm-silhouettes`, `pink-sky-peaks`, `rocky-coast-dusk`, `tropical-beach-sunset`
+- **Bundled backgrounds:** 15 openly licensed photos from Flickr ship with the app, in `backgrounds/` (960 × 480 JPEG, cropped by hand to frame each scene). The user can pick from these or from their own folder on the device.
+  - `alpine-ridge-sunset`, `aurora-valley`, `belt-of-venus-storm`, `kearsarge-pinnacles-stars`, `lake-mcdonald-alpenglow`, `magic-island-clouds`, `magic-island-sunset`, `magic-island-waves`, `maldives-beach`, `milky-way-reflection-lake`, `molokai-ocean-sunset`, `moraine-lake-sunrise`, `rock-shelf-glow`, `starry-dusk`, `storm-cloud-sunset`
+  - Licenses and photographer credits are in `backgrounds/CREDITS.md`. Most are CC BY 2.0, so the app must show the credits (e.g. an "About backgrounds" screen in Settings). Two are CC BY-SA 2.0 (`maldives-beach`, `moraine-lake-sunrise`); their crops stay under CC BY-SA.
+  - Only add backgrounds whose license allows redistribution (CC0, public domain, CC BY, CC BY-SA), and record each one in `CREDITS.md`.
 - Weather in the top left (see Weather).
 - Backlight follows the ambient light sensor (it works on this device), with a fixed brightness in settings as a fallback.
   - To follow the sensor, leave the window's `screenBrightness` at `BRIGHTNESS_OVERRIDE_NONE` (-1) so the system's auto-brightness applies. Night mode and the sunrise ramp set an explicit value; when the ramp ends, hand back to auto-brightness without a visible jump (end the ramp at the level auto-brightness would pick, or fade between them).
