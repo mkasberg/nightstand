@@ -31,7 +31,7 @@ class MenuRingingScreenshotTest {
 
     @Test
     fun quickMenuDay() {
-        val bg = Fixtures.background("mountain-lake-twilight")
+        val bg = Fixtures.background("lake-mcdonald-alpenglow")
         paparazzi.snapshot {
             NightstandTheme {
                 Box(Modifier.fillMaxSize()) {
@@ -54,7 +54,7 @@ class MenuRingingScreenshotTest {
     fun quickMenuDayNoAlarm() = paparazzi.snapshot {
         NightstandTheme {
             Box(Modifier.fillMaxSize()) {
-                ClockScreen(ClockUiState(Fixtures.time24(19, 5), "Tuesday, November 24"), Fixtures.background("granite-dome"), onTap = {})
+                ClockScreen(ClockUiState(Fixtures.time24(19, 5), "Tuesday, November 24"), Fixtures.background("alpine-ridge-sunset"), onTap = {})
                 QuickMenu(QuickMenuUiState("19:05 · Tuesday", null, night = false, closesInSeconds = 4), QuickMenuActions())
             }
         }
@@ -62,7 +62,7 @@ class MenuRingingScreenshotTest {
 
     @Test
     fun ringing() {
-        val bg = Fixtures.background("mountain-reflection")
+        val bg = Fixtures.background("kearsarge-pinnacles-stars")
         paparazzi.snapshot {
             NightstandTheme { RingingScreen(RingingUiState("Work days · Blippy Trance", Fixtures.time12(6, 30), 9), bg, {}, {}) }
         }

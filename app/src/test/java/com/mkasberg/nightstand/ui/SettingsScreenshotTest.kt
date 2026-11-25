@@ -9,6 +9,7 @@ import com.mkasberg.nightstand.model.Settings
 import com.mkasberg.nightstand.model.WeatherLocation
 import com.mkasberg.nightstand.testing.Fixtures
 import com.mkasberg.nightstand.testing.echoShow5Paparazzi
+import com.mkasberg.nightstand.ui.settings.CreditsScreen
 import com.mkasberg.nightstand.ui.settings.SearchStatus
 import com.mkasberg.nightstand.ui.settings.SettingsActions
 import com.mkasberg.nightstand.ui.settings.SettingsNav
@@ -83,6 +84,11 @@ class SettingsScreenshotTest {
 
     @Test
     fun sounds() = show(SettingsSection.SOUNDS, SettingsUiState(base, previewingSoundId = "bit-quest"))
+
+    @Test
+    fun credits() = paparazzi.snapshot {
+        NightstandTheme(MenuAccent.AMBER) { CreditsScreen(SettingsSection.BACKGROUNDS, SettingsNav(), onBack = {}) }
+    }
 
     private companion object {
         val BUNDLED = com.mkasberg.nightstand.background.BUNDLED_BACKGROUNDS

@@ -15,7 +15,7 @@ class ClockScreenshotTest {
 
     private val date = "Tuesday, November 24"
 
-    private fun show(state: ClockUiState, bg: String = "mountain-lake-twilight") {
+    private fun show(state: ClockUiState, bg: String = "lake-mcdonald-alpenglow") {
         val painter = Fixtures.background(bg)
         paparazzi.snapshot { NightstandTheme { ClockScreen(state, painter, onTap = {}) } }
     }
@@ -33,13 +33,13 @@ class ClockScreenshotTest {
 
     @Test
     fun day24HourNoWeather() = show(
-        ClockUiState(Fixtures.time24(19, 5), date, nextAlarm = null, forecast = null), bg = "ocean-sunrise",
+        ClockUiState(Fixtures.time24(19, 5), date, nextAlarm = null, forecast = null), bg = "magic-island-sunset",
     )
 
     @Test
     fun dayLongWeatherDescription() = show(
         ClockUiState(Fixtures.time12(12, 38), date, nextAlarm = "Wed 06:30 AM", forecast = Fixtures.longForecast),
-        bg = "glacier-lake-sunset",
+        bg = "moraine-lake-sunrise",
     )
 
     @Test
@@ -60,7 +60,7 @@ class ClockScreenshotTest {
             Fixtures.time12(6, 30), "Wednesday, November 25", nextAlarm = "Thu 6:30 AM", forecast = Fixtures.forecast,
             sunriseOverlayAlpha = 0.9f,
         ),
-        bg = "ocean-sunrise",
+        bg = "magic-island-sunset",
     )
 
     @Test
@@ -69,6 +69,6 @@ class ClockScreenshotTest {
             Fixtures.time12(6, 36), "Wednesday, November 25", nextAlarm = "Thu 6:30 AM", forecast = Fixtures.forecast,
             sunriseOverlayAlpha = 0.9f * 0.4f,
         ),
-        bg = "ocean-sunrise",
+        bg = "magic-island-sunset",
     )
 }

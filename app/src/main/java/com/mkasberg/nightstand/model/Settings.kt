@@ -74,7 +74,7 @@ data class Settings(
     val weatherLocation: WeatherLocation? = null,
     val temperatureUnit: TemperatureUnit = TemperatureUnit.F,
     // Backgrounds
-    val background: BackgroundSource = BackgroundSource.Bundled("mountain-lake-twilight"),
+    val background: BackgroundSource = BackgroundSource.Bundled("lake-mcdonald-alpenglow"),
     val rotation: BackgroundRotation = BackgroundRotation.NEVER,
     /** Black overlay strength 0..1 over the background. */
     val darkenOverlay: Float = 0.3f,
