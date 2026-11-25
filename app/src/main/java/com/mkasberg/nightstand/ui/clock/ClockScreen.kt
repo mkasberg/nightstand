@@ -281,7 +281,7 @@ private val WEATHER_WIDTH = 330.pd
 /** Least space between tomorrow's text and the clock's digits. */
 private val TOMORROW_CLOCK_GAP = 16.pd
 /** Least space between the bottom of today's weather and the clock's line box (the digits sit lower). */
-private val CLOCK_GAP = 0.pd
+private val CLOCK_GAP = 20.pd
 
 @Composable
 private fun DayBlock(label: String, day: DayForecast, large: Boolean, modifier: Modifier = Modifier) {
