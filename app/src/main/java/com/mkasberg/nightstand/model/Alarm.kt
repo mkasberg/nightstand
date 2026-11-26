@@ -38,6 +38,21 @@ data class Alarm(
 
     /** Local time of day at which the alarm fires. */
     val time: LocalTime get() = LocalTime.of(hour, minute)
+
+    companion object {
+        /**
+         * The alarm a fresh install starts with: a silent sunrise at 8:00 AM every day. Without any alarm,
+         * night mode never ends by itself, so a new install in the daytime would open in night mode. It has a
+         * fixed id so runtime state (skips, snoozes) still matches it before it is first saved.
+         */
+        val FIRST_INSTALL_SUNRISE = Alarm(
+            id = "first-install-sunrise",
+            hour = 8,
+            minute = 0,
+            schedule = AlarmSchedule.Repeating(),
+            wake = WakeMethod.Sunrise(),
+        )
+    }
 }
 
 /** When an [Alarm] fires. */

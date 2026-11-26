@@ -44,6 +44,40 @@ class RepositoriesTest {
         assertThat(AlarmRepository(store).alarms.first()).isEmpty()
     }
 
+    @Test fun firstInstallAlarmsShownWhenNothingSaved() = runBlocking<Unit> {
+        val seed = Alarm(id = "seed", hour = 8)
+        assertThat(AlarmRepository(store, firstInstallAlarms = listOf(seed)).getAll()).containsExactly(seed)
+    }
+
+    @Test fun firstInstallAlarmsAreEditableAndDeletionSticks() = runBlocking<Unit> {
+        val seed = Alarm(id = "seed", hour = 8)
+        val repo = AlarmRepository(store, firstInstallAlarms = listOf(seed))
+        repo.updateAlarm("seed") { it.copy(hour = 6) }
+        assertThat(repo.getAll().map { it.hour }).containsExactly(6)
+        repo.delete("seed")
+        assertThat(repo.getAll()).isEmpty()
+        assertThat(AlarmRepository(store, firstInstallAlarms = listOf(seed)).getAll()).isEmpty()
+    }
+
+    @Test fun firstInstallAlarmsNotAddedToExistingAlarms() = runBlocking<Unit> {
+        AlarmRepository(store).add(Alarm(id = "mine"))
+        val seed = Alarm(id = "seed")
+        assertThat(AlarmRepository(store, firstInstallAlarms = listOf(seed)).getAll().map { it.id }).containsExactly("mine")
+    }
+
+    @Test fun corruptAlarmsDoNotBringBackFirstInstallAlarms() = runBlocking<Unit> {
+        store.edit { it[stringPreferencesKey("alarms_json")] = "garbage" }
+        assertThat(AlarmRepository(store, firstInstallAlarms = listOf(Alarm(id = "seed"))).getAll()).isEmpty()
+    }
+
+    @Test fun firstInstallSunriseIsSilentDailyAtEight() {
+        val a = Alarm.FIRST_INSTALL_SUNRISE
+        assertThat(a.time).isEqualTo(java.time.LocalTime.of(8, 0))
+        assertThat(a.enabled).isTrue()
+        assertThat(a.wake).isInstanceOf(com.mkasberg.nightstand.model.WakeMethod.Sunrise::class.java)
+        assertThat(a.schedule).isEqualTo(com.mkasberg.nightstand.model.AlarmSchedule.Repeating())
+    }
+
     @Test fun addUpdateToggleDeleteAlarm() = runBlocking<Unit> {
         val repo = AlarmRepository(store)
         val a = Alarm(id = "a", hour = 6, label = "x")
