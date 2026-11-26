@@ -24,6 +24,7 @@ class WeatherRepository(
     val forecast: StateFlow<Forecast?> = _forecast.asStateFlow()
 
     private var periods: List<NwsPeriod>? = null
+    private var current: Temperature? = null
     private var fetchedAt: Instant? = null
     private var fetchedFor: WeatherLocation? = null
 
@@ -31,6 +32,9 @@ class WeatherRepository(
      * Fetches the forecast for [location] in [unit]. On failure the last forecast stays if it is for the same
      * location and younger than [MAX_AGE]; otherwise it is cleared. Returns the failure, or null on success
      * (a null [location] counts as success: there is nothing to retry).
+     *
+     * The current temperature is best effort and never fails the refresh: the nearest station's latest
+     * observation, or the hourly forecast when that is missing or stale, or null if both fail.
      */
     suspend fun refresh(location: WeatherLocation?, unit: TemperatureUnit): Exception? {
         if (location == null) {
@@ -39,12 +43,14 @@ class WeatherRepository(
         }
         return try {
             val fetched = nws.fetchPeriods(location.lat, location.lon)
-            val mapped = ForecastMapper.map(fetched, unit)
+            val currentTemp = currentTemperature(location)
+            val mapped = ForecastMapper.map(fetched, unit, currentTemp)
             if (mapped == null) {
                 onFailure(location)
                 IllegalStateException("NWS returned too few forecast periods (${fetched.size})")
             } else {
                 periods = fetched
+                current = currentTemp
                 fetchedAt = clock.instant()
                 fetchedFor = location
                 _forecast.value = mapped
@@ -58,6 +64,20 @@ class WeatherRepository(
         }
     }
 
+    private suspend fun currentTemperature(location: WeatherLocation): Temperature? {
+        val now = clock.instant()
+        return attempt { ForecastMapper.observedTemperature(nws.fetchLatestObservation(location.lat, location.lon), now) }
+            ?: attempt { ForecastMapper.hourlyTemperature(nws.fetchHourlyPeriods(location.lat, location.lon), now) }
+    }
+
+    private suspend fun <T> attempt(block: suspend () -> T?): T? = try {
+        block()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        null
+    }
+
     private fun onFailure(location: WeatherLocation) {
         if (location != fetchedFor) clear() else expireIfStale()
     }
@@ -65,7 +85,7 @@ class WeatherRepository(
     /** Re-maps the last successful fetch after the temperature unit setting changed. */
     fun changeUnit(unit: TemperatureUnit) {
         val p = periods ?: return
-        if (_forecast.value != null) _forecast.value = ForecastMapper.map(p, unit)
+        if (_forecast.value != null) _forecast.value = ForecastMapper.map(p, unit, current)
     }
 
     /** Clears the forecast once the last success is [MAX_AGE] old. Call from a UI/timer tick. */
@@ -76,6 +96,7 @@ class WeatherRepository(
 
     private fun clear() {
         periods = null
+        current = null
         fetchedAt = null
         fetchedFor = null
         _forecast.value = null

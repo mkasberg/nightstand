@@ -32,12 +32,14 @@ object Fixtures {
         today = DayForecast(52, 31, WeatherIcon.SUNNY, "Mostly Sunny", "Mostly sunny and breezy. Northwest wind 10 to 15 mph."),
         tomorrow = DayForecast(41, 24, WeatherIcon.SNOW, "Chance Snow Showers", "Chance of snow showers after noon."),
         unit = TemperatureUnit.F,
+        current = 47,
     )
 
     val shortForecast = Forecast(
         today = DayForecast(52, 31, WeatherIcon.SUNNY, "Sunny", "Sunny."),
         tomorrow = DayForecast(41, 24, WeatherIcon.CLOUDY, "Cloudy", "Cloudy"),
         unit = TemperatureUnit.F,
+        current = 50,
     )
 
     val longForecast = Forecast(
@@ -50,6 +52,7 @@ object Fixtures {
             "Chance Showers And Thunderstorms then Mostly Cloudy",
         ),
         unit = TemperatureUnit.F,
+        current = 64,
     )
 
     val today: LocalDate = LocalDate.of(2026, 11, 24)

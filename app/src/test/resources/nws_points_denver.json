@@ -2,6 +2,7 @@
   "properties": {
     "forecast": "%BASE%/gridpoints/BOU/63,61/forecast",
     "forecastHourly": "%BASE%/gridpoints/BOU/63,61/forecast/hourly",
+    "observationStations": "%BASE%/gridpoints/BOU/63,61/stations",
     "gridId": "BOU",
     "gridX": 62,
     "gridY": 60,

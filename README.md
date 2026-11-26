@@ -12,8 +12,8 @@ Built for the **Echo Show 5 (2nd gen) running LineageOS 18.1**.
 
 - **A clock you can read from bed.** Huge bold time, date beneath it, 12- or 24-hour, and a small next-alarm
   indicator.
-- **Weather at a glance.** Today's and tomorrow's high, low and forecast from the National Weather Service. Search
-  by city or ZIP code; no API key, no account. (US only.)
+- **Weather at a glance.** The current temperature, plus today's and tomorrow's high, low and forecast from the
+  National Weather Service. Search by city or ZIP code; no API key, no account. (US only.)
 - **A true night mode.** The screen goes black with the time as a thin, dim red outline and the backlight at its
   minimum, so it won't light up the room. It switches on at a time you choose and off at your next alarm.
 - **Gentle alarms.** Repeating or one-time alarms whose sound fades in over 90 seconds, with snooze on the volume

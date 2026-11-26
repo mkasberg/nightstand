@@ -1,6 +1,9 @@
 package com.mkasberg.nightstand.weather
 
 import com.mkasberg.nightstand.model.TemperatureUnit
+import java.time.Duration
+import java.time.Instant
+import java.time.OffsetDateTime
 
 /** Forecast for one calendar day. [high] is null when no daytime period remains ("—" in the UI). */
 data class DayForecast(
@@ -11,11 +14,22 @@ data class DayForecast(
     val description: String,
 )
 
-/** What the weather panel shows. Temperatures are already in [unit]. */
-data class Forecast(val today: DayForecast, val tomorrow: DayForecast, val unit: TemperatureUnit)
+/**
+ * What the weather panel shows. Temperatures are already in [unit]. [current] is the temperature now
+ * (null when neither an observation nor the hourly forecast had one).
+ */
+data class Forecast(
+    val today: DayForecast,
+    val tomorrow: DayForecast,
+    val unit: TemperatureUnit,
+    val current: Int? = null,
+)
 
 /** Builds a [Forecast] from NWS periods. */
 object ForecastMapper {
+    /** An observation older than this is not "current"; the hourly forecast is used instead. */
+    val MAX_OBSERVATION_AGE: Duration = Duration.ofMinutes(90)
+
     const val TODAY_DESCRIPTION_MAX = 90
     /** Generous: the UI wraps tomorrow to two lines and ellipsizes to fit beside the clock. */
     const val TOMORROW_DESCRIPTION_MAX = 120
@@ -32,7 +46,7 @@ object ForecastMapper {
      * Descriptions: today uses the first one or two sentences of `detailedForecast` that fit in
      * [TODAY_DESCRIPTION_MAX] chars; tomorrow is `shortForecast` (truncated at [TOMORROW_DESCRIPTION_MAX]).
      */
-    fun map(periods: List<NwsPeriod>, unit: TemperatureUnit): Forecast? {
+    fun map(periods: List<NwsPeriod>, unit: TemperatureUnit, current: Temperature? = null): Forecast? {
         val first = periods.firstOrNull() ?: return null
         val todayDay = first.takeIf { it.isDaytime }
         val todayNight = if (todayDay != null) periods.getOrNull(1)?.takeIf { !it.isDaytime } else first
@@ -57,18 +71,39 @@ object ForecastMapper {
                 description = trimDescription(tomorrowDay.shortForecast, TOMORROW_DESCRIPTION_MAX),
             ),
             unit = unit,
+            current = current?.let { convert(it, unit) },
         )
     }
 
-    /** Converts the period temperature to [unit], rounding to a whole degree. */
-    fun temp(period: NwsPeriod, unit: TemperatureUnit): Int {
-        val isF = !period.temperatureUnit.equals("C", ignoreCase = true)
-        return when {
-            isF && unit == TemperatureUnit.C -> Math.round((period.temperature - 32) * 5.0 / 9.0).toInt()
-            !isF && unit == TemperatureUnit.F -> Math.round(period.temperature * 9.0 / 5.0 + 32).toInt()
-            else -> period.temperature
-        }
+    /** The observation's temperature, or null if it has none or is older than [MAX_OBSERVATION_AGE] at [now]. */
+    fun observedTemperature(observation: Observation, now: Instant): Temperature? =
+        observation.temperature?.takeIf { Duration.between(observation.timestamp, now) <= MAX_OBSERVATION_AGE }
+
+    /** The temperature of the hourly period containing [now] (the first period if none does), or null if empty. */
+    fun hourlyTemperature(hourly: List<NwsPeriod>, now: Instant): Temperature? {
+        val period = hourly.firstOrNull { p ->
+            runCatching {
+                !now.isBefore(OffsetDateTime.parse(p.startTime).toInstant()) && now.isBefore(OffsetDateTime.parse(p.endTime).toInstant())
+            }.getOrDefault(false)
+        } ?: hourly.firstOrNull() ?: return null
+        return Temperature(period.temperature.toDouble(), unitOf(period))
     }
+
+    /** Converts the period temperature to [unit], rounding to a whole degree. */
+    fun temp(period: NwsPeriod, unit: TemperatureUnit): Int =
+        convert(Temperature(period.temperature.toDouble(), unitOf(period)), unit)
+
+    /** Converts [t] to [unit], rounding to a whole degree. */
+    fun convert(t: Temperature, unit: TemperatureUnit): Int = Math.round(
+        when {
+            t.unit == TemperatureUnit.F && unit == TemperatureUnit.C -> (t.value - 32) * 5.0 / 9.0
+            t.unit == TemperatureUnit.C && unit == TemperatureUnit.F -> t.value * 9.0 / 5.0 + 32
+            else -> t.value
+        },
+    ).toInt()
+
+    private fun unitOf(period: NwsPeriod) =
+        if (period.temperatureUnit.equals("C", ignoreCase = true)) TemperatureUnit.C else TemperatureUnit.F
 
     /**
      * Keeps whole sentences: the first sentence, plus the second if the result still fits in [max].

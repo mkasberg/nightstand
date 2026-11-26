@@ -120,4 +120,31 @@ class ForecastMapperTest {
 
     @kotlinx.serialization.Serializable private data class ForecastFixture(val properties: Props)
     @kotlinx.serialization.Serializable private data class Props(val periods: List<NwsPeriod>)
+
+    @Test fun currentTemperatureConvertedToUnit() {
+        val f = ForecastMapper.map(morning, TemperatureUnit.F, Temperature(8.3, TemperatureUnit.C))!!
+        assertThat(f.current).isEqualTo(47)
+        assertThat(ForecastMapper.map(morning, TemperatureUnit.F)!!.current).isNull()
+    }
+
+    @Test fun observationOlderThan90MinutesIsNotCurrent() {
+        val at = java.time.Instant.parse("2026-11-24T19:00:00Z")
+        val obs = Observation("KBKF", at, Temperature(5.0, TemperatureUnit.C))
+        assertThat(ForecastMapper.observedTemperature(obs, at.plus(java.time.Duration.ofMinutes(90)))).isEqualTo(obs.temperature)
+        assertThat(ForecastMapper.observedTemperature(obs, at.plus(java.time.Duration.ofMinutes(91)))).isNull()
+        assertThat(ForecastMapper.observedTemperature(obs.copy(temperature = null), at)).isNull()
+    }
+
+    @Test fun hourlyTemperaturePicksThePeriodContainingNow() {
+        fun h(start: String, end: String, t: Int) = NwsPeriod(startTime = start, endTime = end, isDaytime = true, temperature = t)
+        val hourly = listOf(
+            h("2026-11-24T12:00:00-07:00", "2026-11-24T13:00:00-07:00", 45),
+            h("2026-11-24T13:00:00-07:00", "2026-11-24T14:00:00-07:00", 49),
+        )
+        assertThat(ForecastMapper.hourlyTemperature(hourly, java.time.Instant.parse("2026-11-24T20:30:00Z")))
+            .isEqualTo(Temperature(49.0, TemperatureUnit.F))
+        // Nothing contains now (the list is old or new): the first period.
+        assertThat(ForecastMapper.hourlyTemperature(hourly, java.time.Instant.parse("2026-11-25T08:00:00Z"))!!.value).isEqualTo(45.0)
+        assertThat(ForecastMapper.hourlyTemperature(emptyList(), java.time.Instant.EPOCH)).isNull()
+    }
 }

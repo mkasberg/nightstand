@@ -271,8 +271,8 @@ private fun WeatherAndClock(state: ClockUiState, modifier: Modifier = Modifier) 
                 )
             }
             if (forecast != null) {
-                DayBlock("Today", forecast.today, large = true, Modifier.width(WEATHER_WIDTH))
-                DayBlock("Tomorrow", forecast.tomorrow, large = false, Modifier.alpha(0.92f))
+                DayBlock("Today", forecast.today, forecast.current, large = true, Modifier.width(WEATHER_WIDTH))
+                DayBlock("Tomorrow", forecast.tomorrow, current = null, large = false, Modifier.alpha(0.92f))
             }
         },
         modifier = modifier.fillMaxSize(),
@@ -306,7 +306,7 @@ private val TOMORROW_CLOCK_GAP = 16.pd
 private val CLOCK_GAP = 20.pd
 
 @Composable
-private fun DayBlock(label: String, day: DayForecast, large: Boolean, modifier: Modifier = Modifier) {
+private fun DayBlock(label: String, day: DayForecast, current: Int?, large: Boolean, modifier: Modifier = Modifier) {
     val shadow = TextShadow
     Column(modifier) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.pd)) {
@@ -321,17 +321,21 @@ private fun DayBlock(label: String, day: DayForecast, large: Boolean, modifier: 
                     ),
                 )
                 Row(verticalAlignment = Alignment.Bottom) {
+                    // Only today has a current temperature; "—" keeps today's layout fixed when it is unknown.
+                    if (large) {
+                        Text(
+                            "${current?.toString() ?: "—"}°",
+                            Modifier.padding(end = 10.pd),
+                            style = TextStyle(
+                                color = Color.White, fontFamily = OutfitFamily, fontWeight = FontWeight.Bold,
+                                fontSize = 36.ps, fontFeatureSettings = "tnum", shadow = shadow,
+                            ),
+                            maxLines = 1,
+                        )
+                    }
                     Text(
-                        "${day.high?.toString() ?: "—"}°",
-                        style = TextStyle(
-                            color = Color.White, fontFamily = OutfitFamily, fontWeight = FontWeight.Bold,
-                            fontSize = (if (large) 36 else 21).ps, fontFeatureSettings = "tnum", shadow = shadow,
-                        ),
-                        maxLines = 1,
-                    )
-                    Text(
-                        "/ ${day.low?.toString() ?: "—"}°",
-                        Modifier.padding(start = 6.pd).alpha(0.8f),
+                        "${day.high?.toString() ?: "—"}°/${day.low?.toString() ?: "—"}°",
+                        Modifier.alpha(0.8f),
                         style = TextStyle(
                             color = Color.White, fontFamily = OutfitFamily, fontWeight = FontWeight.Medium,
                             fontSize = (if (large) 26 else 16).ps, fontFeatureSettings = "tnum", shadow = shadow,

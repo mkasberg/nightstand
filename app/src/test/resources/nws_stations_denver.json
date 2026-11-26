@@ -1,0 +1,10 @@
+{
+  "features": [
+    { "id": "https://api.weather.gov/stations/KBKF", "properties": { "stationIdentifier": "KBKF", "name": "Aurora, Buckley Space Force Base" } },
+    { "id": "https://api.weather.gov/stations/KDEN", "properties": { "stationIdentifier": "KDEN", "name": "Denver International Airport" } }
+  ],
+  "observationStations": [
+    "https://api.weather.gov/stations/KBKF",
+    "https://api.weather.gov/stations/KDEN"
+  ]
+}
