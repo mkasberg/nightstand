@@ -392,7 +392,7 @@ private fun BackgroundSettings(s: Settings, a: SettingsActions, thumbnail: @Comp
             BUNDLED_BACKGROUNDS.chunked(3).forEach { row ->
                 Row(Modifier.fillMaxWidth().padding(bottom = 10.pd), horizontalArrangement = Arrangement.spacedBy(12.pd)) {
                     row.forEach { name ->
-                        // While the bundled set rotates daily no single picture is the choice; picking one stops rotating.
+                        // While the bundled set rotates no single picture is the choice; picking one stops rotating.
                         val on = s.rotation == BackgroundRotation.NEVER && (source as? BackgroundSource.Bundled)?.name == name
                         Column(
                             Modifier.weight(1f).clickable(role = Role.RadioButton) {
@@ -423,10 +423,14 @@ private fun BackgroundSettings(s: Settings, a: SettingsActions, thumbnail: @Comp
         }
         Column(Modifier.width(260.pd)) {
             NsCard {
-                NsRow("Rotate", divider = false) {
+                // Three options don't fit beside the title, so the control gets its own line.
+                Column(Modifier.padding(start = 16.pd, end = 16.pd, top = 12.pd, bottom = 12.pd)) {
+                    NsText("Rotate", Modifier.padding(bottom = 8.pd), size = 15.0, weight = FontWeight.Medium)
                     NsSegmented(
-                        listOf(BackgroundRotation.NEVER to "Never", BackgroundRotation.DAILY to "Daily"), s.rotation,
+                        listOf(BackgroundRotation.NEVER to "Never", BackgroundRotation.HOURLY to "Hourly", BackgroundRotation.DAILY to "Daily"),
+                        s.rotation,
                         { a.onSettings { cur -> cur.copy(rotation = it) } },
+                        fillWidth = true,
                     )
                 }
                 SliderRow(

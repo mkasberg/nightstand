@@ -101,19 +101,27 @@ fun NsSwitch(checked: Boolean, onCheckedChange: (Boolean) -> Unit, modifier: Mod
     }
 }
 
-/** The prototype's `.seg` segmented control. */
+/**
+ * The prototype's `.seg` segmented control. Segments fit their labels; with [fillWidth] the control fills
+ * the available width and the segments share it equally.
+ */
 @Composable
 fun <T> NsSegmented(
     options: List<Pair<T, String>>,
     selected: T,
     onSelect: (T) -> Unit,
     modifier: Modifier = Modifier,
+    fillWidth: Boolean = false,
 ) {
-    Row(modifier.clip(RoundedCornerShape(12.pd)).background(NsSurface3).padding(3.pd)) {
+    Row(
+        modifier.then(if (fillWidth) Modifier.fillMaxWidth() else Modifier)
+            .clip(RoundedCornerShape(12.pd)).background(NsSurface3).padding(3.pd),
+    ) {
         options.forEach { (value, label) ->
             val on = value == selected
             Box(
                 Modifier
+                    .then(if (fillWidth) Modifier.weight(1f) else Modifier)
                     .height(42.dp)
                     .clip(RoundedCornerShape(9.pd))
                     .background(if (on) NsInk else Color.Transparent)

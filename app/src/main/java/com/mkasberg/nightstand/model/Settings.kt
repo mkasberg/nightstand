@@ -21,7 +21,7 @@ enum class MenuAccent(val argb: Long) {
 
 enum class TemperatureUnit { F, C }
 
-enum class BackgroundRotation { NEVER, DAILY }
+enum class BackgroundRotation { NEVER, DAILY, HOURLY }
 
 /** Weather location chosen by geocoder search. */
 @Serializable

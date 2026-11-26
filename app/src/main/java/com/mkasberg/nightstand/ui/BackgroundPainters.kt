@@ -11,7 +11,6 @@ import com.mkasberg.nightstand.background.BackgroundChoice
 import com.mkasberg.nightstand.background.DeviceFolderImages
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import java.time.LocalDate
 
 /** Painter for a bundled picture (loaded by Coil from the app's assets). */
 @Composable
@@ -20,14 +19,14 @@ fun rememberBundledPainter(name: String): Painter =
 
 /** Painter for the resolved background; null while a device folder is still being scanned. */
 @Composable
-fun rememberBackgroundPainter(choice: BackgroundChoice?, today: LocalDate = LocalDate.now()): Painter? {
+fun rememberBackgroundPainter(choice: BackgroundChoice?): Painter? {
     val context = LocalContext.current
     return when (choice) {
         null -> null
         is BackgroundChoice.Bundled -> rememberBundledPainter(choice.name)
         is BackgroundChoice.DeviceFolder -> {
-            val uri by produceState<Uri?>(null, choice, today) {
-                value = withContext(Dispatchers.IO) { DeviceFolderImages.pick(context, choice.treeUri, today, choice.rotation, choice.shift) }
+            val uri by produceState<Uri?>(null, choice) {
+                value = withContext(Dispatchers.IO) { DeviceFolderImages.pick(context, choice.treeUri, choice.slot, choice.shift) }
             }
             uri?.let { rememberAsyncImagePainter(model = it) }
         }

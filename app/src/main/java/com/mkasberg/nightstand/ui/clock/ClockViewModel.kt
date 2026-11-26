@@ -42,6 +42,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.Clock
 import java.time.ZonedDateTime
+import java.time.temporal.ChronoUnit
 import java.time.format.TextStyle
 import java.util.Locale
 
@@ -114,13 +115,16 @@ class ClockViewModel(
     val uiState: StateFlow<ClockUiState?> = inputs.map { toUi(it) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
-    /** The background the settings and date call for, before any swiping. */
+    /** The background the settings and the current hour call for, before any swiping. */
     private val baseBackground: StateFlow<BackgroundChoice?> =
-        combine(settingsRepository.settings, _now.map { it.toLocalDate() }.distinctUntilChanged()) { s, d ->
-            backgroundResolver.resolve(d, s)
+        combine(
+            settingsRepository.settings,
+            _now.map { it.toLocalDateTime().truncatedTo(ChronoUnit.HOURS) }.distinctUntilChanged(),
+        ) { s, hour ->
+            backgroundResolver.resolve(hour, s)
         }.distinctUntilChanged().stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
-    /** Pictures swiped past, and the base choice they apply to (a new base, e.g. the next day, drops them). */
+    /** Pictures swiped past, and the base choice they apply to (a new base, e.g. the next day or hour, drops them). */
     private val backgroundShift = MutableStateFlow<Pair<BackgroundChoice?, Int>>(null to 0)
 
     /** Which picture to show behind the clock (and the ringing screen). */
@@ -170,7 +174,7 @@ class ClockViewModel(
 
     /**
      * Swipe on the clock: show the picture [steps] along (positive = next). A single bundled picture is saved
-     * to the settings; with daily rotation or a device folder the shift lasts until the base choice changes.
+     * to the settings; with rotation or a device folder the shift lasts until the base choice changes.
      */
     fun cycleBackground(steps: Int) {
         viewModelScope.launch {

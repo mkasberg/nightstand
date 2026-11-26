@@ -48,7 +48,7 @@ An always-on bedside alarm clock app for an Amazon Echo Show 5 running LineageOS
 
 - Background image from device storage (a chosen folder, e.g. `/sdcard/Pictures/Nightstand`).
 - Center-cropped to 2:1, with an adjustable darken overlay for readability.
-- Rotate through the pictures: **Daily** (default) or **Never** (one chosen picture). Picking a bundled picture sets Never; while the bundled set rotates, no picture is shown as selected.
+- Rotate through the pictures: **Daily** (default), **Hourly** (on the hour) or **Never** (one chosen picture). Picking a bundled picture sets Never; while the bundled set rotates, no picture is shown as selected.
 - **Bundled backgrounds:** 15 openly licensed photos from Flickr ship with the app, in `app/src/main/assets/backgrounds/` (960 × 480 JPEG, cropped by hand to frame each scene). The user can pick from these or from their own folder on the device.
   - `alpine-ridge-sunset`, `aurora-valley`, `belt-of-venus-storm`, `kearsarge-pinnacles-stars`, `lake-mcdonald-alpenglow`, `magic-island-clouds`, `magic-island-sunset`, `magic-island-waves`, `maldives-beach`, `milky-way-reflection-lake`, `molokai-ocean-sunset`, `moraine-lake-sunrise`, `rock-shelf-glow`, `starry-dusk`, `storm-cloud-sunset`
   - Licenses and photographer credits are in `backgrounds/CREDITS.md`. Most are CC BY 2.0, so the app shows them on a **Credits** screen, opened from a small "Photo credits" link at the bottom of the Backgrounds settings (and "Music credits" at the bottom of Sounds). It lists every photo (title, photographer, license, Flickr page), the alarm sounds and the clock font. Two are CC BY-SA 2.0 (`maldives-beach`, `moraine-lake-sunrise`); their crops stay under CC BY-SA.
