@@ -18,8 +18,9 @@ val NightstandJson = Json {
 }
 
 /**
- * One value stored as a JSON string under [keyName] in a preferences [DataStore]. Corrupt or missing
- * data decodes to [default].
+ * One value stored as a JSON string under [keyName] in a preferences [DataStore]. Corrupt data decodes to
+ * [default]. Missing data (nothing ever written, as on a fresh install) decodes to [missing], which is
+ * [default] unless given; the first [update] persists it like any other value.
  */
 internal class JsonStore<T>(
     private val dataStore: DataStore<Preferences>,
@@ -27,6 +28,7 @@ internal class JsonStore<T>(
     private val serializer: KSerializer<T>,
     private val default: T,
     private val json: Json,
+    private val missing: T = default,
 ) {
     private val key = stringPreferencesKey(keyName)
 
@@ -45,5 +47,5 @@ internal class JsonStore<T>(
     }
 
     private fun decode(text: String?): T =
-        if (text == null) default else runCatching { json.decodeFromString(serializer, text) }.getOrDefault(default)
+        if (text == null) missing else runCatching { json.decodeFromString(serializer, text) }.getOrDefault(default)
 }

@@ -13,6 +13,7 @@ import com.mkasberg.nightstand.background.DefaultBackgroundResolver
 import com.mkasberg.nightstand.data.AlarmRepository
 import com.mkasberg.nightstand.data.RuntimeStateRepository
 import com.mkasberg.nightstand.data.SettingsRepository
+import com.mkasberg.nightstand.model.Alarm
 import com.mkasberg.nightstand.night.NightModePolicy
 import com.mkasberg.nightstand.sound.SoundPlayer
 import com.mkasberg.nightstand.sound.SoundPreview
@@ -50,7 +51,9 @@ class AppContainer(
     val dataStore: DataStore<Preferences> by lazy {
         PreferenceDataStoreFactory.create { appContext.preferencesDataStoreFile("nightstand") }
     }
-    val alarmRepository by lazy { AlarmRepository(dataStore) }
+    val alarmRepository by lazy {
+        AlarmRepository(dataStore, firstInstallAlarms = listOf(Alarm.FIRST_INSTALL_SUNRISE))
+    }
     val settingsRepository by lazy { SettingsRepository(dataStore) }
     val runtimeStateRepository by lazy { RuntimeStateRepository(dataStore) }
 

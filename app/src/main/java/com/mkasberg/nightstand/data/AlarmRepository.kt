@@ -7,9 +7,19 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 
-/** Persists the list of alarms (insertion order preserved). */
-class AlarmRepository(dataStore: DataStore<Preferences>, json: Json = NightstandJson) {
-    private val store = JsonStore(dataStore, "alarms_json", ListSerializer(Alarm.serializer()), emptyList(), json)
+/**
+ * Persists the list of alarms (insertion order preserved).
+ *
+ * @param firstInstallAlarms the alarms shown before any alarm has ever been saved (a fresh install). The
+ *   first change saves them, after which they are ordinary alarms: edits and deletes stick.
+ */
+class AlarmRepository(
+    dataStore: DataStore<Preferences>,
+    json: Json = NightstandJson,
+    firstInstallAlarms: List<Alarm> = emptyList(),
+) {
+    private val store =
+        JsonStore(dataStore, "alarms_json", ListSerializer(Alarm.serializer()), emptyList(), json, firstInstallAlarms)
 
     /** All alarms; emits on every change. */
     val alarms: Flow<List<Alarm>> = store.flow
