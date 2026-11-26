@@ -73,6 +73,8 @@ data class ClockUiState(
     val sunriseOverlayAlpha: Float = 0f,
     /** Anti-burn-in offset of the text, changed on the minute tick (see [PixelShift]). */
     val drift: Drift = Drift.ZERO,
+    /** The next alarm is a silent sunrise: show a sunrise icon instead of the bell. */
+    val nextAlarmSunrise: Boolean = false,
 )
 
 private val Double.em: TextUnit get() = TextUnit(this.toFloat(), TextUnitType.Em)
@@ -148,20 +150,7 @@ private fun BoxScope.DayClock(state: ClockUiState, background: Painter?) {
 
     // Only the text drifts; the picture and the soft scrims stay put.
     WeatherAndClock(state, Modifier.drift(state.drift))
-    if (state.nextAlarm != null) {
-        Row(
-            Modifier.align(Alignment.TopEnd).padding(top = 26.pd, end = 30.pd).drift(state.drift).alpha(0.9f),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.pd),
-        ) {
-            NsIconView(NsIcon.BELL, Color.White, size = 18.pd)
-            Text(
-                state.nextAlarm,
-                style = TextStyle(color = Color.White, fontSize = 17.ps, fontWeight = FontWeight.Medium, shadow = TextShadow),
-                maxLines = 1,
-            )
-        }
-    }
+    NextAlarmIndicator(state, Color.White, TextShadow, alpha = 0.9f)
     if (state.sunriseOverlayAlpha > 0f) {
         Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = state.sunriseOverlayAlpha.coerceIn(0f, 1f))))
     }
@@ -233,8 +222,32 @@ private const val OUTFIT_BASELINE_BIAS = 0.385
 
 @Composable
 private fun BoxScope.NightClock(state: ClockUiState) {
+    val red = Color(state.nightOutline.argb)
     Box(Modifier.fillMaxSize().drift(state.drift), contentAlignment = Alignment.Center) {
-        TimeLine(state.time, 250.0, Color(state.nightOutline.argb), outline = 3.5f, letterSpacing = -0.01, lineHeightEm = 1.0)
+        TimeLine(state.time, 250.0, red, outline = 3.5f, letterSpacing = -0.01, lineHeightEm = 1.0)
+    }
+    // Same icon and font as by day, filled in the outline red at full strength (no shadow on black).
+    NextAlarmIndicator(state, red, shadow = null, alpha = 1f)
+}
+
+/**
+ * The next alarm in the top right: a bell (or a sunrise icon for a silent alarm) and its day and time, in
+ * [color] at [alpha]. Drifts with the clock text. Draws nothing when [ClockUiState.nextAlarm] is null.
+ */
+@Composable
+private fun BoxScope.NextAlarmIndicator(state: ClockUiState, color: Color, shadow: Shadow?, alpha: Float) {
+    val text = state.nextAlarm ?: return
+    Row(
+        Modifier.align(Alignment.TopEnd).padding(top = 26.pd, end = 30.pd).drift(state.drift).alpha(alpha),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.pd),
+    ) {
+        NsIconView(if (state.nextAlarmSunrise) NsIcon.SUNRISE else NsIcon.BELL, color, size = 18.pd)
+        Text(
+            text,
+            style = TextStyle(color = color, fontSize = 17.ps, fontWeight = FontWeight.Medium, shadow = shadow),
+            maxLines = 1,
+        )
     }
 }
 

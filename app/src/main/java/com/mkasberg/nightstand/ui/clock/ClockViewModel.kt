@@ -22,6 +22,7 @@ import com.mkasberg.nightstand.model.Alarm
 import com.mkasberg.nightstand.model.NightOverride
 import com.mkasberg.nightstand.model.RuntimeState
 import com.mkasberg.nightstand.model.Settings
+import com.mkasberg.nightstand.model.WakeMethod
 import com.mkasberg.nightstand.night.NightMode
 import com.mkasberg.nightstand.night.NightModePolicy
 import com.mkasberg.nightstand.system.EventLog
@@ -306,6 +307,7 @@ class ClockViewModel(
             time = ClockFormat.time(i.now.toLocalTime(), s.use24Hour),
             date = ClockFormat.date(i.now.toLocalDate()),
             nextAlarm = next?.takeIf { s.showNextAlarm }?.let { ClockFormat.nextAlarm(it.triggerAt, s.use24Hour) },
+            nextAlarmSunrise = next?.alarm?.wake is WakeMethod.Sunrise,
             forecast = i.forecast,
             night = night,
             nightOutline = s.nightOutline,
