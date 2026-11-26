@@ -10,6 +10,8 @@ import com.mkasberg.nightstand.brightness.SunriseRamp
 import com.mkasberg.nightstand.model.Alarm
 import com.mkasberg.nightstand.model.AlarmSchedule
 import com.mkasberg.nightstand.model.NightOverrideMode
+import com.mkasberg.nightstand.model.SunriseRampState
+import com.mkasberg.nightstand.model.WakeMethod
 import com.mkasberg.nightstand.night.DetectorSnapshot
 import com.mkasberg.nightstand.night.NightMode
 import com.mkasberg.nightstand.night.NightModePolicy
@@ -223,6 +225,36 @@ class ClockViewModelTest {
         assertThat(vm.uiState.value!!.sunriseOverlayAlpha).isWithin(0.01f).of(0.45f)
     }
 
+
+    @Test fun nightModeDuringASunriseCancelsItUntilTheNextFixedNightEnd() = env.test {
+        val vm = vm("2026-11-24T06:52:00Z")
+        runCurrent()
+        env.runtime.update { it.copy(sunrise = SunriseRampState(Instant.parse("2026-11-24T06:50:00Z"), 10)) }
+        vm.onSunriseRamp(SunriseRamp(Instant.parse("2026-11-24T06:50:00Z"), 10))
+        runCurrent()
+        assertThat(vm.uiState.value!!.night).isFalse()
+        vm.toggleNightMode()
+        runCurrent()
+        val state = env.runtime.get()
+        assertThat(state.sunrise).isNull()
+        assertThat(state.nightOverride!!.mode).isEqualTo(NightOverrideMode.FORCED_NIGHT)
+        // No sound alarm: the fixed night end (07:00) after the 07:00 alarm time.
+        assertThat(state.nightOverride!!.until).isEqualTo(Instant.parse("2026-11-25T07:00:00Z"))
+        assertThat(vm.uiState.value!!.night).isTrue()
+        assertThat(vm.uiState.value!!.sunriseOverlayAlpha).isEqualTo(0f)
+    }
+
+    @Test fun nightModeDuringASunriseLastsUntilTheNextSoundAlarm() = env.test {
+        env.alarms.add(daily730)
+        env.alarms.add(Alarm(id = "s", hour = 7, minute = 0, wake = WakeMethod.Sunrise(10)))
+        val vm = vm("2026-11-24T06:52:00Z")
+        runCurrent()
+        vm.onSunriseRamp(SunriseRamp(Instant.parse("2026-11-24T06:50:00Z"), 10))
+        runCurrent()
+        vm.toggleNightMode()
+        runCurrent()
+        assertThat(env.runtime.get().nightOverride!!.until).isEqualTo(Instant.parse("2026-11-24T07:30:00Z"))
+    }
 
     @Test fun swipeSavesTheNextSingleBundledPicture() = env.test {
         env.settings.update { it.copy(background = BackgroundSource.Bundled("maldives-beach"), rotation = BackgroundRotation.NEVER) }

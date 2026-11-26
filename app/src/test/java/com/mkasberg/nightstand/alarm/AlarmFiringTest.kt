@@ -53,4 +53,21 @@ class AlarmFiringTest {
         assertThat(r.runtime.sunrise).isEqualTo(plan.ramp)
         assertThat(r.runtime.nightOverride!!.mode).isEqualTo(NightOverrideMode.FORCED_DAY)
     }
+
+    @Test fun sunriseDuringAForcedNightStaysDark() {
+        val a = Alarm(id = "s", wake = WakeMethod.Sunrise(10))
+        val night = NightOverride.forceNight(now.minusSeconds(60), now.plusSeconds(3600))
+        val r = AlarmFiring.fire(a, false, RuntimeState(nightOverride = night), now)
+        assertThat(r.plan).isInstanceOf(AlarmFiring.Plan.SunriseSuppressed::class.java)
+        assertThat(r.runtime.nightOverride).isEqualTo(night)
+        assertThat(r.runtime.sunrise).isNull()
+    }
+
+    @Test fun sunriseAfterAForcedNightEndsStartsTheRamp() {
+        val a = Alarm(id = "s", wake = WakeMethod.Sunrise(10))
+        val night = NightOverride.forceNight(now.minusSeconds(3600), now)
+        val r = AlarmFiring.fire(a, false, RuntimeState(nightOverride = night), now)
+        assertThat(r.plan).isInstanceOf(AlarmFiring.Plan.Sunrise::class.java)
+        assertThat(r.runtime.nightOverride!!.mode).isEqualTo(NightOverrideMode.FORCED_DAY)
+    }
 }

@@ -68,6 +68,7 @@ An always-on bedside alarm clock app for an Amazon Echo Show 5 running LineageOS
   1. the ambient light sensor (it works on this device). Measured: nearly dark room 10–20 lux, lights on about 200 lux. Starting thresholds: switch to night below about **30 lux** and back to day above about **80 lux**, each only after the reading holds for about 30 seconds, so a passing shadow or a quick light doesn't flip it. Tune these on the device. Watch that the screen's own glow doesn't keep the sensor above the night threshold. Otherwise
   2. a schedule: starts at sunset (with an offset), ends at the first alarm, or a fixed time if there is no alarm.
 - Quick menu has "Night mode now" (and "Day mode now" while in night mode).
+- "Night mode now" during a sunrise cancels the sunrise and goes back to night mode. Silent alarms no longer end that night: it lasts until the next sound alarm rings (if one is due within 24 hours), otherwise until the fixed night end after the sunrise's alarm time, or, with the light sensor, until the room gets light.
 - Once night mode ends, whether at an alarm, by dismissing the next alarm early, or by "Day mode now", the screen stays in day mode until night mode next starts.
 
 ## Alarms

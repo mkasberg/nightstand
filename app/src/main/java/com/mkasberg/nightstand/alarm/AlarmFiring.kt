@@ -18,6 +18,9 @@ object AlarmFiring {
 
         /** Start the silent sunrise. */
         data class Sunrise(val alarm: Alarm, val ramp: SunriseRampState) : Plan
+
+        /** A sunrise during a forced night ("Night mode now"): stay dark, start no ramp. */
+        data class SunriseSuppressed(val alarm: Alarm) : Plan
     }
 
     /**
@@ -28,7 +31,8 @@ object AlarmFiring {
 
     /**
      * [alarm] goes off at [now]. A scheduled fire of a disabled alarm is ignored; a snooze wake-up still
-     * rings (a one-time alarm disables itself when it first fires). Ringing and sunrise both force day mode.
+     * rings (a one-time alarm disables itself when it first fires). Ringing and sunrise both force day mode,
+     * except that a sunrise does nothing visible while a forced night still holds; only a sound ends it.
      */
     fun fire(alarm: Alarm?, isSnooze: Boolean, runtime: RuntimeState, now: Instant): Result {
         if (alarm == null || (!alarm.enabled && !isSnooze)) return Result(Plan.Ignore, alarm, runtime)
@@ -37,6 +41,9 @@ object AlarmFiring {
         return when (val wake = alarm.wake) {
             is WakeMethod.Sound -> Result(Plan.Ring(fired.alarm, wake), fired.alarm, day)
             is WakeMethod.Sunrise -> {
+                if (runtime.nightOverride?.holdsNightAt(now) == true) {
+                    return Result(Plan.SunriseSuppressed(fired.alarm), fired.alarm, fired.state)
+                }
                 val ramp = SunriseRampState(now, wake.clampedRampMinutes)
                 Result(Plan.Sunrise(fired.alarm, ramp), fired.alarm, day.copy(sunrise = ramp))
             }

@@ -114,6 +114,10 @@ data class NightOverride(
         fun forceDay(now: Instant) = NightOverride(NightOverrideMode.FORCED_DAY, now)
         fun forceNight(now: Instant, until: Instant?) = NightOverride(NightOverrideMode.FORCED_NIGHT, now, until)
     }
+
+    /** True for a FORCED_NIGHT that has not reached [until] at [now] (sensor expiry is not considered). */
+    fun holdsNightAt(now: Instant): Boolean =
+        mode == NightOverrideMode.FORCED_NIGHT && (until == null || now.isBefore(until))
 }
 
 /** State that changes at runtime and must survive process death. */

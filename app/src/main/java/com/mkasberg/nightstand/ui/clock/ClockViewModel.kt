@@ -19,8 +19,10 @@ import com.mkasberg.nightstand.data.RuntimeStateRepository
 import com.mkasberg.nightstand.data.SettingsRepository
 import com.mkasberg.nightstand.format.ClockFormat
 import com.mkasberg.nightstand.model.Alarm
+import com.mkasberg.nightstand.model.NightOverride
 import com.mkasberg.nightstand.model.RuntimeState
 import com.mkasberg.nightstand.model.Settings
+import com.mkasberg.nightstand.model.WakeMethod
 import com.mkasberg.nightstand.night.DetectorSnapshot
 import com.mkasberg.nightstand.night.NightMode
 import com.mkasberg.nightstand.night.NightModePolicy
@@ -39,6 +41,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.Clock
+import java.time.Duration
 import java.time.ZonedDateTime
 import java.time.format.TextStyle
 import java.util.Locale
@@ -92,6 +95,10 @@ class ClockViewModel(
     ) {
         val alarmAfter: (ZonedDateTime) -> ZonedDateTime? =
             { t -> NextAlarmCalculator.next(alarms, t, runtime.skippedOccurrences)?.fireAt }
+
+        /** Like [alarmAfter], counting only alarms that make a sound. */
+        val audibleAlarmAfter: (ZonedDateTime) -> ZonedDateTime? =
+            { t -> NextAlarmCalculator.next(alarms.filter { it.wake is WakeMethod.Sound }, t, runtime.skippedOccurrences)?.fireAt }
     }
 
     private val inputs = combine(
@@ -225,12 +232,22 @@ class ClockViewModel(
         }
     }
 
-    /** "Night mode now" / "Day mode now": force the other mode, persisted. */
+    /**
+     * "Night mode now" / "Day mode now": force the other mode, persisted. During a sunrise ramp it
+     * cancels the ramp and goes back to night (see [nightAfterSunrise]).
+     */
     fun toggleNightMode() {
         closeMenu()
         viewModelScope.launch {
             val i = currentInputs()
             val now = ZonedDateTime.now(clock)
+            val sunrise = rampActive(i)
+            if (sunrise != null) {
+                val override = nightAfterSunrise(i.copy(now = now), sunrise)
+                ramp.value = null
+                runtimeRepository.update { it.copy(nightOverride = override, sunrise = null) }
+                return@launch
+            }
             val override = if (decide(i).mode == NightMode.NIGHT) {
                 nightPolicy.forceDay(now.toInstant())
             } else {
@@ -238,6 +255,17 @@ class ClockViewModel(
             }
             runtimeRepository.update { it.copy(nightOverride = override) }
         }
+    }
+
+    /**
+     * Night after cancelling [sunrise]: silent alarms no longer end it. It lasts until the next sound alarm
+     * if one fires within 24 hours, else until the fixed night end after the sunrise's alarm time (or,
+     * with the light sensor, until the room gets light).
+     */
+    private fun nightAfterSunrise(i: Inputs, sunrise: SunriseRamp): NightOverride {
+        val sound = i.audibleAlarmAfter(i.now)?.takeIf { Duration.between(i.now, it) <= Duration.ofHours(24) }
+        val until = sound ?: nightPolicy.nightEnd(sunrise.endAt.atZone(i.now.zone), i.settings) { null }
+        return NightOverride.forceNight(i.now.toInstant(), until.toInstant())
     }
 
     // ---- internals ----
