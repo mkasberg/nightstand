@@ -1,0 +1,9 @@
+{
+  "properties": {
+    "station": "https://api.weather.gov/stations/KBKF",
+    "timestamp": "2026-11-24T19:53:00+00:00",
+    "textDescription": "Clear",
+    "temperature": { "unitCode": "wmoUnit:degC", "value": 8.3, "qualityControl": "V" },
+    "dewpoint": { "unitCode": "wmoUnit:degC", "value": -6.1, "qualityControl": "V" }
+  }
+}

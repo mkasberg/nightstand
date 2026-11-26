@@ -91,8 +91,9 @@ An always-on bedside alarm clock app for an Amazon Echo Show 5 running LineageOS
 - Source: **National Weather Service** API (`api.weather.gov`). US only, no API key; requires a descriptive User-Agent.
 - Location chosen by searching a city or ZIP code. NWS has no place search, so search uses **Open-Meteo's geocoder** (`geocoding-api.open-meteo.com/v1/search?name=…&countryCode=US`, free, no key) to get coordinates. It handles city names (returning state and ZIP codes for each match) but not bare ZIP codes, so a 5-digit ZIP is looked up with **Zippopotam.us** instead (`api.zippopotam.us/us/{zip}`, free, no key; 404 for an unknown ZIP). Send only the city or the ZIP: a "City, ST" string returns nothing, so strip the state. The app then calls NWS `/points/{lat},{lon}` with those coordinates. (The US Census geocoder was tested and rejected: it returns no matches without a street address.)
 - Shown in day mode, top left:
-  - **Today** (larger): icon, high / low, 1–2 line description (from NWS `shortForecast` / trimmed `detailedForecast`).
-  - **Tomorrow** (smaller, below): icon, high / low, one-line description.
+  - **Today** (larger): icon, current temperature (large), then high/low as "52°/31°" (smaller), 1–2 line description (from NWS `shortForecast` / trimmed `detailedForecast`).
+  - **Tomorrow** (smaller, below): icon, high/low as "41°/24°", one-line description.
+- Current temperature: the latest observation from the nearest station (the first in the point's `observationStations` list, `/stations/{id}/observations/latest`). If it has no temperature or is more than 90 minutes old, use the hourly forecast (`forecastHourly`) period containing now. If both fail, show "—°"; the rest of the forecast still shows.
 - Units °F (default) or °C.
 - Refreshed every 30 minutes. When a fetch fails (e.g. a brief outage), the last forecast stays on screen while it is less than 2 hours old; after that the weather is **hidden** rather than shown stale.
 - Icons are our own, mapped from NWS forecast text.

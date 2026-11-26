@@ -19,6 +19,7 @@ class NwsClientTest {
     private fun fixture(n: String) = javaClass.classLoader!!.getResource(n)!!.readText()
     private val ua = NwsClient.userAgentFor("0.1.0")
     @Volatile private var forecastCode = 200
+    @Volatile private var observationCode = 200
 
     @Before fun setUp() {
         server = MockWebServer()
@@ -26,6 +27,10 @@ class NwsClientTest {
             override fun dispatch(request: RecordedRequest): MockResponse = when {
                 request.path!!.startsWith("/points/") ->
                     MockResponse().setBody(fixture("nws_points_denver.json").replace("%BASE%", server.url("/").toString().trimEnd('/')))
+                request.path!!.endsWith("/forecast/hourly") -> MockResponse().setBody(fixture("nws_forecast_hourly_denver.json"))
+                request.path!!.endsWith("/stations") -> MockResponse().setBody(fixture("nws_stations_denver.json"))
+                request.path!!.startsWith("/stations/") ->
+                    if (observationCode == 200) MockResponse().setBody(fixture("nws_observation_denver.json")) else MockResponse().setResponseCode(observationCode)
                 request.path!!.contains("/forecast") ->
                     if (forecastCode == 200) MockResponse().setBody(fixture("nws_forecast_denver.json")) else MockResponse().setResponseCode(forecastCode)
                 else -> MockResponse().setResponseCode(404)
@@ -77,6 +82,48 @@ class NwsClientTest {
         forecastCode = 200
         client.fetchPeriods(39.7392, -104.9847)
         assertThat(server.requestCount).isEqualTo(2 + 1 + 2) // points,forecast | forecast(fail) | points,forecast
+    }
+
+    @Test fun fetchesHourlyPeriods() = runBlocking<Unit> {
+        val periods = client.fetchHourlyPeriods(39.7392, -104.9847)
+        assertThat(periods.map { it.temperature }).containsExactly(45, 49, 51).inOrder()
+        server.takeRequest() // points
+        assertThat(server.takeRequest().path).isEqualTo("/gridpoints/BOU/63,61/forecast/hourly")
+    }
+
+    @Test fun fetchesLatestObservationFromNearestStation() = runBlocking<Unit> {
+        val obs = client.fetchLatestObservation(39.7392, -104.9847)
+        assertThat(obs.station).isEqualTo("KBKF")
+        assertThat(obs.timestamp).isEqualTo(java.time.Instant.parse("2026-11-24T19:53:00Z"))
+        assertThat(obs.temperature).isEqualTo(Temperature(8.3, com.mkasberg.nightstand.model.TemperatureUnit.C))
+        server.takeRequest() // points
+        assertThat(server.takeRequest().path).isEqualTo("/gridpoints/BOU/63,61/stations")
+        val latest = server.takeRequest()
+        assertThat(latest.path).isEqualTo("/stations/KBKF/observations/latest")
+        assertThat(latest.getHeader("User-Agent")).isEqualTo(ua)
+    }
+
+    @Test fun nullObservationTemperatureIsNull() = runBlocking<Unit> {
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse = when {
+                request.path!!.startsWith("/points/") ->
+                    MockResponse().setBody(fixture("nws_points_denver.json").replace("%BASE%", server.url("/").toString().trimEnd('/')))
+                request.path!!.endsWith("/stations") -> MockResponse().setBody(fixture("nws_stations_denver.json"))
+                else -> MockResponse().setBody("""{"properties":{"timestamp":"2026-11-24T19:53:00+00:00","temperature":{"unitCode":"wmoUnit:degC","value":null}}}""")
+            }
+        }
+        assertThat(client.fetchLatestObservation(39.7392, -104.9847).temperature).isNull()
+    }
+
+    @Test fun stationCachedAndDroppedAfterObservationFailure() = runBlocking<Unit> {
+        client.fetchLatestObservation(39.7392, -104.9847)
+        client.fetchLatestObservation(39.7392, -104.9847)
+        assertThat(server.requestCount).isEqualTo(3 + 1) // points,stations,latest | latest
+        observationCode = 503
+        runCatching { client.fetchLatestObservation(39.7392, -104.9847) }.also { assertThat(it.isFailure).isTrue() }
+        observationCode = 200
+        client.fetchLatestObservation(39.7392, -104.9847)
+        assertThat(server.requestCount).isEqualTo(4 + 1 + 3) // ... | latest(fail) | points,stations,latest
     }
 
     @Test fun pointsHttpErrorThrowsIOException() = runBlocking<Unit> {

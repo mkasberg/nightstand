@@ -30,6 +30,8 @@ class WeatherRepositoryTest {
     private val clock = MutableClock(Instant.parse("2026-11-24T20:00:00Z"))
     private val loc = WeatherLocation("Denver", "Colorado", 39.7392, -104.9847)
     @Volatile private var failing = false
+    @Volatile private var observation: String? = null
+    @Volatile private var hourlyFailing = false
     private fun fixture(n: String) = javaClass.classLoader!!.getResource(n)!!.readText()
 
     @Before fun setUp() {
@@ -37,9 +39,17 @@ class WeatherRepositoryTest {
         server.dispatcher = object : Dispatcher() {
             override fun dispatch(request: RecordedRequest): MockResponse {
                 if (failing) return MockResponse().setResponseCode(500)
-                return if (request.path!!.startsWith("/points/"))
-                    MockResponse().setBody(fixture("nws_points_denver.json").replace("%BASE%", server.url("/").toString().trimEnd('/')))
-                else MockResponse().setBody(fixture("nws_forecast_denver.json"))
+                val path = request.path!!
+                return when {
+                    path.startsWith("/points/") ->
+                        MockResponse().setBody(fixture("nws_points_denver.json").replace("%BASE%", server.url("/").toString().trimEnd('/')))
+                    path.endsWith("/stations") -> MockResponse().setBody(fixture("nws_stations_denver.json"))
+                    path.startsWith("/stations/") ->
+                        MockResponse().setBody(observation ?: fixture("nws_observation_denver.json"))
+                    path.endsWith("/forecast/hourly") ->
+                        if (hourlyFailing) MockResponse().setResponseCode(500) else MockResponse().setBody(fixture("nws_forecast_hourly_denver.json"))
+                    else -> MockResponse().setBody(fixture("nws_forecast_denver.json"))
+                }
             }
         }
         server.start()
@@ -51,6 +61,33 @@ class WeatherRepositoryTest {
 
     @Test fun refreshPublishesForecast() = runBlocking<Unit> {
         repo.refresh(loc, TemperatureUnit.F)
+        assertThat(repo.forecast.value!!.tomorrow.high).isEqualTo(54)
+    }
+
+    @Test fun currentTemperatureFromFreshObservation() = runBlocking<Unit> {
+        repo.refresh(loc, TemperatureUnit.F)
+        assertThat(repo.forecast.value!!.current).isEqualTo(47) // 8.3 °C
+        repo.changeUnit(TemperatureUnit.C)
+        assertThat(repo.forecast.value!!.current).isEqualTo(8)
+    }
+
+    @Test fun staleObservationFallsBackToHourly() = runBlocking<Unit> {
+        observation = """{"properties":{"timestamp":"2026-11-24T18:00:00+00:00","temperature":{"unitCode":"wmoUnit:degC","value":8.3}}}"""
+        repo.refresh(loc, TemperatureUnit.F)
+        assertThat(repo.forecast.value!!.current).isEqualTo(49) // the 13:00–14:00 MST hour
+    }
+
+    @Test fun missingObservationTemperatureFallsBackToHourly() = runBlocking<Unit> {
+        observation = """{"properties":{"timestamp":"2026-11-24T19:53:00+00:00","temperature":{"unitCode":"wmoUnit:degC","value":null}}}"""
+        repo.refresh(loc, TemperatureUnit.F)
+        assertThat(repo.forecast.value!!.current).isEqualTo(49)
+    }
+
+    @Test fun currentTemperatureFailureStillShowsForecast() = runBlocking<Unit> {
+        observation = "nope"
+        hourlyFailing = true
+        assertThat(repo.refresh(loc, TemperatureUnit.F)).isNull()
+        assertThat(repo.forecast.value!!.current).isNull()
         assertThat(repo.forecast.value!!.tomorrow.high).isEqualTo(54)
     }
 
