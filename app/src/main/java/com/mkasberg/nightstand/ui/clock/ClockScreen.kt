@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -38,7 +40,10 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntOffset
 import kotlin.math.roundToInt
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.TextUnit
@@ -271,7 +276,7 @@ private fun WeatherAndClock(state: ClockUiState, modifier: Modifier = Modifier) 
                 )
             }
             if (forecast != null) {
-                DayBlock("Today", forecast.today, forecast.current, large = true, Modifier.width(WEATHER_WIDTH))
+                DayBlock("Today", forecast.today, forecast.current, large = true, Modifier.widthIn(min = WEATHER_WIDTH))
                 DayBlock("Tomorrow", forecast.tomorrow, current = null, large = false, Modifier.alpha(0.92f))
             }
         },
@@ -345,17 +350,61 @@ private fun DayBlock(label: String, day: DayForecast, current: Int?, large: Bool
                 }
             }
         }
+        val descriptionStyle = TextStyle(
+            color = Color.White, fontSize = (if (large) 16.5 else 13.5).ps,
+            lineHeight = (if (large) 16.5 * 1.35 else 13.5 * 1.35).ps, shadow = shadow,
+        )
+        // Today widens, up to a point, so a long forecast fits its two lines instead of ellipsizing; at the
+        // narrowest width that fits, the two lines stay about even. Tomorrow is bounded by the clock instead.
+        val descriptionWidth = if (large) {
+            fittedTwoLineWidth(day.description, descriptionStyle, TODAY_DESCRIPTION_WIDTH, TODAY_DESCRIPTION_MAX_WIDTH)
+        } else {
+            330.pd
+        }
         Text(
             day.description,
-            Modifier.padding(top = (if (large) 8 else 4).pd).width((if (large) 320 else 330).pd),
-            style = TextStyle(
-                color = Color.White, fontSize = (if (large) 16.5 else 13.5).ps,
-                lineHeight = (if (large) 16.5 * 1.35 else 13.5 * 1.35).ps, shadow = shadow,
-            ),
+            Modifier.padding(top = (if (large) 8 else 4).pd).width(descriptionWidth),
+            style = descriptionStyle,
             maxLines = 2,
             // Today always takes two lines so its height, and with it the clock's position, never changes.
             minLines = if (large) 2 else 1,
             overflow = TextOverflow.Ellipsis,
         )
+    }
+}
+
+private val TODAY_DESCRIPTION_WIDTH = 320.pd
+/** Widest today's forecast text may grow to fit its two lines, still well clear of the centered clock's top. */
+private val TODAY_DESCRIPTION_MAX_WIDTH = 480.pd
+
+/**
+ * The width for [text] in two lines: [min] when it fits there, otherwise the narrowest width up to [max] that
+ * fits (which keeps the lines balanced), or [max] when nothing does and the text ellipsizes.
+ */
+@Composable
+private fun fittedTwoLineWidth(text: String, style: TextStyle, min: Dp, max: Dp): Dp {
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    val resolved = LocalTextStyle.current.merge(style)
+    return remember(text, resolved, min, max, density) {
+        with(density) {
+            fun fits(widthPx: Int) = !measurer.measure(
+                text, resolved, maxLines = 2, constraints = Constraints(maxWidth = widthPx),
+            ).hasVisualOverflow
+            var lo = min.roundToPx()
+            var hi = max.roundToPx()
+            when {
+                fits(lo) -> min
+                !fits(hi) -> max
+                else -> {
+                    // Invariant: lo does not fit, hi fits.
+                    while (hi - lo > 1) {
+                        val mid = (lo + hi) / 2
+                        if (fits(mid)) hi = mid else lo = mid
+                    }
+                    hi.toDp()
+                }
+            }
+        }
     }
 }
