@@ -4,6 +4,7 @@ import com.google.common.truth.Truth.assertThat
 import com.mkasberg.nightstand.model.Alarm
 import com.mkasberg.nightstand.model.AlarmSchedule
 import com.mkasberg.nightstand.model.RuntimeState
+import com.mkasberg.nightstand.model.WakeMethod
 import org.junit.Test
 import java.time.DayOfWeek
 import java.time.Instant
@@ -26,6 +27,11 @@ class AlarmSchedulingTest {
         assertThat(t.alarmId).isEqualTo("early")
         assertThat(t.triggerAt).isEqualTo(ZonedDateTime.of(2026, 11, 25, 6, 30, 0, 0, zone).toInstant())
         assertThat(t.isSnooze).isFalse()
+    }
+
+    @Test fun aSunriseIsScheduledToEndAtTheAlarmTime() {
+        val t = AlarmScheduling.target(listOf(daily("s", 7).copy(wake = WakeMethod.Sunrise(12))), RuntimeState(), now)!!
+        assertThat(t.triggerAt).isEqualTo(ZonedDateTime.of(2026, 11, 25, 6, 48, 0, 0, zone).toInstant())
     }
 
     @Test fun disabledAlarmsAreNotScheduled() {

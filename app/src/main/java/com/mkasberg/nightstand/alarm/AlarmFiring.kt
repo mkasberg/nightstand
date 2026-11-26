@@ -37,7 +37,7 @@ object AlarmFiring {
         return when (val wake = alarm.wake) {
             is WakeMethod.Sound -> Result(Plan.Ring(fired.alarm, wake), fired.alarm, day)
             is WakeMethod.Sunrise -> {
-                val ramp = SunriseRampState(now, wake.rampMinutes.coerceIn(WakeMethod.Sunrise.MIN_RAMP_MINUTES, WakeMethod.Sunrise.MAX_RAMP_MINUTES))
+                val ramp = SunriseRampState(now, wake.clampedRampMinutes)
                 Result(Plan.Sunrise(fired.alarm, ramp), fired.alarm, day.copy(sunrise = ramp))
             }
         }

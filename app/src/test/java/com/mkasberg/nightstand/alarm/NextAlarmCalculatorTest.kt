@@ -3,6 +3,7 @@ package com.mkasberg.nightstand.alarm
 import com.google.common.truth.Truth.assertThat
 import com.mkasberg.nightstand.model.Alarm
 import com.mkasberg.nightstand.model.AlarmSchedule
+import com.mkasberg.nightstand.model.WakeMethod
 import org.junit.Test
 import java.time.DayOfWeek.*
 import java.time.Instant
@@ -157,5 +158,36 @@ class NextAlarmCalculatorTest {
         val n = NextAlarmCalculator.nextOccurrence(a, at("2026-11-24T08:00", tokyo))!!
         assertThat(n.zone).isEqualTo(tokyo)
         assertThat(n.toLocalDateTime().toString()).isEqualTo("2026-11-25T07:00")
+    }
+
+    @Test fun sunriseFiresItsRampLengthBeforeTheAlarmTime() {
+        val a = rep(7, 0, TUESDAY, WEDNESDAY).copy(wake = WakeMethod.Sunrise(10))
+        val up = NextAlarmCalculator.next(listOf(a), at("2026-11-24T06:00"))!!
+        assertThat(up.triggerAt).isEqualTo(at("2026-11-24T07:00"))
+        assertThat(up.fireAt).isEqualTo(at("2026-11-24T06:50"))
+    }
+
+    @Test fun aStartedSunriseIsNoLongerUpcoming() {
+        val a = rep(7, 0, TUESDAY, WEDNESDAY).copy(wake = WakeMethod.Sunrise(10))
+        assertThat(NextAlarmCalculator.nextOccurrence(a, at("2026-11-24T06:50"))).isEqualTo(at("2026-11-25T07:00"))
+        assertThat(NextAlarmCalculator.nextOccurrence(a, at("2026-11-24T06:49"))).isEqualTo(at("2026-11-24T07:00"))
+    }
+
+    @Test fun sunriseRampLengthIsClampedForTheLead() {
+        val a = rep(7, 0, TUESDAY).copy(wake = WakeMethod.Sunrise(60))
+        assertThat(NextAlarmCalculator.next(listOf(a), at("2026-11-24T06:00"))!!.fireAt).isEqualTo(at("2026-11-24T06:45"))
+    }
+
+    @Test fun anEarlierSunriseStartBeatsAnEarlierAlarmTime() {
+        val sound = rep(6, 50, TUESDAY, id = "sound")
+        val sunrise = rep(7, 0, TUESDAY, id = "sunrise").copy(wake = WakeMethod.Sunrise(15))
+        assertThat(NextAlarmCalculator.next(listOf(sound, sunrise), at("2026-11-24T06:00"))!!.alarm.id).isEqualTo("sunrise")
+    }
+
+    @Test fun aSnoozeIsNotShiftedEarly() {
+        val a = rep(7, 0, TUESDAY).copy(wake = WakeMethod.Sunrise(10))
+        val sn = at("2026-11-24T06:30").toInstant()
+        val up = NextAlarmCalculator.nextForAlarm(a, at("2026-11-24T06:00"), snoozes = mapOf("a" to sn))!!
+        assertThat(up.fireAt.toInstant()).isEqualTo(sn)
     }
 }
