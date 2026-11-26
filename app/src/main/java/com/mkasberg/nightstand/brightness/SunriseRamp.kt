@@ -15,6 +15,9 @@ class SunriseRamp(val startAt: Instant, rampMinutes: Int) {
     val rampMinutes: Int = rampMinutes.coerceIn(5, 15)
     private val rampMillis = Duration.ofMinutes(this.rampMinutes.toLong()).toMillis()
 
+    /** When the ramp reaches full brightness: the alarm time. */
+    val endAt: Instant get() = startAt.plusMillis(rampMillis)
+
     /** Progress 0..1 at [now] (0 before the start). */
     fun progress(now: Instant): Float =
         ((now.toEpochMilli() - startAt.toEpochMilli()).toFloat() / rampMillis).coerceIn(0f, 1f)
@@ -31,7 +34,7 @@ class SunriseRamp(val startAt: Instant, rampMinutes: Int) {
         return MIN_BACKLIGHT + (t - MIN_BACKLIGHT) * progress(now)
     }
 
-    fun isFinished(now: Instant): Boolean = !now.isBefore(startAt.plusMillis(rampMillis))
+    fun isFinished(now: Instant): Boolean = !now.isBefore(endAt)
 
     companion object {
         const val START_ALPHA = 0.9f

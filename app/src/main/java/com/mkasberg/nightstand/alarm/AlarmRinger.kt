@@ -59,7 +59,7 @@ class AlarmRinger(
         if (r.alarm != null && r.alarm != alarm) alarms.update(r.alarm)
         Log.i(TAG, "fire $alarmId snooze=$isSnooze plan=${r.plan::class.simpleName}")
         val outcome = when (val plan = r.plan) {
-            AlarmFiring.Plan.Ignore -> Outcome.Ignored
+            AlarmFiring.Plan.Ignore, is AlarmFiring.Plan.SunriseSuppressed -> Outcome.Ignored
             is AlarmFiring.Plan.Sunrise -> Outcome.Sunrise(plan.alarm.label)
             is AlarmFiring.Plan.Ring -> {
                 startRinging(plan.alarm.id, plan.sound)
