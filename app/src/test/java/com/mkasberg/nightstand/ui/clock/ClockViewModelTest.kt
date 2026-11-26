@@ -317,4 +317,33 @@ class ClockViewModelTest {
         runCurrent()
         assertThat(vm.background.value).isEqualTo(BackgroundChoice.Bundled(BUNDLED_BACKGROUNDS[(i + 1) % BUNDLED_BACKGROUNDS.size]))
     }
+
+    @Test fun hourlyRotationAdvancesOnTheHourAndDropsSwipes() = env.test {
+        env.settings.update { it.copy(rotation = BackgroundRotation.HOURLY) }
+        val vm = vm("2026-11-24T12:58:00Z")
+        runCurrent()
+        val now = (vm.background.value as BackgroundChoice.Bundled).name
+        val i = BUNDLED_BACKGROUNDS.indexOf(now)
+        vm.cycleBackground(3)
+        runCurrent()
+        assertThat(vm.background.value).isEqualTo(BackgroundChoice.Bundled(BUNDLED_BACKGROUNDS[(i + 3) % BUNDLED_BACKGROUNDS.size]))
+        // 13:00: the hourly pick advances by one and the swipes are dropped.
+        advanceTimeBy(3 * 60_000)
+        runCurrent()
+        assertThat(vm.background.value).isEqualTo(BackgroundChoice.Bundled(BUNDLED_BACKGROUNDS[(i + 1) % BUNDLED_BACKGROUNDS.size]))
+        advanceTimeBy(60 * 60_000)
+        runCurrent()
+        assertThat(vm.background.value).isEqualTo(BackgroundChoice.Bundled(BUNDLED_BACKGROUNDS[(i + 2) % BUNDLED_BACKGROUNDS.size]))
+    }
+
+    @Test fun dailyRotationSwipeSurvivesTheHour() = env.test {
+        env.settings.update { it.copy(rotation = BackgroundRotation.DAILY) }
+        val vm = vm("2026-11-24T12:58:00Z")
+        runCurrent()
+        val i = BUNDLED_BACKGROUNDS.indexOf((vm.background.value as BackgroundChoice.Bundled).name)
+        vm.cycleBackground(2)
+        advanceTimeBy(3 * 60_000)
+        runCurrent()
+        assertThat(vm.background.value).isEqualTo(BackgroundChoice.Bundled(BUNDLED_BACKGROUNDS[(i + 2) % BUNDLED_BACKGROUNDS.size]))
+    }
 }

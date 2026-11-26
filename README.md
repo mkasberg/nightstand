@@ -20,7 +20,7 @@ Built for the **Echo Show 5 (2nd gen) running LineageOS 18.1**.
   buttons and an automatic stop after 5 minutes.
 - **Silent sunrise alarms.** Instead of a sound, the screen brightens slowly from darkness over 5 to 15 minutes, reaching full brightness at the alarm time. A new install starts with one every day at 8:00 AM, which you can change or delete.
 - **Beautiful backgrounds.** 15 openly licensed landscape photos included, or point it at your own folder of
-  pictures and rotate them daily.
+  pictures and rotate them daily or hourly.
 - **Bundled alarm music.** Four songs by Kevin MacLeod plus synthesized tones, or any audio file on the device.
 - **Always on, always there.** Runs as the home screen, so the clock is back after every reboot and every press of
   Home. Tap the clock for a quick menu: dismiss the next alarm early, switch day/night, alarms, settings, other apps.

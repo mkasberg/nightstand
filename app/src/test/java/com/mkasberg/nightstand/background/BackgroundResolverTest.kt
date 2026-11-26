@@ -6,10 +6,12 @@ import com.mkasberg.nightstand.model.BackgroundSource
 import com.mkasberg.nightstand.model.Settings
 import org.junit.Test
 import java.time.LocalDate
+import java.time.LocalDateTime
 
 class BackgroundResolverTest {
     private val resolver = DefaultBackgroundResolver()
     private val d = LocalDate.of(2026, 11, 24)
+    private val t = d.atTime(14, 20)
 
     @Test fun fifteenBundledNamesMatchSpec() {
         assertThat(BUNDLED_BACKGROUNDS).hasSize(15)
@@ -31,26 +33,50 @@ class BackgroundResolverTest {
 
     @Test fun bundledNeverReturnsChosen() {
         val s = Settings(background = BackgroundSource.Bundled("maldives-beach"), rotation = BackgroundRotation.NEVER)
-        assertThat(resolver.resolve(d, s)).isEqualTo(BackgroundChoice.Bundled("maldives-beach"))
-        assertThat(resolver.resolve(d.plusDays(5), s)).isEqualTo(BackgroundChoice.Bundled("maldives-beach"))
+        assertThat(resolver.resolve(t, s)).isEqualTo(BackgroundChoice.Bundled("maldives-beach"))
+        assertThat(resolver.resolve(t.plusDays(5), s)).isEqualTo(BackgroundChoice.Bundled("maldives-beach"))
     }
 
     @Test fun unknownBundledFallsBack() {
         val s = Settings(background = BackgroundSource.Bundled("nope"), rotation = BackgroundRotation.NEVER)
-        assertThat(resolver.resolve(d, s)).isEqualTo(BackgroundChoice.Bundled(BUNDLED_BACKGROUNDS.first()))
+        assertThat(resolver.resolve(t, s)).isEqualTo(BackgroundChoice.Bundled(BUNDLED_BACKGROUNDS.first()))
     }
 
     @Test fun bundledDailyCyclesThroughBundled() {
         val s = Settings(background = BackgroundSource.Bundled("maldives-beach"), rotation = BackgroundRotation.DAILY)
-        val names = (0 until 15).map { (resolver.resolve(d.plusDays(it.toLong()), s) as BackgroundChoice.Bundled).name }
+        val names = (0 until 15).map { (resolver.resolve(t.plusDays(it.toLong()), s) as BackgroundChoice.Bundled).name }
         assertThat(names.toSet()).hasSize(15)
+        // Stable through the day.
+        assertThat(resolver.resolve(d.atStartOfDay(), s)).isEqualTo(resolver.resolve(d.atTime(23, 59), s))
     }
 
-    @Test fun deviceFolderCarriesRotation() {
+    @Test fun bundledHourlyAdvancesEachHourAndIsStableWithinIt() {
+        val s = Settings(background = BackgroundSource.Bundled("maldives-beach"), rotation = BackgroundRotation.HOURLY)
+        fun at(time: LocalDateTime) = (resolver.resolve(time, s) as BackgroundChoice.Bundled).name
+        val start = d.atTime(14, 0)
+        assertThat(at(start)).isEqualTo(at(start.plusMinutes(59)))
+        val names = (0 until 15).map { at(start.plusHours(it.toLong())) }
+        assertThat(names.toSet()).hasSize(15)
+        val i = BUNDLED_BACKGROUNDS.indexOf(names[0])
+        assertThat(names[1]).isEqualTo(BUNDLED_BACKGROUNDS[(i + 1) % 15])
+        // Midnight continues the sequence rather than jumping.
+        val i23 = BUNDLED_BACKGROUNDS.indexOf(at(d.atTime(23, 30)))
+        assertThat(at(d.plusDays(1).atStartOfDay())).isEqualTo(BUNDLED_BACKGROUNDS[(i23 + 1) % 15])
+    }
+
+    @Test fun rotationSlots() {
+        assertThat(rotationSlot(BackgroundRotation.NEVER, t)).isNull()
+        assertThat(rotationSlot(BackgroundRotation.DAILY, t)).isEqualTo(d.toEpochDay())
+        assertThat(rotationSlot(BackgroundRotation.HOURLY, t)).isEqualTo(d.toEpochDay() * 24 + 14)
+    }
+
+    @Test fun deviceFolderCarriesRotationSlot() {
         val s = Settings(background = BackgroundSource.DeviceFolder("content://tree/x"), rotation = BackgroundRotation.DAILY)
-        assertThat(resolver.resolve(d, s)).isEqualTo(BackgroundChoice.DeviceFolder("content://tree/x", BackgroundRotation.DAILY))
-        assertThat(resolver.resolve(d, s.copy(rotation = BackgroundRotation.NEVER)))
-            .isEqualTo(BackgroundChoice.DeviceFolder("content://tree/x", BackgroundRotation.NEVER))
+        assertThat(resolver.resolve(t, s)).isEqualTo(BackgroundChoice.DeviceFolder("content://tree/x", d.toEpochDay()))
+        assertThat(resolver.resolve(t, s.copy(rotation = BackgroundRotation.HOURLY)))
+            .isEqualTo(BackgroundChoice.DeviceFolder("content://tree/x", d.toEpochDay() * 24 + 14))
+        assertThat(resolver.resolve(t, s.copy(rotation = BackgroundRotation.NEVER)))
+            .isEqualTo(BackgroundChoice.DeviceFolder("content://tree/x", null))
     }
 
     @Test fun pickDailyStableWithinDay() {
@@ -94,7 +120,7 @@ class BackgroundResolverTest {
     @Test fun shiftedChoice() {
         assertThat(BackgroundChoice.Bundled(BUNDLED_BACKGROUNDS.last()).shifted(1))
             .isEqualTo(BackgroundChoice.Bundled(BUNDLED_BACKGROUNDS.first()))
-        assertThat(BackgroundChoice.DeviceFolder("t", BackgroundRotation.DAILY, shift = 2).shifted(-1))
-            .isEqualTo(BackgroundChoice.DeviceFolder("t", BackgroundRotation.DAILY, shift = 1))
+        assertThat(BackgroundChoice.DeviceFolder("t", 5L, shift = 2).shifted(-1))
+            .isEqualTo(BackgroundChoice.DeviceFolder("t", 5L, shift = 1))
     }
 }

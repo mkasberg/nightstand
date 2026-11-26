@@ -4,19 +4,20 @@ import com.mkasberg.nightstand.model.BackgroundRotation
 import com.mkasberg.nightstand.model.BackgroundSource
 import com.mkasberg.nightstand.model.Settings
 import java.time.LocalDate
+import java.time.LocalDateTime
 
 /** Names of the pictures bundled in assets/backgrounds (file `<name>.jpg`), from their credits. */
 val BUNDLED_BACKGROUNDS: List<String> = BUNDLED_BACKGROUND_CREDITS.map { it.name }
 
-/** The background to show for a date. */
+/** The background to show at a given time. */
 sealed interface BackgroundChoice {
     data class Bundled(val name: String) : BackgroundChoice
 
     /**
-     * Pick an image from [treeUri]: the first by name, or with [BackgroundRotation.DAILY] by [pickDailyImage];
-     * then move [shift] entries along the name-sorted list (swiping the clock).
+     * Pick an image from [treeUri]: the first by name, or when rotating ([slot] not null) by
+     * [pickRotatingImage]; then move [shift] entries along the name-sorted list (swiping the clock).
      */
-    data class DeviceFolder(val treeUri: String, val rotation: BackgroundRotation, val shift: Int = 0) : BackgroundChoice
+    data class DeviceFolder(val treeUri: String, val slot: Long?, val shift: Int = 0) : BackgroundChoice
 }
 
 /** This choice moved [steps] pictures along its list, wrapping around (positive = next). */
@@ -38,34 +39,45 @@ fun shiftImage(imageNames: List<String>, current: String?, steps: Int): String? 
 
 /** Single place deciding which background is active; date rules (holidays) can be added later. */
 interface BackgroundResolver {
-    fun resolve(date: LocalDate, settings: Settings): BackgroundChoice
+    fun resolve(time: LocalDateTime, settings: Settings): BackgroundChoice
 }
 
 /**
- * Settings-based resolver. A bundled source with DAILY rotation cycles through the bundled pictures by
- * date; an unknown bundled name falls back to the first bundled picture.
+ * Settings-based resolver. A bundled source with DAILY or HOURLY rotation cycles through the bundled
+ * pictures by [rotationSlot]; an unknown bundled name falls back to the first bundled picture.
  */
 class DefaultBackgroundResolver : BackgroundResolver {
-    override fun resolve(date: LocalDate, settings: Settings): BackgroundChoice =
-        when (val source = settings.background) {
-            is BackgroundSource.DeviceFolder -> BackgroundChoice.DeviceFolder(source.treeUri, settings.rotation)
-            is BackgroundSource.Bundled -> {
-                val name = if (settings.rotation == BackgroundRotation.DAILY) {
-                    pickDailyImage(BUNDLED_BACKGROUNDS, date)!!
-                } else {
-                    source.name.takeIf { it in BUNDLED_BACKGROUNDS } ?: BUNDLED_BACKGROUNDS.first()
-                }
-                BackgroundChoice.Bundled(name)
-            }
+    override fun resolve(time: LocalDateTime, settings: Settings): BackgroundChoice {
+        val slot = rotationSlot(settings.rotation, time)
+        return when (val source = settings.background) {
+            is BackgroundSource.DeviceFolder -> BackgroundChoice.DeviceFolder(source.treeUri, slot)
+            is BackgroundSource.Bundled -> BackgroundChoice.Bundled(
+                slot?.let { pickRotatingImage(BUNDLED_BACKGROUNDS, it)!! }
+                    ?: source.name.takeIf { it in BUNDLED_BACKGROUNDS } ?: BUNDLED_BACKGROUNDS.first(),
+            )
         }
+    }
 }
 
 /**
- * Stable within a day; advances by one entry per day (epoch day modulo the size) over the
- * name-sorted list, so the order does not depend on listing order. Null for an empty list.
+ * The rotation step at local [time]: the epoch day for DAILY, the hour since the epoch (local day × 24 +
+ * hour) for HOURLY, null for NEVER. Consecutive days or hours give consecutive slots.
  */
-fun pickDailyImage(imageNames: List<String>, date: LocalDate): String? {
+fun rotationSlot(rotation: BackgroundRotation, time: LocalDateTime): Long? = when (rotation) {
+    BackgroundRotation.NEVER -> null
+    BackgroundRotation.DAILY -> time.toLocalDate().toEpochDay()
+    BackgroundRotation.HOURLY -> time.toLocalDate().toEpochDay() * 24 + time.hour
+}
+
+/**
+ * The entry for rotation [slot]: one step along the name-sorted list per slot (modulo the size), so the
+ * order does not depend on listing order. Null for an empty list.
+ */
+fun pickRotatingImage(imageNames: List<String>, slot: Long): String? {
     if (imageNames.isEmpty()) return null
     val sorted = imageNames.sorted()
-    return sorted[Math.floorMod(date.toEpochDay(), sorted.size.toLong()).toInt()]
+    return sorted[Math.floorMod(slot, sorted.size.toLong()).toInt()]
 }
+
+/** [pickRotatingImage] for daily rotation: stable within a day, one step per day. */
+fun pickDailyImage(imageNames: List<String>, date: LocalDate): String? = pickRotatingImage(imageNames, date.toEpochDay())
