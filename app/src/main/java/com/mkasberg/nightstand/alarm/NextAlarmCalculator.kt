@@ -2,11 +2,20 @@ package com.mkasberg.nightstand.alarm
 
 import com.mkasberg.nightstand.model.Alarm
 import com.mkasberg.nightstand.model.AlarmSchedule
+import com.mkasberg.nightstand.model.WakeMethod
+import java.time.Duration
 import java.time.Instant
 import java.time.ZonedDateTime
 
-/** The next time an [alarm] will fire; [isSnooze] when that is a snooze wake-up rather than its schedule. */
-data class UpcomingAlarm(val alarm: Alarm, val triggerAt: ZonedDateTime, val isSnooze: Boolean = false)
+/**
+ * The next occurrence of an [alarm]: [triggerAt] is the alarm time the user set (or the snooze end);
+ * [isSnooze] when that is a snooze wake-up rather than its schedule.
+ */
+data class UpcomingAlarm(val alarm: Alarm, val triggerAt: ZonedDateTime, val isSnooze: Boolean = false) {
+    /** When the system alarm goes off: a sunrise starts early so that it ends at [triggerAt]. */
+    val fireAt: ZonedDateTime
+        get() = if (isSnooze) triggerAt else triggerAt.minus(NextAlarmCalculator.leadTime(alarm))
+}
 
 /**
  * Pure computation of when alarms fire next. All local-time math uses the zone of the `now`
@@ -24,17 +33,27 @@ data class UpcomingAlarm(val alarm: Alarm, val triggerAt: ZonedDateTime, val isS
  * - A skipped occurrence (see [AlarmStateMachine.dismissNext]) is passed over and the following one is
  *   returned.
  * - A snooze later than `now` competes with the schedule; the earlier wins.
+ * - A sunrise alarm fires [leadTime] (its ramp length) before its alarm time, so the screen is fully
+ *   bright at the alarm time. "After `now`" and "earlier" compare these fire times
+ *   ([UpcomingAlarm.fireAt]); once a sunrise has started, its occurrence is no longer upcoming.
  */
 object NextAlarmCalculator {
     private const val SEARCH_DAYS = 15L
 
-    /** Next scheduled (non-snooze) occurrence strictly after [now], or null. */
+    /** How long before its alarm time a scheduled occurrence of [alarm] fires: the sunrise ramp, else zero. */
+    fun leadTime(alarm: Alarm): Duration = when (val wake = alarm.wake) {
+        is WakeMethod.Sunrise -> Duration.ofMinutes(wake.clampedRampMinutes.toLong())
+        is WakeMethod.Sound -> Duration.ZERO
+    }
+
+    /** Next scheduled (non-snooze) occurrence whose fire time is strictly after [now], or null. */
     fun nextOccurrence(alarm: Alarm, now: ZonedDateTime, skipped: Instant? = null): ZonedDateTime? {
         if (!alarm.enabled) return null
         val zone = now.zone
         val today = now.toLocalDate()
+        val lead = leadTime(alarm)
         fun valid(candidate: ZonedDateTime) =
-            candidate.toInstant().isAfter(now.toInstant()) && (skipped == null || candidate.toInstant().isAfter(skipped))
+            candidate.minus(lead).toInstant().isAfter(now.toInstant()) && (skipped == null || candidate.toInstant().isAfter(skipped))
         return when (val schedule = alarm.schedule) {
             is AlarmSchedule.OneTime ->
                 ZonedDateTime.of(schedule.date, alarm.time, zone).takeIf(::valid)
@@ -60,19 +79,19 @@ object NextAlarmCalculator {
         val scheduled = nextOccurrence(alarm, now, skipped[alarm.id])?.let { UpcomingAlarm(alarm, it, false) }
         val snooze = snoozes[alarm.id]?.takeIf { it.isAfter(now.toInstant()) }
             ?.let { UpcomingAlarm(alarm, it.atZone(now.zone), true) }
-        return listOfNotNull(snooze, scheduled).minByOrNull { it.triggerAt.toInstant() }
+        return listOfNotNull(snooze, scheduled).minByOrNull { it.fireAt.toInstant() }
     }
 
-    /** Next trigger of every alarm that has one, sorted soonest first. */
+    /** Next trigger of every alarm that has one, sorted by fire time, soonest first. */
     fun upcomingAll(
         alarms: List<Alarm>,
         now: ZonedDateTime,
         skipped: Map<String, Instant> = emptyMap(),
         snoozes: Map<String, Instant> = emptyMap(),
     ): List<UpcomingAlarm> =
-        alarms.mapNotNull { nextForAlarm(it, now, skipped, snoozes) }.sortedBy { it.triggerAt.toInstant() }
+        alarms.mapNotNull { nextForAlarm(it, now, skipped, snoozes) }.sortedBy { it.fireAt.toInstant() }
 
-    /** The overall next alarm, or null. */
+    /** The overall next alarm to fire, or null. */
     fun next(
         alarms: List<Alarm>,
         now: ZonedDateTime,

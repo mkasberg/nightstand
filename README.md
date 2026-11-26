@@ -18,7 +18,7 @@ Built for the **Echo Show 5 (2nd gen) running LineageOS 18.1**.
   minimum, so it won't light up the room. It switches on by the room's light sensor or at sunset.
 - **Gentle alarms.** Repeating or one-time alarms whose sound fades in over 90 seconds, with snooze on the volume
   buttons and an automatic stop after 5 minutes.
-- **Silent sunrise alarms.** Instead of a sound, the screen brightens slowly from darkness over 5 to 15 minutes.
+- **Silent sunrise alarms.** Instead of a sound, the screen brightens slowly from darkness over 5 to 15 minutes, reaching full brightness at the alarm time.
 - **Beautiful backgrounds.** 15 openly licensed landscape photos included, or point it at your own folder of
   pictures and rotate them daily.
 - **Bundled alarm music.** Four songs by Kevin MacLeod plus synthesized tones, or any audio file on the device.
@@ -139,6 +139,8 @@ one is 44.1 kHz mono and loops without a click. Regenerate them with:
 - Alarms use `AlarmManager.setAlarmClock` (one entry, the overall next alarm). `AlarmReceiver` starts the
   foreground `AlarmService`, which shows a full-screen-intent notification (turns the screen on over the
   lock screen) and lets `AlarmRinger` play the sound, enforce the 5-minute timeout and handle snooze/dismiss.
+- A sunrise alarm is scheduled its ramp length before the alarm time (`UpcomingAlarm.fireAt`) so it ends
+  at the alarm time.
 - The sunrise ramp start is persisted in `RuntimeState`, so a restart in the middle of a ramp resumes it.
 - Ambient light: the sensor drives night mode through `LuxNightDetector`. The screen's own glow can keep the
   reading above the night threshold; night mode dims the backlight to the minimum, which should remove most

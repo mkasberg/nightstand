@@ -73,11 +73,15 @@ sealed interface WakeMethod {
 
     /**
      * Silent sunrise: the day screen starts at 10% light and brightens linearly over [rampMinutes]
-     * (5..15; values outside are clamped by the ramp logic).
+     * (5..15; values outside are clamped), starting that long before the alarm time so it is fully
+     * bright at the alarm time.
      */
     @Serializable
     @SerialName("sunrise")
     data class Sunrise(val rampMinutes: Int = 10) : WakeMethod {
+        /** [rampMinutes] clamped to [MIN_RAMP_MINUTES]..[MAX_RAMP_MINUTES]. */
+        val clampedRampMinutes: Int get() = rampMinutes.coerceIn(MIN_RAMP_MINUTES, MAX_RAMP_MINUTES)
+
         companion object {
             const val MIN_RAMP_MINUTES = 5
             const val MAX_RAMP_MINUTES = 15

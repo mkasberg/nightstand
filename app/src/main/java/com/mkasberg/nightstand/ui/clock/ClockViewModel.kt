@@ -91,7 +91,7 @@ class ClockViewModel(
         val forecast: Forecast?,
     ) {
         val alarmAfter: (ZonedDateTime) -> ZonedDateTime? =
-            { t -> NextAlarmCalculator.next(alarms, t, runtime.skippedOccurrences)?.triggerAt }
+            { t -> NextAlarmCalculator.next(alarms, t, runtime.skippedOccurrences)?.fireAt }
     }
 
     private val inputs = combine(
