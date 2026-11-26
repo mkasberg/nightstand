@@ -7,9 +7,9 @@ import java.time.LocalTime
 
 /** Dim-red outline levels for night mode; [argb] is the outline color. */
 enum class NightOutline(val argb: Long) {
-    BRIGHT(0xFF3D0A0AL),
-    DEFAULT(0xFF270000L),
-    DIM(0xFF160000L),
+    BRIGHT(0xFF7A1A1AL),
+    DEFAULT(0xFF5A1010L),
+    DIM(0xFF3D0A0AL),
 }
 
 /** Accent color of the menu and settings screens. */

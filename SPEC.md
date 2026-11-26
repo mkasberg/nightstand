@@ -62,7 +62,7 @@ An always-on bedside alarm clock app for an Amazon Echo Show 5 running LineageOS
 - All-black background; the time drawn as a thin **dark red outline** only (no fill).
 - Only the time, with AM/PM in 12-hour mode: no date, weather or alarm indicator.
 - Screen backlight set to its minimum (the screen is an LCD, so black pixels alone don't make it dark).
-- Outline color is very dark red: default about `#270000`, which is roughly half the brightness of the round 1 prototype. Adjustable in three levels (about `#3d0a0a`, `#270000` and `#160000`); tune these on the real device.
+- Outline color is dark red, drawn with a 3.5 px stroke: default `#5a1010`. Adjustable in three levels (`#7a1a1a`, `#5a1010` and `#3d0a0a`); the brightest matches the night Quick menu red. At the minimum backlight the earlier values (`#270000` and darker) were nearly invisible on the device, and the Settings swatches, seen at normal backlight, look much brighter than the clock does at night.
 - The outline rendering in the prototype has small glitches; get it clean in Compose (text drawn with a stroke style).
 - Triggered by:
   1. the ambient light sensor (it works on this device). Measured: nearly dark room 10–20 lux, lights on about 200 lux. Starting thresholds: switch to night below about **30 lux** and back to day above about **80 lux**, each only after the reading holds for about 30 seconds, so a passing shadow or a quick light doesn't flip it. Tune these on the device. Watch that the screen's own glow doesn't keep the sensor above the night threshold. Otherwise

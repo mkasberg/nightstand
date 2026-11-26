@@ -61,9 +61,9 @@ class ModelSerializationTest {
     }
 
     @Test fun colorsMatchSpec() {
-        assertThat(NightOutline.BRIGHT.argb).isEqualTo(0xFF3D0A0AL)
-        assertThat(NightOutline.DEFAULT.argb).isEqualTo(0xFF270000L)
-        assertThat(NightOutline.DIM.argb).isEqualTo(0xFF160000L)
+        assertThat(NightOutline.BRIGHT.argb).isEqualTo(0xFF7A1A1AL)
+        assertThat(NightOutline.DEFAULT.argb).isEqualTo(0xFF5A1010L)
+        assertThat(NightOutline.DIM.argb).isEqualTo(0xFF3D0A0AL)
         assertThat(MenuAccent.AMBER.argb).isEqualTo(0xFFF2A65AL)
         assertThat(MenuAccent.BLUE.argb).isEqualTo(0xFF7AA2F7L)
         assertThat(MenuAccent.PURPLE.argb).isEqualTo(0xFFBB9AF7L)
