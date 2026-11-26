@@ -6,6 +6,7 @@ import com.mkasberg.nightstand.model.RuntimeState
 import com.mkasberg.nightstand.model.SunriseRampState
 import com.mkasberg.nightstand.model.WakeMethod
 import java.time.Instant
+import java.util.Locale
 
 /** Pure decision of what happens when the system alarm for an alarm goes off. */
 object AlarmFiring {
@@ -37,7 +38,8 @@ object AlarmFiring {
     fun fire(alarm: Alarm?, isSnooze: Boolean, runtime: RuntimeState, now: Instant): Result {
         if (alarm == null || (!alarm.enabled && !isSnooze)) return Result(Plan.Ignore, alarm, runtime)
         val fired = AlarmStateMachine.onFire(alarm, runtime)
-        val day = fired.state.copy(nightOverride = NightOverride.forceDay(now))
+        val kind = if (alarm.wake is WakeMethod.Sunrise) "sunrise alarm" else "alarm"
+        val day = fired.state.copy(nightOverride = NightOverride.forceDay(now, "$kind ${alarm.describe()} went off"))
         return when (val wake = alarm.wake) {
             is WakeMethod.Sound -> Result(Plan.Ring(fired.alarm, wake), fired.alarm, day)
             is WakeMethod.Sunrise -> {
@@ -50,3 +52,7 @@ object AlarmFiring {
         }
     }
 }
+
+/** "07:30 'Work'" style label for the event log. */
+fun Alarm.describe(): String =
+    String.format(Locale.ROOT, "%02d:%02d", hour, minute) + label.takeIf { it.isNotBlank() }?.let { " '$it'" }.orEmpty()

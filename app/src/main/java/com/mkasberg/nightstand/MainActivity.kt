@@ -44,7 +44,7 @@ import kotlinx.coroutines.launch
 
 /**
  * The only activity: the home screen. It shows the clock, settings and the ringing screen, and bridges
- * the Android system to them: light sensor, window brightness, file pickers, time changes, volume keys.
+ * the Android system to them: light sensor (logged only), window brightness, file pickers, time changes, volume keys.
  */
 class MainActivity : ComponentActivity() {
     private lateinit var container: AppContainer
@@ -96,7 +96,7 @@ class MainActivity : ComponentActivity() {
         setTurnScreenOn(true)
         WindowCompat.setDecorFitsSystemWindows(window, false)
         container = (application as NightstandApplication).container
-        light = LightSensorMonitor(this, container.clock, clockViewModel::onLightSensorSnapshot)
+        light = LightSensorMonitor(this, clockViewModel::onLux)
 
         observeRinging()
         observeSunrise()
@@ -172,6 +172,7 @@ class MainActivity : ComponentActivity() {
         super.onStart()
         container.uiVisible = true
         light.start()
+        container.eventLog.log("app", "clock on screen, light sensor ${if (light.available) "available" else "missing"}")
         registerReceiver(
             timeReceiver,
             IntentFilter().apply {
@@ -183,16 +184,21 @@ class MainActivity : ComponentActivity() {
         clockViewModel.onTimeChanged()
     }
 
-    /** Runs while the activity is started: light thresholds, the hold-timer tick and the window brightness. */
+    /** Runs while the activity is started: light readings for the event log, and the window brightness. */
     private fun observeWhileStarted() {
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
-                launch { container.settingsRepository.settings.collect { light.configure(it) } }
                 launch {
-                    // The sensor is on-change; this tick completes a hold that ended without a new reading.
                     while (true) {
-                        delay(LIGHT_TICK_MILLIS)
-                        light.tick()
+                        delay(LUX_LOG_MILLIS)
+                        val ui = clockViewModel.uiState.value
+                        val mode = when {
+                            ui == null -> "?"
+                            ui.sunriseOverlayAlpha > 0f -> "SUNRISE"
+                            ui.night -> "NIGHT"
+                            else -> "DAY"
+                        }
+                        container.eventLog.log("light", "${light.sample()} mode=$mode brightness=${window.attributes.screenBrightness}")
                     }
                 }
                 launch { applyBrightness() }
@@ -267,6 +273,6 @@ class MainActivity : ComponentActivity() {
 
     private companion object {
         const val TAG = "MainActivity"
-        const val LIGHT_TICK_MILLIS = 5_000L
+        const val LUX_LOG_MILLIS = 10 * 60_000L
     }
 }

@@ -9,6 +9,7 @@ import com.mkasberg.nightstand.data.SettingsRepository
 import com.mkasberg.nightstand.model.NightOverride
 import com.mkasberg.nightstand.model.WakeMethod
 import com.mkasberg.nightstand.sound.SoundPlayer
+import com.mkasberg.nightstand.system.EventLog
 import com.mkasberg.nightstand.ui.ringing.AlarmController
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -32,6 +33,7 @@ class AlarmRinger(
     private val clock: Clock,
     private val scope: CoroutineScope,
     private val player: SoundPlayer,
+    private val eventLog: EventLog = EventLog.NONE,
 ) : AlarmController {
     private val _ringingAlarmId = MutableStateFlow<String?>(null)
 
@@ -58,6 +60,9 @@ class AlarmRinger(
         val r = result ?: return Outcome.Ignored
         if (r.alarm != null && r.alarm != alarm) alarms.update(r.alarm)
         Log.i(TAG, "fire $alarmId snooze=$isSnooze plan=${r.plan::class.simpleName}")
+        if (r.plan != AlarmFiring.Plan.Ignore) {
+            eventLog.log("alarm", "${alarm?.describe()} fired snooze=$isSnooze plan=${r.plan::class.simpleName}")
+        }
         val outcome = when (val plan = r.plan) {
             AlarmFiring.Plan.Ignore, is AlarmFiring.Plan.SunriseSuppressed -> Outcome.Ignored
             is AlarmFiring.Plan.Sunrise -> Outcome.Sunrise(plan.alarm.label)
@@ -78,7 +83,7 @@ class AlarmRinger(
         timeoutJob = scope.launch {
             delay(AlarmStateMachine.RING_TIMEOUT.toMillis())
             Log.i(TAG, "ring timeout for $alarmId")
-            finish(alarmId) { AlarmStateMachine.timeout(alarmId, it) }
+            finish(alarmId, "timed out") { AlarmStateMachine.timeout(alarmId, it) }
         }
     }
 
@@ -86,21 +91,23 @@ class AlarmRinger(
         scope.launch {
             val minutes = settings.get().snoozeMinutes
             val now = clock.instant()
-            finish(alarmId) { AlarmStateMachine.snooze(alarmId, now, minutes, it) }
+            finish(alarmId, "snoozed") { AlarmStateMachine.snooze(alarmId, now, minutes, it) }
         }
     }
 
     override fun dismiss(alarmId: String) {
-        scope.launch { finish(alarmId) { AlarmStateMachine.dismiss(alarmId, it) } }
+        scope.launch { finish(alarmId, "dismissed") { AlarmStateMachine.dismiss(alarmId, it) } }
     }
 
     /** Stops sound and service, applies [transition] with day mode forced, persists and reschedules. */
-    private suspend fun finish(alarmId: String, transition: (com.mkasberg.nightstand.model.RuntimeState) -> com.mkasberg.nightstand.model.RuntimeState) {
+    private suspend fun finish(alarmId: String, what: String, transition: (com.mkasberg.nightstand.model.RuntimeState) -> com.mkasberg.nightstand.model.RuntimeState) {
         stopSound()
         _ringingAlarmId.value = null
         context.stopService(Intent(context, AlarmService::class.java))
         val now = clock.instant()
-        runtime.update { transition(it).copy(nightOverride = NightOverride.forceDay(now)) }
+        val label = alarms.getAll().firstOrNull { it.id == alarmId }?.describe() ?: alarmId
+        eventLog.log("alarm", "$label $what")
+        runtime.update { transition(it).copy(nightOverride = NightOverride.forceDay(now, "alarm $label $what")) }
         scheduler.rescheduleNow()
     }
 

@@ -15,7 +15,7 @@ Built for the **Echo Show 5 (2nd gen) running LineageOS 18.1**.
 - **Weather at a glance.** Today's and tomorrow's high, low and forecast from the National Weather Service. Search
   by city or ZIP code; no API key, no account. (US only.)
 - **A true night mode.** The screen goes black with the time as a thin, dim red outline and the backlight at its
-  minimum, so it won't light up the room. It switches on by the room's light sensor or at sunset.
+  minimum, so it won't light up the room. It switches on at a time you choose and off at your next alarm.
 - **Gentle alarms.** Repeating or one-time alarms whose sound fades in over 90 seconds, with snooze on the volume
   buttons and an automatic stop after 5 minutes.
 - **Silent sunrise alarms.** Instead of a sound, the screen brightens slowly from darkness over 5 to 15 minutes, reaching full brightness at the alarm time.
@@ -142,7 +142,13 @@ one is 44.1 kHz mono and loops without a click. Regenerate them with:
 - A sunrise alarm is scheduled its ramp length before the alarm time (`UpcomingAlarm.fireAt`) so it ends
   at the alarm time.
 - The sunrise ramp start is persisted in `RuntimeState`, so a restart in the middle of a ramp resumes it.
-- Ambient light: the sensor drives night mode through `LuxNightDetector`. The screen's own glow can keep the
-  reading above the night threshold; night mode dims the backlight to the minimum, which should remove most
-  of it. Tune `nightLux` and `dayLux` on the device.
+- Ambient light: the sensor does not switch night mode (an earlier lux threshold detector flipped it at the
+  wrong times). Day mode still leaves the backlight to the system's auto-brightness, which follows the sensor.
+  The app only logs the readings, to work out a better strategy later (see the event log below).
+- Event log: night/day changes (with their cause: schedule, alarm, "Day mode now" and so on), alarm events,
+  and a light-sensor summary every 10 minutes while the clock is on screen are appended to a text file on the
+  device, rotated at about 1 MB (one older file is kept as `.log.1`). Pull it with:
+
+      adb pull /sdcard/Android/data/com.mkasberg.nightstand/files/nightstand-events.log
+
 - `ManualSeedTool` (androidTest) adds an alarm a few minutes out for manual emulator checks; see its comment.

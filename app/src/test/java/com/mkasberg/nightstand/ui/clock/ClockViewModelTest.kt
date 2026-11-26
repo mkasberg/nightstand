@@ -12,9 +12,9 @@ import com.mkasberg.nightstand.model.AlarmSchedule
 import com.mkasberg.nightstand.model.NightOverrideMode
 import com.mkasberg.nightstand.model.SunriseRampState
 import com.mkasberg.nightstand.model.WakeMethod
-import com.mkasberg.nightstand.night.DetectorSnapshot
 import com.mkasberg.nightstand.night.NightMode
 import com.mkasberg.nightstand.night.NightModePolicy
+import com.mkasberg.nightstand.system.EventLog
 import com.mkasberg.nightstand.testing.ViewModelTestEnv
 import com.mkasberg.nightstand.testing.VirtualClock
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -30,11 +30,18 @@ import java.time.ZoneOffset
 class ClockViewModelTest {
     @get:Rule val env = ViewModelTestEnv()
 
+    /** Event log lines written by the view model, without the timestamp. */
+    private val logged = mutableListOf<String>()
+    private val eventLog = object : EventLog {
+        override fun log(category: String, message: String) { logged += "$category $message" }
+    }
+
     private fun vm(start: String): ClockViewModel {
         val clock: Clock = env.clock(start)
         return env.track(
             ClockViewModel(
-                env.settings, env.alarms, env.runtime, env.weather, NightModePolicy(), DefaultBackgroundResolver(), clock, env.scheduler,
+                env.settings, env.alarms, env.runtime, env.weather, NightModePolicy(), DefaultBackgroundResolver(), clock,
+                env.scheduler, eventLog,
             ),
         )
     }
@@ -64,6 +71,7 @@ class ClockViewModelTest {
     }
 
     @Test fun driftMovesOnlyOnTheMinuteTickWithTheRangeForTheMode() = env.test {
+        env.alarms.add(daily730) // without an alarm, last night has not ended
         val vm = vm("2026-11-24T12:00:25Z")
         runCurrent()
         val noon = Instant.parse("2026-11-24T12:00:00Z")
@@ -182,6 +190,7 @@ class ClockViewModelTest {
     }
 
     @Test fun nightModeNowAndDayModeNowTogglePersistedOverrides() = env.test {
+        env.alarms.add(daily730) // without an alarm, last night has not ended
         val vm = vm("2026-11-24T12:00:00Z")
         runCurrent()
         assertThat(vm.uiState.value!!.night).isFalse()
@@ -202,15 +211,28 @@ class ClockViewModelTest {
         assertThat(vm.menu.value!!.night).isTrue()
     }
 
-    @Test fun lightSensorSnapshotDecidesWhenProvided() = env.test {
-        val vm = vm("2026-11-24T12:00:00Z")
+    @Test fun logsTheModeAtStartAndEveryChangeWithItsCause() = env.test {
+        env.alarms.add(daily730)
+        val vm = vm("2026-11-24T20:59:00Z")
         runCurrent()
-        vm.onLightSensorSnapshot(DetectorSnapshot(NightMode.NIGHT, Instant.parse("2026-11-24T11:59:00Z"), null))
+        vm.onLux(12f)
+        advanceTimeBy(60_000)
         runCurrent()
-        assertThat(vm.uiState.value!!.night).isTrue()
-        vm.onLightSensorSnapshot(null)
+        vm.toggleNightMode() // Day mode now
         runCurrent()
-        assertThat(vm.uiState.value!!.night).isFalse()
+        assertThat(logged).containsExactly(
+            "mode start DAY (schedule: alarm or before night start) lux=-",
+            "mode DAY -> NIGHT (schedule: night starts 21:00) lux=12",
+            "mode NIGHT -> DAY (override: Day mode now) lux=12",
+        ).inOrder()
+    }
+
+    @Test fun logsTheSunriseAsItsOwnMode() = env.test {
+        val vm = vm("2026-11-24T23:00:00Z")
+        runCurrent()
+        vm.onSunriseRamp(SunriseRamp(Instant.parse("2026-11-24T23:00:00Z"), 10))
+        runCurrent()
+        assertThat(logged.last()).isEqualTo("mode NIGHT -> SUNRISE (sunrise alarm) lux=-")
     }
 
     @Test fun sunriseRampDarkensTheDayScreenAndFadesOut() = env.test {
@@ -226,7 +248,8 @@ class ClockViewModelTest {
     }
 
 
-    @Test fun nightModeDuringASunriseCancelsItUntilTheNextFixedNightEnd() = env.test {
+    @Test fun nightModeDuringASunriseCancelsItUntilTheNextAlarm() = env.test {
+        env.alarms.add(Alarm(id = "s", hour = 7, minute = 0, wake = WakeMethod.Sunrise(10)))
         val vm = vm("2026-11-24T06:52:00Z")
         runCurrent()
         env.runtime.update { it.copy(sunrise = SunriseRampState(Instant.parse("2026-11-24T06:50:00Z"), 10)) }
@@ -238,13 +261,13 @@ class ClockViewModelTest {
         val state = env.runtime.get()
         assertThat(state.sunrise).isNull()
         assertThat(state.nightOverride!!.mode).isEqualTo(NightOverrideMode.FORCED_NIGHT)
-        // No sound alarm: the fixed night end (07:00) after the 07:00 alarm time.
-        assertThat(state.nightOverride!!.until).isEqualTo(Instant.parse("2026-11-25T07:00:00Z"))
+        // This sunrise has started, so the next alarm is tomorrow's sunrise (its ramp starts at 06:50).
+        assertThat(state.nightOverride!!.until).isEqualTo(Instant.parse("2026-11-25T06:50:00Z"))
         assertThat(vm.uiState.value!!.night).isTrue()
         assertThat(vm.uiState.value!!.sunriseOverlayAlpha).isEqualTo(0f)
     }
 
-    @Test fun nightModeDuringASunriseLastsUntilTheNextSoundAlarm() = env.test {
+    @Test fun nightModeDuringASunriseLastsUntilAnEarlierSoundAlarm() = env.test {
         env.alarms.add(daily730)
         env.alarms.add(Alarm(id = "s", hour = 7, minute = 0, wake = WakeMethod.Sunrise(10)))
         val vm = vm("2026-11-24T06:52:00Z")

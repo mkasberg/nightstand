@@ -46,17 +46,13 @@ class ModelSerializationTest {
 
     @Test fun settingsDefaultsMatchSpec() {
         val s = Settings()
-        assertThat(s.nightLux).isEqualTo(30f)
-        assertThat(s.dayLux).isEqualTo(80f)
-        assertThat(s.nightHoldSeconds).isEqualTo(30)
         assertThat(s.snoozeMinutes).isEqualTo(9)
         assertThat(s.fadeInSeconds).isEqualTo(90)
         assertThat(s.temperatureUnit).isEqualTo(TemperatureUnit.F)
         assertThat(s.rotation).isEqualTo(BackgroundRotation.DAILY)
         assertThat(s.menuAccent).isEqualTo(MenuAccent.AMBER)
         assertThat(s.nightOutline).isEqualTo(NightOutline.DEFAULT)
-        assertThat(s.fixedNightStart.toString()).isEqualTo("21:00")
-        assertThat(s.fixedNightEnd.toString()).isEqualTo("07:00")
+        assertThat(s.nightStart.toString()).isEqualTo("21:00")
         assertThat(Settings.RING_TIMEOUT_MINUTES).isEqualTo(5)
     }
 
@@ -83,6 +79,11 @@ class ModelSerializationTest {
         val s = NightstandJson.decodeFromString(Settings.serializer(), """{"use24Hour":true,"futureField":1}""")
         assertThat(s.use24Hour).isTrue()
         assertThat(s.snoozeMinutes).isEqualTo(9)
+    }
+
+    @Test fun nightStartKeepsItsOldStoredName() {
+        val s = NightstandJson.decodeFromString(Settings.serializer(), """{"fixedNightStartMinute":1350,"sunsetOffsetMinutes":30,"nightLux":30.0}""")
+        assertThat(s.nightStartMinute).isEqualTo(1350)
     }
 
     @Test fun runtimeStateRoundTrips() {
