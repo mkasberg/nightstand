@@ -9,10 +9,13 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
 import com.mkasberg.nightstand.format.ClockFormat
+import com.mkasberg.nightstand.model.NightOverride
+import kotlinx.coroutines.runBlocking
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.time.Instant
 import java.time.LocalDate
 
 @RunWith(AndroidJUnit4::class)
@@ -21,6 +24,15 @@ class MainActivityInstrumentedTest {
         // The first-launch battery dialog would cover the activity.
         ApplicationProvider.getApplicationContext<Context>()
             .getSharedPreferences("nightstand_system", Context.MODE_PRIVATE).edit().putBoolean("battery_prompted", true).commit()
+    }
+
+    /**
+     * The date is drawn only by day. Whether the schedule says night depends on the time of day and on the
+     * alarms other tests left behind (none means night never ends), so hold day mode explicitly.
+     */
+    @Before fun forceDayMode() = runBlocking<Unit> {
+        val container = (ApplicationProvider.getApplicationContext<Context>() as NightstandApplication).container
+        container.runtimeStateRepository.update { it.copy(nightOverride = NightOverride.forceDay(Instant.now(), "test")) }
     }
 
     @get:Rule val rule = createAndroidComposeRule<MainActivity>()
