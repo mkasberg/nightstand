@@ -25,6 +25,13 @@ class ClockScreenshotTest {
         ClockUiState(Fixtures.time12(7, 15), date, nextAlarm = "Wed 6:30 AM", forecast = Fixtures.forecast),
     )
 
+    @Test
+    fun dayNextAlarmSunrise() = show(
+        ClockUiState(
+            Fixtures.time12(7, 15), date, nextAlarm = "Wed 6:30 AM", nextAlarmSunrise = true, forecast = Fixtures.forecast,
+        ),
+    )
+
     /** One-line forecasts: the clock must sit exactly where it does in [day12HourWithWeatherAndAlarm]. */
     @Test
     fun dayShortWeatherDescription() = show(
@@ -50,6 +57,17 @@ class ClockScreenshotTest {
 
     @Test
     fun nightOutlineDim() = show(ClockUiState(Fixtures.time12(2, 38), date, night = true, nightOutline = NightOutline.DIM))
+
+    @Test
+    fun nightNextAlarm() = show(ClockUiState(Fixtures.time12(2, 38), date, night = true, nextAlarm = "Wed 6:30 AM"))
+
+    @Test
+    fun nightNextAlarmSunriseDim() = show(
+        ClockUiState(
+            Fixtures.time12(2, 38), date, night = true, nightOutline = NightOutline.DIM, nextAlarm = "Wed 6:30 AM",
+            nextAlarmSunrise = true,
+        ),
+    )
 
     @Test
     fun night24Hour() = show(ClockUiState(Fixtures.time24(23, 41), date, night = true))

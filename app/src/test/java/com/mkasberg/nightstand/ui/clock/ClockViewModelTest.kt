@@ -100,7 +100,16 @@ class ClockViewModelTest {
         assertThat(ui.time.amPm).isEqualTo("PM")
         assertThat(ui.date).isEqualTo("Tuesday, November 24")
         assertThat(ui.nextAlarm).isEqualTo("Wed 7:30 AM")
+        assertThat(ui.nextAlarmSunrise).isFalse()
         assertThat(ui.night).isFalse()
+    }
+
+    @Test fun nextAlarmFlagsSunrise() = env.test {
+        env.alarms.add(daily730.copy(wake = WakeMethod.Sunrise(10)))
+        val vm = vm("2026-11-24T12:15:00Z")
+        runCurrent()
+        assertThat(vm.uiState.value!!.nextAlarm).isEqualTo("Wed 7:30 AM")
+        assertThat(vm.uiState.value!!.nextAlarmSunrise).isTrue()
     }
 
     @Test fun nextAlarmHiddenBySettingButStillInMenu() = env.test {
