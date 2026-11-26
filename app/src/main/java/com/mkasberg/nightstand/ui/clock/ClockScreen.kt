@@ -234,7 +234,7 @@ private const val OUTFIT_BASELINE_BIAS = 0.385
 @Composable
 private fun BoxScope.NightClock(state: ClockUiState) {
     Box(Modifier.fillMaxSize().drift(state.drift), contentAlignment = Alignment.Center) {
-        TimeLine(state.time, 250.0, Color(state.nightOutline.argb), outline = 2.5f, letterSpacing = -0.01, lineHeightEm = 1.0)
+        TimeLine(state.time, 250.0, Color(state.nightOutline.argb), outline = 3.5f, letterSpacing = -0.01, lineHeightEm = 1.0)
     }
 }
 
