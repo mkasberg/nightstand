@@ -64,11 +64,11 @@ An always-on bedside alarm clock app for an Amazon Echo Show 5 running LineageOS
 - Screen backlight set to its minimum (the screen is an LCD, so black pixels alone don't make it dark).
 - Outline color is dark red, drawn with a 3.5 px stroke: default `#5a1010`. Adjustable in three levels (`#7a1a1a`, `#5a1010` and `#3d0a0a`); the brightest matches the night Quick menu red. At the minimum backlight the earlier values (`#270000` and darker) were nearly invisible on the device, and the Settings swatches, seen at normal backlight, look much brighter than the clock does at night.
 - The outline rendering in the prototype has small glitches; get it clean in Compose (text drawn with a stroke style).
-- Triggered by:
-  1. the ambient light sensor (it works on this device). Measured: nearly dark room 10–20 lux, lights on about 200 lux. Starting thresholds: switch to night below about **30 lux** and back to day above about **80 lux**, each only after the reading holds for about 30 seconds, so a passing shadow or a quick light doesn't flip it. Tune these on the device. Watch that the screen's own glow doesn't keep the sensor above the night threshold. Otherwise
-  2. a schedule: starts at sunset (with an offset), ends at the first alarm, or a fixed time if there is no alarm.
-- Quick menu has "Night mode now" (and "Day mode now" while in night mode).
-- "Night mode now" during a sunrise cancels the sunrise and goes back to night mode. Silent alarms no longer end that night: it lasts until the next sound alarm rings (if one is due within 24 hours), otherwise until the fixed night end after the sunrise's alarm time, or, with the light sensor, until the room gets light.
+- Triggered by a schedule: night starts at one time every day (setting "Night starts", default 9:00 PM) and ends at the first alarm after that, sound or sunrise (a sunrise ends it when its ramp starts). With no alarm, night does not end by itself; the settings say so and suggest an alarm or a silent sunrise alarm.
+- The light sensor does **not** switch night mode for now. A lux threshold detector (night below about 30 lux, day above about 80, each held 30 s) was tried and removed; the app logs the sensor instead (below) so a better strategy can be worked out from real data.
+- Event log: a text file in the app's external files folder (`/sdcard/Android/data/com.mkasberg.nightstand/files/nightstand-events.log`, readable with `adb pull`) records every change of the shown mode (day, night, sunrise) with its cause and the latest lux reading, alarm fire/snooze/dismiss/timeout, and every 10 minutes while the clock is on screen the light readings (last, min, max, count), the mode and the window brightness.
+- Quick menu has "Night mode now" (and "Day mode now" while in night mode). "Night mode now" lasts until the next alarm.
+- "Night mode now" during a sunrise cancels the sunrise and goes back to night mode. That night lasts until the next alarm after the cancelled one.
 - Once night mode ends, whether at an alarm, by dismissing the next alarm early, or by "Day mode now", the screen stays in day mode until night mode next starts.
 
 ## Alarms
@@ -96,7 +96,6 @@ An always-on bedside alarm clock app for an Amazon Echo Show 5 running LineageOS
 - Units °F (default) or °C.
 - Refreshed every 30 minutes. When a fetch fails (e.g. a brief outage), the last forecast stays on screen while it is less than 2 hours old; after that the weather is **hidden** rather than shown stale.
 - Icons are our own, mapped from NWS forecast text.
-- Sunset times for the night schedule are computed locally from the location's coordinates.
 
 ## Navigation
 

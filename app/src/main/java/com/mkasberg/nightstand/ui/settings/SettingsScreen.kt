@@ -209,7 +209,6 @@ private fun minuteOfDayLabel(minute: Int, use24Hour: Boolean): String {
 
 @Composable
 private fun ClockSettings(s: Settings, a: SettingsActions) {
-    val hasLocation = s.weatherLocation != null
     Row(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 26.pd, vertical = 14.pd),
         horizontalArrangement = Arrangement.spacedBy(20.pd),
@@ -256,39 +255,20 @@ private fun ClockSettings(s: Settings, a: SettingsActions) {
                         }
                     }
                 }
-                NsRow(
-                    "Sunset offset",
-                    subtitle = if (hasLocation) "After sunset" else "Needs a location",
-                ) {
+                NsRow("Night starts", subtitle = "Every day") {
                     NsStepper(
-                        offsetLabel(s.sunsetOffsetMinutes),
-                        { a.onSettings { cur -> cur.copy(sunsetOffsetMinutes = (cur.sunsetOffsetMinutes - 5).coerceAtLeast(-180)) } },
-                        { a.onSettings { cur -> cur.copy(sunsetOffsetMinutes = (cur.sunsetOffsetMinutes + 5).coerceAtMost(180)) } },
-                    )
-                }
-                NsRow("Night starts", subtitle = "Fixed, without sunset") {
-                    NsStepper(
-                        minuteOfDayLabel(s.fixedNightStartMinute, s.use24Hour),
-                        { a.onSettings { cur -> cur.copy(fixedNightStartMinute = Math.floorMod(cur.fixedNightStartMinute - 15, 1440)) } },
-                        { a.onSettings { cur -> cur.copy(fixedNightStartMinute = Math.floorMod(cur.fixedNightStartMinute + 15, 1440)) } },
-                    )
-                }
-                NsRow("Night ends", subtitle = "If no alarm") {
-                    NsStepper(
-                        minuteOfDayLabel(s.fixedNightEndMinute, s.use24Hour),
-                        { a.onSettings { cur -> cur.copy(fixedNightEndMinute = Math.floorMod(cur.fixedNightEndMinute - 15, 1440)) } },
-                        { a.onSettings { cur -> cur.copy(fixedNightEndMinute = Math.floorMod(cur.fixedNightEndMinute + 15, 1440)) } },
+                        minuteOfDayLabel(s.nightStartMinute, s.use24Hour),
+                        { a.onSettings { cur -> cur.copy(nightStartMinute = Math.floorMod(cur.nightStartMinute - 15, 1440)) } },
+                        { a.onSettings { cur -> cur.copy(nightStartMinute = Math.floorMod(cur.nightStartMinute + 15, 1440)) } },
                     )
                 }
             }
+            NsText(
+                "To switch back to day mode automatically, set an alarm or a silent sunrise alarm.",
+                Modifier.padding(start = 4.pd, end = 4.pd, top = 10.pd), size = 13.0, color = NsMuted,
+            )
         }
     }
-}
-
-private fun offsetLabel(minutes: Int): String = when {
-    minutes == 0 -> "0 min"
-    minutes > 0 -> "+$minutes min"
-    else -> "−${abs(minutes)} min"
 }
 
 @Composable

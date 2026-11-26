@@ -51,12 +51,12 @@ class SettingsScreenshotTest {
     fun alarmsSection() = show(SettingsSection.ALARMS, SettingsUiState(base))
 
     @Test
-    fun clockAndNight() = show(SettingsSection.CLOCK, SettingsUiState(base.copy(sunsetOffsetMinutes = 30)))
+    fun clockAndNight() = show(SettingsSection.CLOCK, SettingsUiState(base.copy(nightStartMinute = 22 * 60 + 30)))
 
     @Test
     fun clockAndNightBluePurpleVariants() = show(
         SettingsSection.CLOCK,
-        SettingsUiState(Settings(menuAccent = MenuAccent.PURPLE, use24Hour = true, nightOutline = NightOutline.BRIGHT, sunsetOffsetMinutes = -20)),
+        SettingsUiState(Settings(menuAccent = MenuAccent.PURPLE, use24Hour = true, nightOutline = NightOutline.BRIGHT, nightStartMinute = 20 * 60 + 45)),
     )
 
     @Test

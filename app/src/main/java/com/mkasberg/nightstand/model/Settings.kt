@@ -57,17 +57,12 @@ data class Settings(
     val showNextAlarm: Boolean = true,
     val nightOutline: NightOutline = NightOutline.DEFAULT,
     val menuAccent: MenuAccent = MenuAccent.AMBER,
-    /** Switch to night when lux stays below this for [nightHoldSeconds]. */
-    val nightLux: Float = 30f,
-    /** Switch back to day when lux stays above this for [nightHoldSeconds]. */
-    val dayLux: Float = 80f,
-    val nightHoldSeconds: Int = 30,
-    /** Schedule mode: night starts at sunset plus this many minutes (may be negative). */
-    val sunsetOffsetMinutes: Int = 0,
-    /** Schedule mode without a weather location: night starts at this minute of the day (default 21:00). */
-    val fixedNightStartMinute: Int = 21 * 60,
-    /** Night ends at this minute of the day when no alarm falls within the next ~24h (default 07:00). */
-    val fixedNightEndMinute: Int = 7 * 60,
+    /**
+     * Night mode starts at this minute of the day, every day (default 21:00). It ends at the next alarm
+     * (sound or sunrise) or "Day mode now". Stored under its old name so existing settings carry over.
+     */
+    @SerialName("fixedNightStartMinute")
+    val nightStartMinute: Int = 21 * 60,
     /** Backlight 0..1 used in day mode when the light sensor is unavailable. */
     val fallbackBrightness: Float = 0.6f,
     // Weather
@@ -84,8 +79,7 @@ data class Settings(
     val fadeInSeconds: Int = 90,
     val snoozeMinutes: Int = 9,
 ) {
-    val fixedNightStart: LocalTime get() = LocalTime.of(fixedNightStartMinute / 60, fixedNightStartMinute % 60)
-    val fixedNightEnd: LocalTime get() = LocalTime.of(fixedNightEndMinute / 60, fixedNightEndMinute % 60)
+    val nightStart: LocalTime get() = LocalTime.of(nightStartMinute / 60, nightStartMinute % 60)
 
     companion object {
         /** An alarm that rings this long unanswered stops and counts as dismissed. */
@@ -101,21 +95,25 @@ enum class NightOverrideMode { FORCED_DAY, FORCED_NIGHT }
  *
  * - [NightOverrideMode.FORCED_DAY] ("Day mode now", alarm ringing/ended/dismissed, "Dismiss next"): day
  *   until night mode next starts after [setAt].
- * - [NightOverrideMode.FORCED_NIGHT] ("Night mode now"): night until [until] (the next night end) or,
- *   with the light sensor, until the detector next switches to day after [setAt].
+ * - [NightOverrideMode.FORCED_NIGHT] ("Night mode now"): night until [until] (the next alarm), or with no
+ *   alarm until something else replaces it.
+ *
+ * [reason] says what set it, for the event log.
  */
 @Serializable
 data class NightOverride(
     val mode: NightOverrideMode,
     @Serializable(with = InstantMillisSerializer::class) val setAt: Instant,
     @Serializable(with = InstantMillisSerializer::class) val until: Instant? = null,
+    val reason: String? = null,
 ) {
     companion object {
-        fun forceDay(now: Instant) = NightOverride(NightOverrideMode.FORCED_DAY, now)
-        fun forceNight(now: Instant, until: Instant?) = NightOverride(NightOverrideMode.FORCED_NIGHT, now, until)
+        fun forceDay(now: Instant, reason: String? = null) = NightOverride(NightOverrideMode.FORCED_DAY, now, reason = reason)
+        fun forceNight(now: Instant, until: Instant?, reason: String? = null) =
+            NightOverride(NightOverrideMode.FORCED_NIGHT, now, until, reason)
     }
 
-    /** True for a FORCED_NIGHT that has not reached [until] at [now] (sensor expiry is not considered). */
+    /** True for a FORCED_NIGHT that has not reached [until] at [now]. */
     fun holdsNightAt(now: Instant): Boolean =
         mode == NightOverrideMode.FORCED_NIGHT && (until == null || now.isBefore(until))
 }

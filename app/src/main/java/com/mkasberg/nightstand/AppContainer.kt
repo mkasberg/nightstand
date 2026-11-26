@@ -16,6 +16,8 @@ import com.mkasberg.nightstand.data.SettingsRepository
 import com.mkasberg.nightstand.night.NightModePolicy
 import com.mkasberg.nightstand.sound.SoundPlayer
 import com.mkasberg.nightstand.sound.SoundPreview
+import com.mkasberg.nightstand.system.EventLog
+import com.mkasberg.nightstand.system.FileEventLog
 import com.mkasberg.nightstand.system.WeatherRefresher
 import com.mkasberg.nightstand.ui.ringing.AlarmController
 import com.mkasberg.nightstand.weather.GeocodingClient
@@ -60,7 +62,7 @@ class AppContainer(
     val alarmRinger by lazy {
         AlarmRinger(
             appContext, alarmRepository, settingsRepository, runtimeStateRepository, alarmScheduler, clock,
-            mainScope, SoundPlayer(appContext, mainScope),
+            mainScope, SoundPlayer(appContext, mainScope), eventLog,
         )
     }
     val alarmController: AlarmController get() = alarmRinger
@@ -75,6 +77,12 @@ class AppContainer(
     val geocodingClient by lazy { GeocodingClient(httpClient) }
     val nwsClient by lazy { NwsClient(httpClient, NwsClient.userAgentFor(versionName())) }
     val weatherRepository by lazy { WeatherRepository(nwsClient, clock) }
+
+    /**
+     * Night/day changes and light samples, in the app's external files folder so adb can pull it:
+     * `/sdcard/Android/data/com.mkasberg.nightstand/files/nightstand-events.log`.
+     */
+    val eventLog: EventLog by lazy { FileEventLog(appContext.getExternalFilesDir(null) ?: appContext.filesDir, clock) }
 
     val nightModePolicy = NightModePolicy()
     val backgroundResolver: BackgroundResolver = DefaultBackgroundResolver()
