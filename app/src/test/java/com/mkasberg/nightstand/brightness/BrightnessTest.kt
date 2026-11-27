@@ -22,23 +22,33 @@ class BrightnessTest {
         assertThat(r.overlayAlpha(start.plusSeconds(300))).isEqualTo(0f)
         assertThat(r.overlayAlpha(start.plusSeconds(3000))).isEqualTo(0f)
     }
-    @Test fun finishedExactlyAtEnd() {
+    @Test fun finishedAfterTheHoldAndFade() {
         val r = SunriseRamp(start, 15)
-        assertThat(r.isFinished(start.plusSeconds(899))).isFalse()
-        assertThat(r.isFinished(start.plusSeconds(900))).isTrue()
+        val finish = 900L + 6 * 60 // ramp, 5 min hold, 1 min fade
+        assertThat(r.isFinished(start.plusSeconds(900))).isFalse()
+        assertThat(r.isFinished(start.plusSeconds(finish - 1))).isFalse()
+        assertThat(r.isFinished(start.plusSeconds(finish))).isTrue()
         assertThat(r.isFinished(start.minusSeconds(1))).isFalse()
+        assertThat(r.finishAt).isEqualTo(start.plusSeconds(finish))
     }
-    @Test fun backlightRisesFromMinimumToTarget() {
+    @Test fun backlightRisesFromMinimumToFull() {
         val r = SunriseRamp(start, 10)
-        assertThat(r.backlight(start, 0.6f)).isWithin(1e-6f).of(MIN_BACKLIGHT)
-        assertThat(r.backlight(start.plusSeconds(600), 0.6f)).isWithin(1e-6f).of(0.6f)
-        val mid = r.backlight(start.plusSeconds(300), 0.6f)
-        assertThat(mid).isWithin(1e-5f).of((MIN_BACKLIGHT + 0.6f) / 2)
+        assertThat(r.backlight(start, 0.1f)).isWithin(1e-6f).of(MIN_BACKLIGHT)
+        assertThat(r.backlight(start.plusSeconds(300), 0.1f)).isWithin(1e-5f).of((MIN_BACKLIGHT + 1f) / 2)
+        assertThat(r.backlight(start.plusSeconds(600), 0.1f)).isEqualTo(1f)
     }
-    @Test fun backlightTargetChangesTrackedLive() {
+    @Test fun backlightHoldsFullForFiveMinutes() {
         val r = SunriseRamp(start, 10)
-        assertThat(r.backlight(start.plusSeconds(600), 0.3f)).isWithin(1e-6f).of(0.3f)
-        assertThat(r.backlight(start.plusSeconds(600), 5f)).isEqualTo(1f)
+        assertThat(r.backlight(start.plusSeconds(600 + 150), 0.1f)).isEqualTo(1f)
+        assertThat(r.backlight(start.plusSeconds(600 + 299), 0.1f)).isEqualTo(1f)
+    }
+    @Test fun backlightFadesToTheHandbackLevelOverAMinute() {
+        val r = SunriseRamp(start, 10)
+        val fadeStart = 600L + 300
+        assertThat(r.backlight(start.plusSeconds(fadeStart), 0.2f)).isEqualTo(1f)
+        assertThat(r.backlight(start.plusSeconds(fadeStart + 30), 0.2f)).isWithin(1e-5f).of(0.6f)
+        assertThat(r.backlight(start.plusSeconds(fadeStart + 60), 0.2f)).isWithin(1e-6f).of(0.2f)
+        assertThat(r.backlight(start.plusSeconds(fadeStart + 60), 0f)).isWithin(1e-6f).of(MIN_BACKLIGHT)
     }
     @Test fun rampMinutesClamped() {
         assertThat(SunriseRamp(start, 1).rampMinutes).isEqualTo(5)
