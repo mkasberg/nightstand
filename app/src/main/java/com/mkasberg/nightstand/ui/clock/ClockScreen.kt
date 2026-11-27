@@ -33,6 +33,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
@@ -76,7 +77,7 @@ data class ClockUiState(
     val night: Boolean = false,
     val nightOutline: NightOutline = NightOutline.DEFAULT,
     /** Black overlay strength over the background, 0..1 (settings). */
-    val darkenOverlay: Float = 0.3f,
+    val darkenOverlay: Float = 0f,
     /** Extra black overlay of the sunrise ramp, 0..1 (see `SunriseRamp.overlayAlpha`). */
     val sunriseOverlayAlpha: Float = 0f,
     /** Anti-burn-in offset of the text, changed on the minute tick (see [PixelShift]). */
@@ -93,6 +94,57 @@ private val Double.em: TextUnit get() = TextUnit(this.toFloat(), TextUnitType.Em
 private val SWIPE_THRESHOLD = 48.dp
 
 private val TextShadow = Shadow(Color.Black.copy(alpha = 0.45f), Offset(0f, 1.5f), 4f)
+
+/**
+ * Wide, soft, centered shadows drawn under the day text (beneath [TextShadow]'s crisp edge). They read as a
+ * dark halo rather than an outline and keep white text legible on bright pictures with little or no darken.
+ */
+private val ClockGlow = Shadow(Color.Black.copy(alpha = 0.5f), Offset.Zero, 32f)
+private val TextGlow = Shadow(Color.Black.copy(alpha = 0.6f), Offset.Zero, 12f)
+
+/**
+ * [Text] with a second shadow: Compose allows one shadow per style, so with a [glow] the text is drawn twice,
+ * first with the glow and then with the style's own shadow on top. Without one it is a plain [Text].
+ */
+@Composable
+private fun HaloText(
+    text: String,
+    style: TextStyle,
+    glow: Shadow?,
+    modifier: Modifier = Modifier,
+    maxLines: Int = Int.MAX_VALUE,
+    minLines: Int = 1,
+    softWrap: Boolean = true,
+    overflow: TextOverflow = TextOverflow.Clip,
+) {
+    if (glow == null) {
+        Text(text, modifier, style = style, maxLines = maxLines, minLines = minLines, softWrap = softWrap, overflow = overflow)
+        return
+    }
+    Box(modifier) {
+        Text(text, style = style.copy(shadow = glow), maxLines = maxLines, minLines = minLines, softWrap = softWrap, overflow = overflow)
+        Text(text, style = style, maxLines = maxLines, minLines = minLines, softWrap = softWrap, overflow = overflow)
+    }
+}
+
+/**
+ * A soft dark ellipse behind this element, reaching a bit past its bounds and fading to nothing, so the text
+ * stays readable while the rest of the picture keeps its full brightness. It moves with the element.
+ */
+private fun Modifier.softScrim(alpha: Float): Modifier = drawBehind {
+    val rx = size.width * 0.62f
+    val ry = size.height * 0.85f
+    withTransform({ scale(1f, ry / rx, pivot = center) }) {
+        drawCircle(
+            Brush.radialGradient(
+                0f to Color.Black.copy(alpha = alpha), 0.5f to Color.Black.copy(alpha = alpha * 0.6f), 1f to Color.Transparent,
+                center = center, radius = rx,
+            ),
+            radius = rx,
+            center = center,
+        )
+    }
+}
 
 /**
  * The clock screen: day (layout A) or night. A tap anywhere calls [onTap]. [background] is the day picture,
@@ -187,7 +239,7 @@ private fun BoxScope.DayClock(state: ClockUiState, background: Painter?) {
 
     // Only the text drifts; the picture and the soft scrims stay put.
     WeatherAndClock(state, Modifier.drift(state.drift))
-    NextAlarmIndicator(state, Color.White, TextShadow, alpha = 0.9f)
+    NextAlarmIndicator(state, Color.White, TextShadow, alpha = 0.9f, glow = TextGlow)
     if (state.sunriseOverlayAlpha > 0f) {
         Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = state.sunriseOverlayAlpha.coerceIn(0f, 1f))))
     }
@@ -205,6 +257,8 @@ fun TimeLine(
     modifier: Modifier = Modifier,
     outline: Float? = null,
     shadow: Shadow? = null,
+    /** A wide halo under [shadow]; see [HaloText]. */
+    glow: Shadow? = null,
     letterSpacing: Double = -0.02,
     /** CSS-style unitless line height of the prototype: 0.85 on the day clock, 1.0 at night. */
     lineHeightEm: Double = 0.85,
@@ -220,18 +274,20 @@ fun TimeLine(
         shadow = if (fill) shadow else null,
         drawStyle = if (outline != null) Stroke(width = outline, miter = 4f, join = StrokeJoin.Round) else null,
     )
+    val halo = if (fill) glow else null
     Row(modifier, verticalAlignment = Alignment.Top) {
-        Text(
+        HaloText(
             time.time,
-            Modifier.lineBox(sizePx, lineHeightEm),
-            style = style(sizePx, FontWeight.Bold, letterSpacing), maxLines = 1, softWrap = false,
+            style(sizePx, FontWeight.Bold, letterSpacing), halo,
+            Modifier.lineBox(sizePx, lineHeightEm), maxLines = 1, softWrap = false,
         )
         if (time.amPm != null) {
             val ampmSize = sizePx * 0.24
-            Text(
+            HaloText(
                 time.amPm,
+                style(ampmSize, FontWeight.SemiBold, 0.02), halo,
                 Modifier.padding(start = (sizePx * 0.14 * 0.24).pd, top = (ampmSize * 0.12).pd).lineBox(ampmSize, lineHeightEm),
-                style = style(ampmSize, FontWeight.SemiBold, 0.02), maxLines = 1, softWrap = false,
+                maxLines = 1, softWrap = false,
             )
         }
     }
@@ -272,7 +328,7 @@ private fun BoxScope.NightClock(state: ClockUiState) {
  * [color] at [alpha]. Drifts with the clock text. Draws nothing when [ClockUiState.nextAlarm] is null.
  */
 @Composable
-private fun BoxScope.NextAlarmIndicator(state: ClockUiState, color: Color, shadow: Shadow?, alpha: Float) {
+private fun BoxScope.NextAlarmIndicator(state: ClockUiState, color: Color, shadow: Shadow?, alpha: Float, glow: Shadow? = null) {
     val text = state.nextAlarm ?: return
     Row(
         Modifier.align(Alignment.TopEnd).padding(top = 26.pd, end = 30.pd).drift(state.drift).alpha(alpha),
@@ -280,9 +336,9 @@ private fun BoxScope.NextAlarmIndicator(state: ClockUiState, color: Color, shado
         horizontalArrangement = Arrangement.spacedBy(8.pd),
     ) {
         NsIconView(if (state.nextAlarmSunrise) NsIcon.SUNRISE else NsIcon.BELL, color, size = 18.pd)
-        Text(
+        HaloText(
             text,
-            style = TextStyle(color = color, fontSize = 17.ps, fontWeight = FontWeight.Medium, shadow = shadow),
+            TextStyle(color = color, fontSize = 17.ps, fontWeight = FontWeight.Medium, shadow = shadow), glow,
             maxLines = 1,
         )
     }
@@ -298,12 +354,13 @@ private fun WeatherAndClock(state: ClockUiState, modifier: Modifier = Modifier) 
     val forecast = state.forecast
     Layout(
         content = {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                TimeLine(state.time, 188.0, Color.White, shadow = TextShadow)
-                Text(
+            Column(Modifier.softScrim(alpha = 0.3f), horizontalAlignment = Alignment.CenterHorizontally) {
+                TimeLine(state.time, 188.0, Color.White, shadow = TextShadow, glow = ClockGlow)
+                HaloText(
                     state.date,
+                    TextStyle(color = Color.White, fontSize = 30.ps, lineHeight = 45.ps, fontWeight = FontWeight.Medium, shadow = TextShadow),
+                    TextGlow,
                     Modifier.padding(top = 12.pd),
-                    style = TextStyle(color = Color.White, fontSize = 30.ps, lineHeight = 45.ps, fontWeight = FontWeight.Medium, shadow = TextShadow),
                     maxLines = 1,
                 )
             }
@@ -345,38 +402,42 @@ private val CLOCK_GAP = 20.pd
 @Composable
 private fun DayBlock(label: String, day: DayForecast, current: Int?, large: Boolean, modifier: Modifier = Modifier) {
     val shadow = TextShadow
+    val glow = TextGlow
     Column(modifier) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.pd)) {
             WeatherIconView(day.icon, if (large) 62.pd else 36.pd)
             Column {
-                Text(
+                HaloText(
                     label.uppercase(),
-                    Modifier.alpha(0.85f),
-                    style = TextStyle(
+                    TextStyle(
                         color = Color.White, fontSize = (if (large) 13 else 11).ps, fontWeight = FontWeight.SemiBold,
                         letterSpacing = 0.12.em, shadow = shadow,
                     ),
+                    glow,
+                    Modifier.alpha(0.85f),
                 )
                 Row(verticalAlignment = Alignment.Bottom) {
                     // Only today has a current temperature; "—" keeps today's layout fixed when it is unknown.
                     if (large) {
-                        Text(
+                        HaloText(
                             "${current?.toString() ?: "—"}°",
-                            Modifier.padding(end = 10.pd),
-                            style = TextStyle(
+                            TextStyle(
                                 color = Color.White, fontFamily = OutfitFamily, fontWeight = FontWeight.Bold,
                                 fontSize = 36.ps, fontFeatureSettings = "tnum", shadow = shadow,
                             ),
+                            glow,
+                            Modifier.padding(end = 10.pd),
                             maxLines = 1,
                         )
                     }
-                    Text(
+                    HaloText(
                         "${day.high?.toString() ?: "—"}°/${day.low?.toString() ?: "—"}°",
-                        Modifier.alpha(0.8f),
-                        style = TextStyle(
+                        TextStyle(
                             color = Color.White, fontFamily = OutfitFamily, fontWeight = FontWeight.Medium,
                             fontSize = (if (large) 26 else 16).ps, fontFeatureSettings = "tnum", shadow = shadow,
                         ),
+                        glow,
+                        Modifier.alpha(0.8f),
                         maxLines = 1,
                     )
                 }
@@ -393,10 +454,11 @@ private fun DayBlock(label: String, day: DayForecast, current: Int?, large: Bool
         } else {
             330.pd
         }
-        Text(
+        HaloText(
             day.description,
+            descriptionStyle,
+            glow,
             Modifier.padding(top = (if (large) 8 else 4).pd).width(descriptionWidth),
-            style = descriptionStyle,
             maxLines = 2,
             // Today always takes two lines so its height, and with it the clock's position, never changes.
             minLines = if (large) 2 else 1,

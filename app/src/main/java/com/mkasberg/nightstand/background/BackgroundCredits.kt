@@ -31,7 +31,6 @@ val BUNDLED_BACKGROUND_CREDITS: List<BackgroundCredit> = listOf(
     BackgroundCredit("magic-island-sunset", "Magic Island Sunset 4", "Edmund Garman", ImageLicense.CC_BY_2, "flickr.com/photos/40315625@N08/16097375456"),
     BackgroundCredit("magic-island-waves", "Magic Island Waves", "Edmund Garman", ImageLicense.CC_BY_2, "flickr.com/photos/40315625@N08/16169776605"),
     BackgroundCredit("maldives-beach", "Maldives Beach view", "tempoworld.net", ImageLicense.CC_BY_SA_2, "flickr.com/photos/83318973@N00/13525467684"),
-    BackgroundCredit("milky-way-reflection-lake", "Milky Way over Reflection Lake", "Lassen Volcanic National Park", ImageLicense.CC_BY_2, "flickr.com/photos/61860846@N05/22014695510"),
     BackgroundCredit("molokai-ocean-sunset", "Molokai Ocean Sunset", "Rose Braverman", ImageLicense.CC_BY_2, "flickr.com/photos/75446397@N08/8106655803"),
     BackgroundCredit("moraine-lake-sunrise", "Moraine Lake Sunrise", "James Wheeler", ImageLicense.CC_BY_SA_2, "flickr.com/photos/24128704@N08/7960461442"),
     BackgroundCredit("rock-shelf-glow", "Glow", "Jason Jacobs (jijake1977)", ImageLicense.CC_BY_2, "flickr.com/photos/141939503@N08/36640219716"),

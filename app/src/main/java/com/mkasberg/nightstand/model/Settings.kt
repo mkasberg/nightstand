@@ -72,7 +72,7 @@ data class Settings(
     val background: BackgroundSource = BackgroundSource.Bundled("lake-mcdonald-alpenglow"),
     val rotation: BackgroundRotation = BackgroundRotation.DAILY,
     /** Black overlay strength 0..1 over the background. */
-    val darkenOverlay: Float = 0.3f,
+    val darkenOverlay: Float = 0f,
     // Sounds
     /** One volume for all alarms, 0..1. */
     val alarmVolume: Float = 0.8f,
