@@ -13,8 +13,8 @@ class BackgroundResolverTest {
     private val d = LocalDate.of(2026, 11, 24)
     private val t = d.atTime(14, 20)
 
-    @Test fun fifteenBundledNamesMatchSpec() {
-        assertThat(BUNDLED_BACKGROUNDS).hasSize(15)
+    @Test fun fourteenBundledNamesMatchSpec() {
+        assertThat(BUNDLED_BACKGROUNDS).hasSize(14)
         assertThat(BUNDLED_BACKGROUNDS).containsNoDuplicates()
         assertThat(BUNDLED_BACKGROUNDS).isInOrder()
     }
@@ -44,8 +44,8 @@ class BackgroundResolverTest {
 
     @Test fun bundledDailyCyclesThroughBundled() {
         val s = Settings(background = BackgroundSource.Bundled("maldives-beach"), rotation = BackgroundRotation.DAILY)
-        val names = (0 until 15).map { (resolver.resolve(t.plusDays(it.toLong()), s) as BackgroundChoice.Bundled).name }
-        assertThat(names.toSet()).hasSize(15)
+        val names = (0 until 14).map { (resolver.resolve(t.plusDays(it.toLong()), s) as BackgroundChoice.Bundled).name }
+        assertThat(names.toSet()).hasSize(14)
         // Stable through the day.
         assertThat(resolver.resolve(d.atStartOfDay(), s)).isEqualTo(resolver.resolve(d.atTime(23, 59), s))
     }
@@ -55,13 +55,13 @@ class BackgroundResolverTest {
         fun at(time: LocalDateTime) = (resolver.resolve(time, s) as BackgroundChoice.Bundled).name
         val start = d.atTime(14, 0)
         assertThat(at(start)).isEqualTo(at(start.plusMinutes(59)))
-        val names = (0 until 15).map { at(start.plusHours(it.toLong())) }
-        assertThat(names.toSet()).hasSize(15)
+        val names = (0 until 14).map { at(start.plusHours(it.toLong())) }
+        assertThat(names.toSet()).hasSize(14)
         val i = BUNDLED_BACKGROUNDS.indexOf(names[0])
-        assertThat(names[1]).isEqualTo(BUNDLED_BACKGROUNDS[(i + 1) % 15])
+        assertThat(names[1]).isEqualTo(BUNDLED_BACKGROUNDS[(i + 1) % 14])
         // Midnight continues the sequence rather than jumping.
         val i23 = BUNDLED_BACKGROUNDS.indexOf(at(d.atTime(23, 30)))
-        assertThat(at(d.plusDays(1).atStartOfDay())).isEqualTo(BUNDLED_BACKGROUNDS[(i23 + 1) % 15])
+        assertThat(at(d.plusDays(1).atStartOfDay())).isEqualTo(BUNDLED_BACKGROUNDS[(i23 + 1) % 14])
     }
 
     @Test fun rotationSlots() {
