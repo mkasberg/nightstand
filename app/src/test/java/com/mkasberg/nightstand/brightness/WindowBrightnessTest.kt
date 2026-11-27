@@ -22,19 +22,23 @@ class WindowBrightnessTest {
         assertThat(value(sensor = false)).isEqualTo(0.6f)
     }
 
-    @Test fun rampStartsAtTheMinimumAndEndsAtTheEstimate() {
-        assertThat(value(ramp = ramp)).isEqualTo(MIN_BACKLIGHT)
-        val mid = value(ramp = ramp, now = start.plusSeconds(300))
-        assertThat(mid).isGreaterThan(MIN_BACKLIGHT)
-        assertThat(mid).isLessThan(0.5f)
-        assertThat(value(ramp = ramp, now = start.plusSeconds(599), estimate = 0.5f)).isWithin(0.01f).of(0.5f)
+    @Test fun rampOverridesAutoBrightnessUpToFull() {
+        assertThat(value(ramp = ramp, estimate = 0.05f)).isEqualTo(MIN_BACKLIGHT)
+        val mid = value(ramp = ramp, now = start.plusSeconds(300), estimate = 0.05f)
+        assertThat(mid).isWithin(0.01f).of(0.5f)
+        assertThat(value(ramp = ramp, now = start.plusSeconds(600), estimate = 0.05f)).isEqualTo(1f)
     }
 
-    @Test fun finishedRampHandsBackToAuto() =
-        assertThat(value(ramp = ramp, now = start.plusSeconds(601))).isEqualTo(BacklightPolicy.BRIGHTNESS_OVERRIDE_NONE)
+    @Test fun holdsFullThenFadesToTheEstimate() {
+        assertThat(value(ramp = ramp, now = start.plusSeconds(600 + 299), estimate = 0.05f)).isEqualTo(1f)
+        assertThat(value(ramp = ramp, now = start.plusSeconds(900 + 59), estimate = 0.05f)).isWithin(0.02f).of(0.05f)
+    }
 
-    @Test fun rampUsesTheFixedLevelWhenTheEstimateIsUnknown() =
-        assertThat(value(ramp = ramp, now = start.plusSeconds(599), estimate = null, sensor = false)).isWithin(0.01f).of(0.6f)
+    @Test fun finishedSunriseHandsBackToAuto() =
+        assertThat(value(ramp = ramp, now = start.plusSeconds(960))).isEqualTo(BacklightPolicy.BRIGHTNESS_OVERRIDE_NONE)
+
+    @Test fun fadeUsesTheFixedLevelWhenTheEstimateIsUnknown() =
+        assertThat(value(ramp = ramp, now = start.plusSeconds(959), estimate = null, sensor = false)).isWithin(0.01f).of(0.6f)
 
     @Test fun rampOnlyAppliesToTheClockScreen() =
         assertThat(value(onClock = false, ramp = ramp)).isEqualTo(BacklightPolicy.BRIGHTNESS_OVERRIDE_NONE)

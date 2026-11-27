@@ -172,7 +172,7 @@ private fun ClockRoute(
     val painter = rememberBackgroundPainter(bg)
     val state = ui ?: return
     Box(Modifier.fillMaxSize()) {
-        ClockScreen(state, painter, onTap = vm::openMenu, onSwipe = vm::cycleBackground)
+        ClockScreen(state, painter, onTap = vm::openMenu, onSwipe = vm::cycleBackground, onEndSunrise = vm::endSunrise)
         menu?.let { m ->
             QuickMenu(
                 m,

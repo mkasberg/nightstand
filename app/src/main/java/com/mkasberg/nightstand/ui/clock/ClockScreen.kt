@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -24,6 +25,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
@@ -37,6 +39,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.FirstBaseline
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntOffset
 import kotlin.math.roundToInt
@@ -80,6 +83,8 @@ data class ClockUiState(
     val drift: Drift = Drift.ZERO,
     /** The next alarm is a silent sunrise: show a sunrise icon instead of the bell. */
     val nextAlarmSunrise: Boolean = false,
+    /** A sunrise is running (ramp, hold or fade): show the "End Sunrise" button. */
+    val sunriseActive: Boolean = false,
 )
 
 private val Double.em: TextUnit get() = TextUnit(this.toFloat(), TextUnitType.Em)
@@ -101,6 +106,7 @@ fun ClockScreen(
     onTap: () -> Unit,
     modifier: Modifier = Modifier,
     onSwipe: (Int) -> Unit = {},
+    onEndSunrise: () -> Unit = {},
 ) {
     val swipe = if (state.night) {
         Modifier
@@ -128,7 +134,33 @@ fun ClockScreen(
             NightClock(state)
         } else {
             DayClock(state, background)
+            if (state.sunriseActive) EndSunriseButton(onEndSunrise, Modifier.align(Alignment.BottomCenter))
         }
+    }
+}
+
+/**
+ * Small pill at the bottom of the clock while a sunrise runs; it sits above the sunrise overlay so it can
+ * be found in the dark. Tapping it ends the sunrise (and does not open the quick menu).
+ */
+@Composable
+private fun EndSunriseButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Row(
+        modifier
+            .padding(bottom = 18.pd)
+            .clip(RoundedCornerShape(50))
+            .background(Color.Black.copy(alpha = 0.45f))
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 18.pd, vertical = 10.pd),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.pd),
+    ) {
+        NsIconView(NsIcon.SUNRISE, Color.White.copy(alpha = 0.85f), size = 18.pd)
+        Text(
+            "End Sunrise",
+            style = TextStyle(color = Color.White.copy(alpha = 0.85f), fontSize = 16.ps, fontWeight = FontWeight.Medium),
+            maxLines = 1,
+        )
     }
 }
 

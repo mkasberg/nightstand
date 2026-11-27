@@ -8,7 +8,7 @@ object BacklightPolicy {
     const val BRIGHTNESS_OVERRIDE_NONE = -1f
 
     /**
-     * - [sunriseRampValue] (non-null while a sunrise ramp runs) wins;
+     * - [sunriseRampValue] (non-null from a sunrise's start until its fade ends) wins;
      * - NIGHT: [MIN_BACKLIGHT];
      * - DAY: [BRIGHTNESS_OVERRIDE_NONE] when the light sensor is available, else [fixedBrightness].
      */

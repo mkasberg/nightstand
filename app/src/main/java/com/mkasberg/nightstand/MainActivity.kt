@@ -153,9 +153,9 @@ class MainActivity : ComponentActivity() {
                     setRamp(null)
                 } else {
                     setRamp(ramp)
-                    // collect never suspends here long: end the ramp when it is over.
+                    // collect never suspends here long: end the sunrise when its hold and fade are over.
                     launch {
-                        delay(ramp.startAt.plusSeconds(ramp.rampMinutes * 60L).toEpochMilli() - container.clock.millis() + 500)
+                        delay(ramp.finishAt.toEpochMilli() - container.clock.millis() + 500)
                         if (activeRamp.value === ramp) setRamp(null)
                     }
                 }

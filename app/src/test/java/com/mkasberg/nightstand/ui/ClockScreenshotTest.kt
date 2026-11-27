@@ -77,6 +77,7 @@ class ClockScreenshotTest {
         ClockUiState(
             Fixtures.time12(6, 30), "Wednesday, November 25", nextAlarm = "Thu 6:30 AM", forecast = Fixtures.forecast,
             sunriseOverlayAlpha = 0.9f,
+            sunriseActive = true,
         ),
         bg = "magic-island-sunset",
     )
@@ -86,6 +87,7 @@ class ClockScreenshotTest {
         ClockUiState(
             Fixtures.time12(6, 36), "Wednesday, November 25", nextAlarm = "Thu 6:30 AM", forecast = Fixtures.forecast,
             sunriseOverlayAlpha = 0.9f * 0.4f,
+            sunriseActive = true,
         ),
         bg = "magic-island-sunset",
     )

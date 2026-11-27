@@ -8,7 +8,7 @@ object WindowBrightness {
     /**
      * @param onClockScreen the clock (with its quick menu) is showing. Night mode and the sunrise ramp only
      *   dim the clock; the ringing screen and the settings screens use the normal day brightness.
-     * @param autoEstimate what system auto-brightness would pick (0..1), the sunrise ramp's end; null if unknown.
+     * @param autoEstimate what system auto-brightness would pick (0..1), where the sunrise's fade ends; null if unknown.
      */
     fun value(
         onClockScreen: Boolean,

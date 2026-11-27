@@ -55,7 +55,7 @@ An always-on bedside alarm clock app for an Amazon Echo Show 5 running LineageOS
   - Only add backgrounds whose license allows redistribution (CC0, public domain, CC BY, CC BY-SA), and record each one in `CREDITS.md`.
 - Weather in the top left (see Weather).
 - Backlight follows the ambient light sensor (it works on this device), with a fixed brightness in settings as a fallback.
-  - To follow the sensor, leave the window's `screenBrightness` at `BRIGHTNESS_OVERRIDE_NONE` (-1) so the system's auto-brightness applies. Night mode and the sunrise ramp set an explicit value; when the ramp ends, hand back to auto-brightness without a visible jump (end the ramp at the level auto-brightness would pick, or fade between them).
+  - To follow the sensor, leave the window's `screenBrightness` at `BRIGHTNESS_OVERRIDE_NONE` (-1) so the system's auto-brightness applies. Night mode and the sunrise set an explicit value. The sunrise overrides auto-brightness (which keeps a dark room's screen dim) and ramps to full backlight; after its hold it fades over 1 minute to the level auto-brightness would pick, then hands back without a visible jump.
 
 ## Night mode
 
@@ -78,7 +78,7 @@ An always-on bedside alarm clock app for an Amazon Echo Show 5 running LineageOS
   - **One time** on a date; it switches itself off after ringing.
 - Wake with:
   - **Sound** — bundled sounds or any audio file on the device. Volume fades in from very quiet (about 40 dB below) to the alarm volume setting, evenly in loudness, over 90 s by default (configurable). Snooze length configurable (default 9 min).
-  - **Sunrise (silent)** — no special screen. The ramp length (5–15 minutes, set per alarm) before the alarm time, switch to the normal day screen darkened to 10% light (a 90% black overlay), then brighten linearly so it reaches 100% at the alarm time. The backlight rises along with it. It ends in day mode. The clock and alarm list still show the alarm time; the night ends when the sunrise starts.
+  - **Sunrise (silent)** — no special screen. The ramp length (5–15 minutes, set per alarm) before the alarm time, switch to the normal day screen darkened to 10% light (a 90% black overlay), then brighten linearly so it reaches 100% at the alarm time. The backlight rises along with it to full (1.0), whatever auto-brightness would pick. Full backlight holds for 5 minutes after the alarm time, then fades over 1 minute back to auto-brightness. From the start of the ramp to the end of the fade, a small "End Sunrise" button (sunrise icon) sits at the bottom center of the clock; it ends the sunrise at once and goes straight back to auto-brightness. It ends in day mode. The clock and alarm list still show the alarm time; the night ends when the sunrise starts.
 - Ringing screen: large **Snooze** and **Dismiss** buttons. The hardware volume buttons also snooze (if the device delivers those key events to the app).
 - An alarm that rings for **5 minutes** unanswered stops and counts as dismissed.
 - One alarm volume for all alarms (setting).

@@ -276,6 +276,33 @@ class ClockViewModelTest {
         assertThat(vm.uiState.value!!.sunriseOverlayAlpha).isEqualTo(0f)
     }
 
+    @Test fun endSunriseStopsItAndKeepsTheDayScreen() = env.test {
+        env.alarms.add(Alarm(id = "s", hour = 7, minute = 0, wake = WakeMethod.Sunrise(10)))
+        val vm = vm("2026-11-24T06:52:00Z")
+        runCurrent()
+        env.runtime.update { it.copy(sunrise = SunriseRampState(Instant.parse("2026-11-24T06:50:00Z"), 10)) }
+        vm.onSunriseRamp(SunriseRamp(Instant.parse("2026-11-24T06:50:00Z"), 10))
+        runCurrent()
+        assertThat(vm.uiState.value!!.sunriseActive).isTrue()
+        vm.endSunrise()
+        runCurrent()
+        assertThat(env.runtime.get().sunrise).isNull()
+        assertThat(vm.uiState.value!!.sunriseActive).isFalse()
+        assertThat(vm.uiState.value!!.sunriseOverlayAlpha).isEqualTo(0f)
+    }
+
+    @Test fun sunriseStaysActiveThroughTheHoldAndFade() = env.test {
+        val vm = vm("2026-11-24T07:05:30Z") // alarm at 07:00, hold until 07:05, fade until 07:06
+        runCurrent()
+        vm.onSunriseRamp(SunriseRamp(Instant.parse("2026-11-24T06:50:00Z"), 10))
+        runCurrent()
+        assertThat(vm.uiState.value!!.sunriseActive).isTrue()
+        assertThat(vm.uiState.value!!.sunriseOverlayAlpha).isEqualTo(0f)
+        advanceTimeBy(31_000)
+        runCurrent()
+        assertThat(vm.uiState.value!!.sunriseActive).isFalse()
+    }
+
     @Test fun nightModeDuringASunriseLastsUntilAnEarlierSoundAlarm() = env.test {
         env.alarms.add(daily730)
         env.alarms.add(Alarm(id = "s", hour = 7, minute = 0, wake = WakeMethod.Sunrise(10)))

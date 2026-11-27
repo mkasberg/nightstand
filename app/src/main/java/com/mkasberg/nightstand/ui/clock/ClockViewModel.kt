@@ -161,7 +161,7 @@ class ClockViewModel(
         lux = value
     }
 
-    /** Set while a sunrise alarm is brightening the screen; null otherwise. */
+    /** Set from a sunrise's start until its fade ends (see [SunriseRamp]); null otherwise. */
     fun onSunriseRamp(r: SunriseRamp?) {
         ramp.value = r
         _now.value = ZonedDateTime.now(clock)
@@ -258,6 +258,17 @@ class ClockViewModel(
         }
     }
 
+    /**
+     * "End Sunrise": stop a sunrise now (in its ramp, hold or fade) and hand the backlight straight back to
+     * auto-brightness. The alarm already forced day mode, so the normal day screen stays.
+     */
+    fun endSunrise() {
+        closeMenu()
+        if (ramp.value == null) return
+        ramp.value = null
+        viewModelScope.launch { runtimeRepository.update { it.copy(sunrise = null) } }
+    }
+
     // ---- internals ----
 
     private suspend fun currentInputs() = Inputs(
@@ -317,6 +328,7 @@ class ClockViewModel(
             nightOutline = s.nightOutline,
             darkenOverlay = s.darkenOverlay,
             sunriseOverlayAlpha = ramp?.overlayAlpha(i.now.toInstant()) ?: 0f,
+            sunriseActive = ramp != null,
             drift = PixelShift.offset(i.now.toInstant(), if (night) PixelShift.NIGHT else PixelShift.DAY),
         )
     }
