@@ -32,7 +32,7 @@ An always-on bedside alarm clock app for an Amazon Echo Show 5 running LineageOS
 - The app registers as a **home screen** (`CATEGORY_HOME` + `CATEGORY_DEFAULT`). The user sets it as the default home app once, so the clock shows after every boot and every press of Home.
 - Full-screen immersive mode, `FLAG_KEEP_SCREEN_ON`, landscape locked.
 - Excluded from battery optimisation.
-- **Image retention.** The LCD can ghost a high-contrast image that never moves. On every minute tick the clock's text drifts by 1 px per axis along a fixed path: up to ±12 × ±7 px at night (the outlined time) and ±6 × ±5 px by day (weather, time, date, alarm indicator; the picture and scrims stay put). Daily background rotation is on by default.
+- **Image retention.** The LCD can ghost a high-contrast image that never moves. On every minute tick the clock's text drifts by 1 px per axis along a fixed path: up to ±12 × ±7 px at night (the time) and ±6 × ±5 px by day (weather, time, date, alarm indicator; the picture and scrims stay put). Daily background rotation is on by default.
 - The Quick menu's **Other apps** opens the LineageOS launcher (Trebuchet) explicitly. Pressing Home returns to the clock.
 - Alarms are scheduled with `AlarmManager.setAlarmClock()` and rescheduled on boot, time change and time zone change.
 
@@ -59,11 +59,10 @@ An always-on bedside alarm clock app for an Amazon Echo Show 5 running LineageOS
 
 ## Night mode
 
-- All-black background; the time drawn as a thin **dark red outline** only (no fill).
-- The time, with AM/PM in 12-hour mode, and the next-alarm indicator (when shown); no date or weather. The indicator uses the day's icon (bell, or sunrise for a silent alarm), font and position, filled in the night outline red at full strength with no shadow, and drifts with the time.
+- All-black background; the time drawn in solid **dark red** (filled digits; a thin outline was tried first but was too hard to read).
+- The time, with AM/PM in 12-hour mode, and the next-alarm indicator (when shown); no date or weather. The indicator uses the day's icon (bell, or sunrise for a silent alarm), font and position, in the night red at full strength with no shadow, and drifts with the time.
 - Screen backlight set to its minimum (the screen is an LCD, so black pixels alone don't make it dark).
-- Outline color is dark red, drawn with a 3.5 px stroke: default `#5a1010`. Adjustable in three levels (`#7a1a1a`, `#5a1010` and `#3d0a0a`); the brightest matches the night Quick menu red. At the minimum backlight the earlier values (`#270000` and darker) were nearly invisible on the device, and the Settings swatches, seen at normal backlight, look much brighter than the clock does at night.
-- The outline rendering in the prototype has small glitches; get it clean in Compose (text drawn with a stroke style).
+- Clock color is dark red: default `#5a1010`. Adjustable in three levels (`#7a1a1a`, `#5a1010` and `#3d0a0a`); the brightest matches the night Quick menu red. At the minimum backlight the earlier values (`#270000` and darker) were nearly invisible on the device, and the Settings swatches, seen at normal backlight, look much brighter than the clock does at night.
 - Triggered by a schedule: night starts at one time every day (setting "Night starts", default 9:00 PM) and ends at the first alarm after that, sound or sunrise (a sunrise ends it when its ramp starts). With no alarm, night does not end by itself; the settings say so and suggest an alarm or a silent sunrise alarm. A fresh install starts with one alarm, a silent sunrise at 8:00 AM every day, so it doesn't open in night mode during the day; it is an ordinary alarm that can be edited or deleted, and only an install with no saved alarms gets it.
 - The light sensor does **not** switch night mode for now. A lux threshold detector (night below about 30 lux, day above about 80, each held 30 s) was tried and removed; the app logs the sensor instead (below) so a better strategy can be worked out from real data.
 - Event log: a text file in the app's external files folder (`/sdcard/Android/data/com.mkasberg.nightstand/files/nightstand-events.log`, readable with `adb pull`) records every change of the shown mode (day, night, sunrise) with its cause and the latest lux reading, alarm fire/snooze/dismiss/timeout, and every 10 minutes while the clock is on screen the light readings (last, min, max, count), the mode and the window brightness.

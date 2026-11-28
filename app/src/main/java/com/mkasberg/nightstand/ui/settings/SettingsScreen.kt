@@ -28,8 +28,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.Role
@@ -248,7 +246,7 @@ private fun ClockSettings(s: Settings, a: SettingsActions) {
         Column(Modifier.weight(1f)) {
             GroupLabel("Night mode")
             NsCard {
-                NsRow("Outline", subtitle = "Dim red, 3 levels", divider = false) {
+                NsRow("Clock color", subtitle = "Dim red, 3 levels", divider = false) {
                     Row {
                         NightOutline.entries.forEach { level ->
                             OutlineSwatch(level, s.nightOutline == level) { a.onSettings { cur -> cur.copy(nightOutline = level) } }
@@ -287,7 +285,6 @@ private fun OutlineSwatch(level: NightOutline, selected: Boolean, onClick: () ->
                 "8",
                 style = TextStyle(
                     color = Color(level.argb), fontFamily = OutfitFamily, fontWeight = FontWeight.Bold, fontSize = 20.ps,
-                    drawStyle = Stroke(width = 1.5f, join = StrokeJoin.Round),
                 ),
             )
         }

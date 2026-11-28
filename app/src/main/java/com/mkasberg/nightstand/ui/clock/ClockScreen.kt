@@ -31,8 +31,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
-import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.input.pointer.pointerInput
@@ -246,8 +244,8 @@ private fun BoxScope.DayClock(state: ClockUiState, background: Painter?) {
 }
 
 /**
- * Big time with the smaller AM/PM aligned to its top, as in the prototype. [outline] is the stroke width in
- * px and draws strokes only (night mode); [shadow] is for the day clock over a picture.
+ * Big time with the smaller AM/PM aligned to its top, as in the prototype. [shadow] is for the day clock
+ * over a picture.
  */
 @Composable
 fun TimeLine(
@@ -255,7 +253,6 @@ fun TimeLine(
     sizePx: Double,
     color: Color,
     modifier: Modifier = Modifier,
-    outline: Float? = null,
     shadow: Shadow? = null,
     /** A wide halo under [shadow]; see [HaloText]. */
     glow: Shadow? = null,
@@ -263,7 +260,6 @@ fun TimeLine(
     /** CSS-style unitless line height of the prototype: 0.85 on the day clock, 1.0 at night. */
     lineHeightEm: Double = 0.85,
 ) {
-    val fill = outline == null
     fun style(size: Double, weight: FontWeight, spacing: Double) = TextStyle(
         color = color,
         fontFamily = OutfitFamily,
@@ -271,10 +267,9 @@ fun TimeLine(
         fontSize = size.ps,
         letterSpacing = spacing.em,
         fontFeatureSettings = "tnum",
-        shadow = if (fill) shadow else null,
-        drawStyle = if (outline != null) Stroke(width = outline, miter = 4f, join = StrokeJoin.Round) else null,
+        shadow = shadow,
     )
-    val halo = if (fill) glow else null
+    val halo = glow
     Row(modifier, verticalAlignment = Alignment.Top) {
         HaloText(
             time.time,
@@ -317,9 +312,9 @@ private const val OUTFIT_BASELINE_BIAS = 0.385
 private fun BoxScope.NightClock(state: ClockUiState) {
     val red = Color(state.nightOutline.argb)
     Box(Modifier.fillMaxSize().drift(state.drift), contentAlignment = Alignment.Center) {
-        TimeLine(state.time, 250.0, red, outline = 3.5f, letterSpacing = -0.01, lineHeightEm = 1.0)
+        TimeLine(state.time, 250.0, red, letterSpacing = -0.01, lineHeightEm = 1.0)
     }
-    // Same icon and font as by day, filled in the outline red at full strength (no shadow on black).
+    // Same icon and font as by day, in the night red at full strength (no shadow on black).
     NextAlarmIndicator(state, red, shadow = null, alpha = 1f)
 }
 

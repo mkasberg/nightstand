@@ -5,7 +5,7 @@ import kotlinx.serialization.Serializable
 import java.time.Instant
 import java.time.LocalTime
 
-/** Dim-red outline levels for night mode; [argb] is the outline color. */
+/** Dim-red levels for the night-mode clock; [argb] is the digit color. */
 enum class NightOutline(val argb: Long) {
     BRIGHT(0xFF7A1A1AL),
     DEFAULT(0xFF5A1010L),
