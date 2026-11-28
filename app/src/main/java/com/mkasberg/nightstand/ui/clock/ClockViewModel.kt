@@ -141,7 +141,7 @@ class ClockViewModel(
         viewModelScope.launch {
             while (true) {
                 _now.value = ZonedDateTime.now(clock)
-                weatherRepository.expireIfStale()
+                weatherRepository.tick()
                 delay(if (ramp.value != null) ClockTicker.RAMP_TICK_MILLIS else ClockTicker.millisUntilNextMinute(clock))
             }
         }
