@@ -138,11 +138,25 @@ class WeatherRepositoryTest {
     @Test fun staleAtTwoHoursIsCleared() = runBlocking<Unit> {
         repo.refresh(loc, TemperatureUnit.F)
         clock.now = clock.now.plus(Duration.ofHours(2)).minusSeconds(1)
-        repo.expireIfStale()
+        repo.tick()
         assertThat(repo.forecast.value).isNotNull()
         clock.now = clock.now.plusSeconds(1)
-        repo.expireIfStale()
+        repo.tick()
         assertThat(repo.forecast.value).isNull()
+    }
+
+    @Test fun tickMovesTodayOnAtMidnightWithoutFetching() = runBlocking<Unit> {
+        clock.now = Instant.parse("2026-11-25T06:30:00Z") // 11:30 PM MST Tuesday
+        repo.refresh(loc, TemperatureUnit.F)
+        assertThat(repo.forecast.value!!.today.high).isNull()
+        assertThat(repo.forecast.value!!.today.low).isEqualTo(26)
+        val before = server.requestCount
+        clock.now = Instant.parse("2026-11-25T07:30:00Z") // 12:30 AM MST Wednesday
+        repo.tick()
+        assertThat(repo.forecast.value!!.today.high).isEqualTo(54)
+        assertThat(repo.forecast.value!!.today.low).isEqualTo(28)
+        assertThat(repo.forecast.value!!.tomorrow.high).isEqualTo(58)
+        assertThat(server.requestCount).isEqualTo(before)
     }
 
     @Test fun changeUnitRemapsWithoutFetching() = runBlocking<Unit> {

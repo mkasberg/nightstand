@@ -25,6 +25,7 @@ class WeatherRepository(
 
     private var periods: List<NwsPeriod>? = null
     private var current: Temperature? = null
+    private var unit: TemperatureUnit = TemperatureUnit.F
     private var fetchedAt: Instant? = null
     private var fetchedFor: WeatherLocation? = null
 
@@ -44,13 +45,14 @@ class WeatherRepository(
         return try {
             val fetched = nws.fetchPeriods(location.lat, location.lon)
             val currentTemp = currentTemperature(location)
-            val mapped = ForecastMapper.map(fetched, unit, currentTemp)
+            val mapped = ForecastMapper.map(fetched, unit, clock.instant(), currentTemp)
             if (mapped == null) {
                 onFailure(location)
                 IllegalStateException("NWS returned too few forecast periods (${fetched.size})")
             } else {
                 periods = fetched
                 current = currentTemp
+                this.unit = unit
                 fetchedAt = clock.instant()
                 fetchedFor = location
                 _forecast.value = mapped
@@ -79,19 +81,30 @@ class WeatherRepository(
     }
 
     private fun onFailure(location: WeatherLocation) {
-        if (location != fetchedFor) clear() else expireIfStale()
+        if (location != fetchedFor) clear() else tick()
     }
 
     /** Re-maps the last successful fetch after the temperature unit setting changed. */
     fun changeUnit(unit: TemperatureUnit) {
-        val p = periods ?: return
-        if (_forecast.value != null) _forecast.value = ForecastMapper.map(p, unit, current)
+        this.unit = unit
+        remap()
     }
 
-    /** Clears the forecast once the last success is [MAX_AGE] old. Call from a UI/timer tick. */
-    fun expireIfStale() {
+    /**
+     * Call from a UI/timer tick. Clears the forecast once the last success is [MAX_AGE] old; otherwise
+     * re-maps it for the current time, so "today" moves on at midnight (and an ended period drops off)
+     * without waiting for the next fetch.
+     */
+    fun tick() {
         val at = fetchedAt ?: return
-        if (Duration.between(at, clock.instant()) >= MAX_AGE) clear()
+        if (Duration.between(at, clock.instant()) >= MAX_AGE) clear() else remap()
+    }
+
+    private fun remap() {
+        val p = periods ?: return
+        if (_forecast.value == null) return
+        val mapped = ForecastMapper.map(p, unit, clock.instant(), current)
+        if (mapped != null && mapped != _forecast.value) _forecast.value = mapped
     }
 
     private fun clear() {

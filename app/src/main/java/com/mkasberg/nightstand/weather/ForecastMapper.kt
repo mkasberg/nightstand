@@ -35,26 +35,46 @@ object ForecastMapper {
     const val TOMORROW_DESCRIPTION_MAX = 120
 
     /**
-     * Periods alternate day/night starting at "now".
-     * - First period is daytime: today's high is it, today's low is the following night period;
-     *   tomorrow is the next daytime period and the night after it.
-     * - First period is night (evening "Tonight" or early-morning "Overnight"): no daytime high is
-     *   left, so today's high is null and the low/icon/text come from that night period; tomorrow is
-     *   the next daytime period and the night after it.
-     * Returns null if there is not enough data (no today period or no tomorrow daytime period).
+     * "Today" is the calendar day at [now] at the forecast location (the periods' UTC offset), so it changes
+     * over at midnight, not when the next period starts:
+     * - Periods that ended at or before [now] are dropped first. NWS rebuilds the period list on a schedule
+     *   and the API is cached for up to an hour, so a fetch shortly after 6 AM (or 6 PM) often still leads
+     *   with the period that just ended.
+     * - If a daytime period starting today remains (any time from midnight until about 6 PM), today's high
+     *   is it and today's low is the night after it. An early-morning "Overnight" (or a stale "Tonight" from
+     *   yesterday evening) before it belongs to the night that is ending, so it is skipped.
+     * - Otherwise (the evening): no daytime is left, so today's high is null and the low/icon/text come from
+     *   the night period now under way.
+     * - Tomorrow is the next daytime period after today's (or the first one in the evening) and the night
+     *   after it.
+     * Returns null if there is not enough data (nothing for today or no daytime period for tomorrow).
      *
      * Descriptions: today uses the first one or two sentences of `detailedForecast` that fit in
      * [TODAY_DESCRIPTION_MAX] chars; tomorrow is `shortForecast` (truncated at [TOMORROW_DESCRIPTION_MAX]).
      */
-    fun map(periods: List<NwsPeriod>, unit: TemperatureUnit, current: Temperature? = null): Forecast? {
-        val first = periods.firstOrNull() ?: return null
-        val todayDay = first.takeIf { it.isDaytime }
-        val todayNight = if (todayDay != null) periods.getOrNull(1)?.takeIf { !it.isDaytime } else first
-        val tomorrowDayIndex = periods.indexOfFirst { it.isDaytime && it !== first }
-        if (tomorrowDayIndex < 0) return null
-        val tomorrowDay = periods[tomorrowDayIndex]
-        val tomorrowNight = periods.getOrNull(tomorrowDayIndex + 1)?.takeIf { !it.isDaytime }
-        val lead = todayDay ?: first
+    fun map(periods: List<NwsPeriod>, unit: TemperatureUnit, now: Instant, current: Temperature? = null): Forecast? {
+        val live = periods.filter { p -> parse(p.endTime)?.toInstant()?.isAfter(now) ?: true }
+        val first = live.firstOrNull() ?: return null
+        val offset = (parse(first.startTime) ?: parse(first.endTime))?.offset
+        val today = offset?.let { now.atOffset(it).toLocalDate() }
+        val firstDayIndex = live.indexOfFirst { it.isDaytime }
+        val firstDay = live.getOrNull(firstDayIndex)
+        val startsToday = when {
+            firstDay == null -> false
+            today == null -> firstDayIndex == 0 // No usable times: fall back to period order.
+            else -> parse(firstDay.startTime)?.toLocalDate() == today
+        }
+        val todayDayIndex = if (startsToday) firstDayIndex else -1
+        val todayDay = live.getOrNull(todayDayIndex)
+        val todayNight = if (todayDay != null) live.getOrNull(todayDayIndex + 1)?.takeIf { !it.isDaytime } else first.takeIf { !it.isDaytime }
+        val lead = todayDay ?: todayNight ?: return null
+        val tomorrowDayIndex = if (todayDay != null) {
+            live.withIndex().firstOrNull { (i, p) -> i > todayDayIndex && p.isDaytime }?.index ?: -1
+        } else {
+            firstDayIndex
+        }
+        val tomorrowDay = live.getOrNull(tomorrowDayIndex) ?: return null
+        val tomorrowNight = live.getOrNull(tomorrowDayIndex + 1)?.takeIf { !it.isDaytime }
         return Forecast(
             today = DayForecast(
                 high = todayDay?.let { temp(it, unit) },
@@ -74,6 +94,8 @@ object ForecastMapper {
             current = current?.let { convert(it, unit) },
         )
     }
+
+    private fun parse(time: String): OffsetDateTime? = runCatching { OffsetDateTime.parse(time) }.getOrNull()
 
     /** The observation's temperature, or null if it has none or is older than [MAX_OBSERVATION_AGE] at [now]. */
     fun observedTemperature(observation: Observation, now: Instant): Temperature? =
