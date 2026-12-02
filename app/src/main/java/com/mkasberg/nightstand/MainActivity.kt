@@ -198,7 +198,7 @@ class MainActivity : ComponentActivity() {
                             ui.night -> "NIGHT"
                             else -> "DAY"
                         }
-                        container.eventLog.log("light", "${light.sample()} mode=$mode brightness=${window.attributes.screenBrightness}")
+                        container.eventLog.log("light", "${light.sample()} mode=$mode onClock=${onClockScreen.value} brightness=${window.attributes.screenBrightness}")
                     }
                 }
                 launch { applyBrightness() }
