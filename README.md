@@ -62,6 +62,12 @@ Then install the app:
 
 The Quick menu's **Other apps** opens the regular LineageOS launcher whenever you need it.
 
+## Customization
+
+Want do customize this to do something differently and make it your own? Want to
+port the app to another device? Point your agent at this repo and ask it to make
+the changes for you, and to build and deploy to your own device with adb.
+
 ## Development
 
 Kotlin + Jetpack Compose. See [SPEC.md](SPEC.md) for the full design and `prototypes/index.html` for the screen
