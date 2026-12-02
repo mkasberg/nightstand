@@ -205,10 +205,10 @@ private fun EndSunriseButton(onClick: () -> Unit, modifier: Modifier = Modifier)
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.pd),
     ) {
-        NsIconView(NsIcon.SUNRISE, Color.White.copy(alpha = 0.85f), size = 18.pd)
+        NsIconView(NsIcon.SUNRISE, Color.White.copy(alpha = 0.85f), size = 20.pd)
         Text(
             "End Sunrise",
-            style = TextStyle(color = Color.White.copy(alpha = 0.85f), fontSize = 16.ps, fontWeight = FontWeight.Medium),
+            style = TextStyle(color = Color.White.copy(alpha = 0.85f), fontSize = 20.ps, fontWeight = FontWeight.Medium),
             maxLines = 1,
         )
     }
@@ -330,10 +330,10 @@ private fun BoxScope.NextAlarmIndicator(state: ClockUiState, color: Color, shado
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.pd),
     ) {
-        NsIconView(if (state.nextAlarmSunrise) NsIcon.SUNRISE else NsIcon.BELL, color, size = 18.pd)
+        NsIconView(if (state.nextAlarmSunrise) NsIcon.SUNRISE else NsIcon.BELL, color, size = 22.pd)
         HaloText(
             text,
-            TextStyle(color = color, fontSize = 17.ps, fontWeight = FontWeight.Medium, shadow = shadow), glow,
+            TextStyle(color = color, fontSize = 22.ps, fontWeight = FontWeight.Medium, shadow = shadow), glow,
             maxLines = 1,
         )
     }
@@ -405,11 +405,14 @@ private fun DayBlock(label: String, day: DayForecast, current: Int?, large: Bool
                 HaloText(
                     label.uppercase(),
                     TextStyle(
-                        color = Color.White, fontSize = (if (large) 13 else 11).ps, fontWeight = FontWeight.SemiBold,
-                        letterSpacing = 0.12.em, shadow = shadow,
+                        color = Color.White, fontSize = (if (large) 19 else 18).ps, fontWeight = FontWeight.SemiBold,
+                        // Tomorrow's label is tracked tighter so it stays on one line beside a wide clock.
+                        letterSpacing = (if (large) 0.12 else 0.06).em, shadow = shadow,
                     ),
                     glow,
                     Modifier.alpha(0.85f),
+                    maxLines = 1,
+                    softWrap = false,
                 )
                 Row(verticalAlignment = Alignment.Bottom) {
                     // Only today has a current temperature; "—" keeps today's layout fixed when it is unknown.
@@ -429,7 +432,7 @@ private fun DayBlock(label: String, day: DayForecast, current: Int?, large: Bool
                         "${day.high?.toString() ?: "—"}°/${day.low?.toString() ?: "—"}°",
                         TextStyle(
                             color = Color.White, fontFamily = OutfitFamily, fontWeight = FontWeight.Medium,
-                            fontSize = (if (large) 26 else 16).ps, fontFeatureSettings = "tnum", shadow = shadow,
+                            fontSize = (if (large) 26 else 21).ps, fontFeatureSettings = "tnum", shadow = shadow,
                         ),
                         glow,
                         Modifier.alpha(0.8f),
@@ -439,8 +442,8 @@ private fun DayBlock(label: String, day: DayForecast, current: Int?, large: Bool
             }
         }
         val descriptionStyle = TextStyle(
-            color = Color.White, fontSize = (if (large) 16.5 else 13.5).ps,
-            lineHeight = (if (large) 16.5 * 1.35 else 13.5 * 1.35).ps, shadow = shadow,
+            color = Color.White, fontSize = (if (large) 20 else 18).ps,
+            lineHeight = (if (large) 20 * 1.35 else 18 * 1.35).ps, shadow = shadow,
         )
         // Today widens, up to a point, so a long forecast fits its two lines instead of ellipsizing; at the
         // narrowest width that fits, the two lines stay about even. Tomorrow is bounded by the clock instead.
