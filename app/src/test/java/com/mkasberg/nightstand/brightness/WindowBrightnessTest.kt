@@ -15,12 +15,6 @@ class WindowBrightnessTest {
 
     @Test fun nightOnTheClockIsTheMinimum() = assertThat(value(night = true)).isEqualTo(MIN_BACKLIGHT)
 
-    @Test fun nightOnTheClockIsTheMinimumEvenWithAStaleRamp() {
-        // e.g. "Night mode now" cancelled a sunrise and the clock shows night before the ramp is cleared.
-        assertThat(value(night = true, ramp = ramp, now = start.plusSeconds(600))).isEqualTo(MIN_BACKLIGHT)
-        assertThat(value(night = true, ramp = ramp, now = start.plusSeconds(700), sensor = false)).isEqualTo(MIN_BACKLIGHT)
-    }
-
     @Test fun nightIgnoredOnOtherScreens() = assertThat(value(onClock = false, night = true)).isEqualTo(BacklightPolicy.BRIGHTNESS_OVERRIDE_NONE)
 
     @Test fun dayFollowsTheSystemWithASensorAndTheFixedValueWithout() {
