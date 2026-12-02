@@ -214,23 +214,42 @@ class MainActivity : ComponentActivity() {
         super.onStop()
     }
 
-    /** Sets the window backlight from night mode, the sunrise ramp and the screen being shown. */
+    /**
+     * Sets the window backlight from night mode, the sunrise ramp and the screen being shown. Every tick
+     * compares the wanted value with the window's actual attribute (no `distinctUntilChanged`), so if
+     * anything else resets the window's brightness it is put back within a second.
+     */
     private suspend fun applyBrightness() {
         val ticker = flow { while (true) { emit(Unit); delay(1_000) } }
+        var lastLogged: String? = null
         combine(clockViewModel.uiState, container.settingsRepository.settings, onClockScreen, activeRamp, ticker) { ui, s, onClock, ramp, _ ->
-            WindowBrightness.value(
+            val now = container.clock.instant()
+            val night = ui?.night == true
+            val value = WindowBrightness.value(
                 onClockScreen = onClock,
-                night = ui?.night == true,
+                night = night,
                 sensorAvailable = light.available,
                 fixedBrightness = s.fallbackBrightness,
                 ramp = ramp,
-                now = container.clock.instant(),
+                now = now,
                 autoEstimate = autoBrightnessEstimate(this),
             )
-        }.distinctUntilChanged().collect { value ->
+            val source = when {
+                onClock && night -> "night"
+                onClock && ramp != null && !ramp.isFinished(now) -> "sunrise"
+                !onClock -> "off-clock"
+                else -> "day"
+            }
+            value to source
+        }.collect { (value, source) ->
             val lp = window.attributes
             if (lp.screenBrightness != value) {
-                Log.i(TAG, "window brightness -> $value")
+                Log.i(TAG, "window brightness -> $value ($source)")
+                // The sunrise changes the value every second; log only where it starts.
+                if (source != "sunrise" || lastLogged != "sunrise") {
+                    container.eventLog.log("brightness", "window brightness -> $value ($source)")
+                }
+                lastLogged = source
                 lp.screenBrightness = value
                 window.attributes = lp
             }

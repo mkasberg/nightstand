@@ -73,8 +73,12 @@ class BrightnessTest {
         assertThat(BacklightPolicy.brightness(NightMode.DAY, false, 0.7f)).isEqualTo(0.7f)
         assertThat(BacklightPolicy.brightness(NightMode.DAY, false, 0f)).isEqualTo(MIN_BACKLIGHT)
     }
-    @Test fun sunriseRampOverridesEverything() {
+    @Test fun sunriseRampOverridesDay() {
         assertThat(BacklightPolicy.brightness(NightMode.DAY, true, 0.7f, 0.2f)).isEqualTo(0.2f)
-        assertThat(BacklightPolicy.brightness(NightMode.NIGHT, true, 0.7f, 0.2f)).isEqualTo(0.2f)
+        assertThat(BacklightPolicy.brightness(NightMode.DAY, false, 0.7f, 0.2f)).isEqualTo(0.2f)
+    }
+    @Test fun nightIsMinimumEvenWithARampValue() {
+        assertThat(BacklightPolicy.brightness(NightMode.NIGHT, true, 0.7f, 0.2f)).isEqualTo(MIN_BACKLIGHT)
+        assertThat(BacklightPolicy.brightness(NightMode.NIGHT, false, 0.7f, 1f)).isEqualTo(MIN_BACKLIGHT)
     }
 }
