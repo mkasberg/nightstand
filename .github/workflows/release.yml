@@ -12,27 +12,36 @@ jobs:
   release:
     runs-on: ubuntu-latest
     steps:
+      # Re-pushing a tag that already has a release shouldn't rebuild, fail, or replace its APK.
+      - name: Check for existing release
+        id: existing
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            echo "::notice::Release $GITHUB_REF_NAME already exists; skipping build and publish."
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/checkout@v4
+        if: steps.existing.outputs.exists != 'true'
         with:
           fetch-depth: 0 # full history, so the commit count can serve as versionCode
       - uses: actions/setup-java@v4
+        if: steps.existing.outputs.exists != 'true'
         with:
           distribution: temurin
           java-version: 21
       - uses: gradle/actions/setup-gradle@v4
+        if: steps.existing.outputs.exists != 'true'
       - name: Test and build
+        if: steps.existing.outputs.exists != 'true'
         run: |
           ./gradlew :app:verifyPaparazziDebug :app:assembleRelease --stacktrace \
             -PversionName="${GITHUB_REF_NAME#v}" \
             -PversionCode="$(git rev-list --count HEAD)"
           cp app/build/outputs/apk/release/app-release.apk "nightstand-${GITHUB_REF_NAME}.apk"
       - name: Publish release
+        if: steps.existing.outputs.exists != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          # Re-pushing an existing tag shouldn't fail the run or replace an already-published APK.
-          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
-            echo "::notice::Release $GITHUB_REF_NAME already exists; skipping publish."
-            exit 0
-          fi
-          gh release create "$GITHUB_REF_NAME" "nightstand-${GITHUB_REF_NAME}.apk" --title "$GITHUB_REF_NAME" --generate-notes
+        run: gh release create "$GITHUB_REF_NAME" "nightstand-${GITHUB_REF_NAME}.apk" --title "$GITHUB_REF_NAME" --generate-notes
