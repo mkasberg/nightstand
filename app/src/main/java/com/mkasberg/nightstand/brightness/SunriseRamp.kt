@@ -3,8 +3,12 @@ package com.mkasberg.nightstand.brightness
 import java.time.Duration
 import java.time.Instant
 
-/** Lowest backlight the device supports, 1/255. */
-const val MIN_BACKLIGHT = 1f / 255f
+/**
+ * Lowest window `screenBrightness` the system accepts: Android 11 maps brightness setting 1..255 to
+ * (n - 1) / 254, and the lowest valid value is 1/254 (raw backlight 2). A window value below it (e.g. 1/255)
+ * is ignored, and the screen falls back to the system brightness setting.
+ */
+const val MIN_BACKLIGHT = 1f / 254f
 
 /**
  * Silent sunrise wake-up, in three phases:

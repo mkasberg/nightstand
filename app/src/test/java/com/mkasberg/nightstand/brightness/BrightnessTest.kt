@@ -64,7 +64,7 @@ class BrightnessTest {
     @Test fun nightIsMinimum() {
         assertThat(BacklightPolicy.brightness(NightMode.NIGHT, true, 0.7f)).isEqualTo(MIN_BACKLIGHT)
         assertThat(BacklightPolicy.brightness(NightMode.NIGHT, false, 0.7f)).isEqualTo(MIN_BACKLIGHT)
-        assertThat(MIN_BACKLIGHT).isWithin(1e-9f).of(1f / 255f)
+        assertThat(MIN_BACKLIGHT).isWithin(1e-9f).of(1f / 254f)
     }
     @Test fun dayWithSensorFollowsSystem() {
         assertThat(BacklightPolicy.brightness(NightMode.DAY, true, 0.7f)).isEqualTo(-1f)

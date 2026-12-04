@@ -14,10 +14,10 @@ An always-on bedside alarm clock app for an Amazon Echo Show 5 running LineageOS
 | Screen | 960 × 480 px, landscape only |
 | Density | 195 dpi, so 1 dp = 1.22 px and the screen is about **788 × 394 dp** |
 | Google Play Services | **Not installed.** Use no Google libraries that need it (no Fused Location, no Firebase). |
-| Ambient light sensor | **Works.** "amazon-oss" light sensor (`TYPE_LIGHT`), on-change. With the room lights off (nearly dark) it read **10–20 lux**, not 0; with the room lights on it read **about 200 lux**. Readings look coarse (steps of about 10). System auto-brightness already follows it. |
+| Ambient light sensor | **Works.** "amazon-oss" light sensor (`TYPE_LIGHT`), on-change. In the dark bedroom it reads **0–2 lux**; with the evening room lights on, about **10–25 lux**; daylight about 20–160. Whole-lux steps. System auto-brightness already follows it. Details: [docs/light-and-brightness-readings.md](docs/light-and-brightness-readings.md). |
 | Volume keys | **Work.** Standard `KEYCODE_VOLUME_UP` / `KEYCODE_VOLUME_DOWN`, so the ringing screen can snooze on them. |
 | Mute button (top) | Sends **`KEY_POWER`** plus a privacy-mute switch (`SW_MUTE_DEVICE`). LineageOS treats it as the power button. **Ignored by the app**; we don't try to remap it. Pressing it turns the screen off, so alarms must turn it back on: use a full-screen alarm intent with `setTurnScreenOn(true)` and `setShowWhenLocked(true)`, and set the device's screen lock to None. |
-| Backlight control | Range 1–255 (float 0.0039–1.0); no sysfs backlight node. The app sets it through its window's `screenBrightness`, which needs no permission. |
+| Backlight control | Raw 0–255 at `/sys/class/leds/lcd-backlight/brightness`. The app sets it through its window's `screenBrightness`, which needs no permission. The lowest value the system accepts is **1/254** (raw 2); anything lower is ignored and the system brightness setting applies instead. While a window sets a brightness, system auto-brightness stops reading the sensor. |
 | Default launcher | `com.android.launcher3` (Quickstep). The Quick menu's **Other apps** opens it. |
 
 ## Tech
@@ -122,4 +122,4 @@ An always-on bedside alarm clock app for an Amazon Echo Show 5 running LineageOS
 
 Done (Nov 24, 2026): screen size and density, Google Play Services, light sensor (lights off vs. on), volume keys, mute button, backlight dimming and ramp, launcher, Census geocoder (rejected in favor of Open-Meteo), NWS `/points`.
 
-Still open: whether brightness 1/255 is dark enough in a dark bedroom. Judge it on the first build.
+Still open: whether brightness 1/254 (the lowest the system accepts) is dark enough in a dark bedroom. Judge it on the first build.
