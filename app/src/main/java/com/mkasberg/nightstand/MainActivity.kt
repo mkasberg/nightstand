@@ -143,11 +143,14 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch { container.alarmRinger.ringingAlarmId.collect { ringingAlarmId = it } }
     }
 
-    /** Feeds a running (persisted) sunrise ramp to the clock; resumes one after a process restart. */
+    /**
+     * Feeds a running (persisted) sunrise ramp to the clock; resumes one after a process restart. The clock
+     * records when the room gets bright, which shortens the hold; that arrives here as a new saved state.
+     */
     private fun observeSunrise() {
         lifecycleScope.launch {
             container.runtimeStateRepository.state.map { it.sunrise }.distinctUntilChanged().collect { saved ->
-                val ramp = saved?.let { SunriseRamp(it.startAt, it.rampMinutes) }
+                val ramp = saved?.let { SunriseRamp(it.startAt, it.rampMinutes, it.brightAt) }
                 val now = container.clock.instant()
                 if (ramp == null || ramp.isFinished(now)) {
                     setRamp(null)
@@ -194,7 +197,7 @@ class MainActivity : ComponentActivity() {
                         val ui = clockViewModel.uiState.value
                         val mode = when {
                             ui == null -> "?"
-                            ui.sunriseOverlayAlpha > 0f -> "SUNRISE"
+                            ui.sunriseActive -> "SUNRISE"
                             ui.night -> "NIGHT"
                             else -> "DAY"
                         }

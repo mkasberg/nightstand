@@ -72,8 +72,6 @@ import com.mkasberg.nightstand.ui.theme.OutfitFamily
 import com.mkasberg.nightstand.ui.theme.pd
 import com.mkasberg.nightstand.ui.theme.ps
 import com.mkasberg.nightstand.weather.Place
-import java.time.LocalTime
-import java.time.format.DateTimeFormatter
 import kotlin.math.abs
 
 /** Progress of the weather place search. */
@@ -198,13 +196,6 @@ private fun AlarmSettings(s: Settings, a: SettingsActions) {
     }
 }
 
-private val TimeLabel = DateTimeFormatter.ofPattern("h:mm a")
-
-private fun minuteOfDayLabel(minute: Int, use24Hour: Boolean): String {
-    val t = LocalTime.of(minute / 60, minute % 60)
-    return if (use24Hour) "%d:%02d".format(t.hour, t.minute) else t.format(TimeLabel)
-}
-
 @Composable
 private fun ClockSettings(s: Settings, a: SettingsActions) {
     Row(
@@ -253,16 +244,9 @@ private fun ClockSettings(s: Settings, a: SettingsActions) {
                         }
                     }
                 }
-                NsRow("Night starts", subtitle = "Every day") {
-                    NsStepper(
-                        minuteOfDayLabel(s.nightStartMinute, s.use24Hour),
-                        { a.onSettings { cur -> cur.copy(nightStartMinute = Math.floorMod(cur.nightStartMinute - 15, 1440)) } },
-                        { a.onSettings { cur -> cur.copy(nightStartMinute = Math.floorMod(cur.nightStartMinute + 15, 1440)) } },
-                    )
-                }
             }
             NsText(
-                "To switch back to day mode automatically, set an alarm or a silent sunrise alarm.",
+                "Night mode starts when the room goes dark and ends when a light comes on.",
                 Modifier.padding(start = 4.pd, end = 4.pd, top = 10.pd), size = 13.0, color = NsMuted,
             )
         }

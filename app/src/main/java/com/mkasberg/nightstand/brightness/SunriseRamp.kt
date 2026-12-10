@@ -15,11 +15,13 @@ const val MIN_BACKLIGHT = 1f / 254f
  * 1. Ramp: at [startAt] the day screen is covered by a 90% black overlay (10% light) that fades linearly to 0
  *    over [rampMinutes] (clamped to 5..15), while the backlight rises from [MIN_BACKLIGHT] to full (1.0),
  *    overriding auto-brightness, which would keep a dark room's screen dim. It ends at the alarm time ([endAt]).
- * 2. Hold: full backlight for [HOLD].
+ * 2. Hold: full backlight from the alarm time until the room's light says day ([brightAt], set by the caller
+ *    when the light switches to day; a switch during the ramp ends the hold at the alarm time), or at most
+ *    [MAX_HOLD].
  * 3. Fade: over [FADE] the backlight falls linearly to the level auto-brightness would choose, so handing
  *    back to auto-brightness at [finishAt] shows no jump.
  */
-class SunriseRamp(val startAt: Instant, rampMinutes: Int) {
+class SunriseRamp(val startAt: Instant, rampMinutes: Int, val brightAt: Instant? = null) {
     val rampMinutes: Int = rampMinutes.coerceIn(5, 15)
     private val rampMillis = Duration.ofMinutes(this.rampMinutes.toLong()).toMillis()
 
@@ -27,7 +29,12 @@ class SunriseRamp(val startAt: Instant, rampMinutes: Int) {
     val endAt: Instant get() = startAt.plusMillis(rampMillis)
 
     /** When the full-brightness hold ends and the fade back to auto-brightness starts. */
-    val holdEndAt: Instant get() = endAt.plus(HOLD)
+    val holdEndAt: Instant
+        get() {
+            val max = endAt.plus(MAX_HOLD)
+            val bright = brightAt ?: return max
+            return if (bright.isBefore(endAt)) endAt else minOf(bright, max)
+        }
 
     /** When the whole sunrise is over and auto-brightness takes back over. */
     val finishAt: Instant get() = holdEndAt.plus(FADE)
@@ -59,8 +66,8 @@ class SunriseRamp(val startAt: Instant, rampMinutes: Int) {
     companion object {
         const val START_ALPHA = 0.9f
 
-        /** Full brightness after the alarm time. */
-        val HOLD: Duration = Duration.ofMinutes(5)
+        /** Longest full-brightness hold after the alarm time, if the room stays dark. */
+        val MAX_HOLD: Duration = Duration.ofMinutes(60)
 
         /** Fade from full brightness back to auto-brightness after the hold. */
         val FADE: Duration = Duration.ofMinutes(1)

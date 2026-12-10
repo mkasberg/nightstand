@@ -148,10 +148,10 @@ one is 44.1 kHz mono and loops without a click. Regenerate them with:
 - A sunrise alarm is scheduled its ramp length before the alarm time (`UpcomingAlarm.fireAt`) so it ends
   at the alarm time.
 - The sunrise ramp start is persisted in `RuntimeState`, so a restart in the middle of a ramp resumes it.
-- Ambient light: the sensor does not switch night mode (an earlier lux threshold detector flipped it at the
-  wrong times). Day mode still leaves the backlight to the system's auto-brightness, which follows the sensor.
-  The app only logs the readings, to work out a better strategy later (see the event log below).
-- Event log: night/day changes (with their cause: schedule, alarm, "Day mode now" and so on), alarm events,
+- Ambient light switches night mode: night after 10 s at 3 lux or less, day at once at 12 lux or more,
+  no change in between (`LightSwitch`, `NightModePolicy`; thresholds from the event log, see SPEC.md). Day
+  mode leaves the backlight to the system's auto-brightness, which follows the sensor.
+- Event log: night/day changes (with their cause: light, alarm, "Day mode now" and so on), alarm events,
   and a light-sensor summary every 10 minutes while the clock is on screen are appended to a text file on the
   device, rotated at about 1 MB (one older file is kept as `.log.1`). Pull it with:
 

@@ -2,6 +2,7 @@ package com.mkasberg.nightstand.model
 
 import com.google.common.truth.Truth.assertThat
 import com.mkasberg.nightstand.data.NightstandJson
+import com.mkasberg.nightstand.night.NightMode
 import org.junit.Test
 import java.time.DayOfWeek
 import java.time.Instant
@@ -52,7 +53,6 @@ class ModelSerializationTest {
         assertThat(s.rotation).isEqualTo(BackgroundRotation.DAILY)
         assertThat(s.menuAccent).isEqualTo(MenuAccent.AMBER)
         assertThat(s.nightOutline).isEqualTo(NightOutline.DEFAULT)
-        assertThat(s.nightStart.toString()).isEqualTo("21:00")
         assertThat(Settings.RING_TIMEOUT_MINUTES).isEqualTo(5)
     }
 
@@ -81,9 +81,9 @@ class ModelSerializationTest {
         assertThat(s.snoozeMinutes).isEqualTo(9)
     }
 
-    @Test fun nightStartKeepsItsOldStoredName() {
-        val s = NightstandJson.decodeFromString(Settings.serializer(), """{"fixedNightStartMinute":1350,"sunsetOffsetMinutes":30,"nightLux":30.0}""")
-        assertThat(s.nightStartMinute).isEqualTo(1350)
+    @Test fun settingsSavedWithTheOldNightStartStillLoad() {
+        val s = NightstandJson.decodeFromString(Settings.serializer(), """{"use24Hour":true,"fixedNightStartMinute":1350}""")
+        assertThat(s.use24Hour).isTrue()
     }
 
     @Test fun runtimeStateRoundTrips() {
@@ -91,6 +91,8 @@ class ModelSerializationTest {
             skippedOccurrences = mapOf("a" to Instant.parse("2026-11-25T13:30:00Z")),
             snoozedUntil = mapOf("b" to Instant.parse("2026-11-25T14:00:00Z")),
             nightOverride = NightOverride.forceNight(Instant.parse("2026-11-25T01:00:00Z"), Instant.parse("2026-11-25T13:00:00Z")),
+            sunrise = SunriseRampState(Instant.parse("2026-11-25T13:20:00Z"), 10, Instant.parse("2026-11-25T13:35:00Z")),
+            lightMode = NightMode.NIGHT,
         )
         assertThat(roundTrip(rs)).isEqualTo(rs)
         assertThat(roundTrip(RuntimeState(nightOverride = NightOverride.forceDay(Instant.EPOCH)))).isEqualTo(

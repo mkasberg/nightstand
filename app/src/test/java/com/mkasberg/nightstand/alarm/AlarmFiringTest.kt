@@ -7,6 +7,7 @@ import com.mkasberg.nightstand.model.NightOverride
 import com.mkasberg.nightstand.model.NightOverrideMode
 import com.mkasberg.nightstand.model.RuntimeState
 import com.mkasberg.nightstand.model.WakeMethod
+import com.mkasberg.nightstand.night.NightMode
 import org.junit.Test
 import java.time.Instant
 import java.time.LocalDate
@@ -51,7 +52,21 @@ class AlarmFiringTest {
         assertThat(plan.ramp.startAt).isEqualTo(now)
         assertThat(plan.ramp.rampMinutes).isEqualTo(15)
         assertThat(r.runtime.sunrise).isEqualTo(plan.ramp)
-        assertThat(r.runtime.nightOverride!!.mode).isEqualTo(NightOverrideMode.FORCED_DAY)
+    }
+
+    @Test fun sunriseClearsAForcedDaySoTheLightDecidesAfterIt() {
+        val a = Alarm(id = "s", wake = WakeMethod.Sunrise(10))
+        val r = AlarmFiring.fire(a, false, RuntimeState(nightOverride = NightOverride.forceDay(now.minusSeconds(3600))), now)
+        assertThat(r.plan).isInstanceOf(AlarmFiring.Plan.Sunrise::class.java)
+        assertThat(r.runtime.nightOverride).isNull()
+    }
+
+    @Test fun sunriseRecordsWhetherTheRoomIsAlreadyBright() {
+        val a = Alarm(id = "s", wake = WakeMethod.Sunrise(10))
+        val dark = AlarmFiring.fire(a, false, RuntimeState(lightMode = NightMode.NIGHT), now).runtime.sunrise!!
+        assertThat(dark.brightAt).isNull()
+        val bright = AlarmFiring.fire(a, false, RuntimeState(lightMode = NightMode.DAY), now).runtime.sunrise!!
+        assertThat(bright.brightAt).isEqualTo(now)
     }
 
     @Test fun sunriseDuringAForcedNightStaysDark() {
@@ -68,6 +83,6 @@ class AlarmFiringTest {
         val night = NightOverride.forceNight(now.minusSeconds(3600), now)
         val r = AlarmFiring.fire(a, false, RuntimeState(nightOverride = night), now)
         assertThat(r.plan).isInstanceOf(AlarmFiring.Plan.Sunrise::class.java)
-        assertThat(r.runtime.nightOverride!!.mode).isEqualTo(NightOverrideMode.FORCED_DAY)
+        assertThat(r.runtime.nightOverride).isNull()
     }
 }

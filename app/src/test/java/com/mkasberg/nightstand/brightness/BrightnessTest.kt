@@ -24,7 +24,7 @@ class BrightnessTest {
     }
     @Test fun finishedAfterTheHoldAndFade() {
         val r = SunriseRamp(start, 15)
-        val finish = 900L + 6 * 60 // ramp, 5 min hold, 1 min fade
+        val finish = 900L + 61 * 60 // ramp, 60 min hold in a dark room, 1 min fade
         assertThat(r.isFinished(start.plusSeconds(900))).isFalse()
         assertThat(r.isFinished(start.plusSeconds(finish - 1))).isFalse()
         assertThat(r.isFinished(start.plusSeconds(finish))).isTrue()
@@ -37,13 +37,22 @@ class BrightnessTest {
         assertThat(r.backlight(start.plusSeconds(300), 0.1f)).isWithin(1e-5f).of((MIN_BACKLIGHT + 1f) / 2)
         assertThat(r.backlight(start.plusSeconds(600), 0.1f)).isEqualTo(1f)
     }
-    @Test fun backlightHoldsFullForFiveMinutes() {
+    @Test fun backlightHoldsFullForUpToAnHourInADarkRoom() {
         val r = SunriseRamp(start, 10)
         assertThat(r.backlight(start.plusSeconds(600 + 150), 0.1f)).isEqualTo(1f)
-        assertThat(r.backlight(start.plusSeconds(600 + 299), 0.1f)).isEqualTo(1f)
+        assertThat(r.backlight(start.plusSeconds(600 + 3599), 0.1f)).isEqualTo(1f)
+        assertThat(r.holdEndAt).isEqualTo(start.plusSeconds(600 + 3600))
+    }
+    @Test fun lightComingOnEndsTheHold() {
+        val bright = start.plusSeconds(600 + 1200)
+        assertThat(SunriseRamp(start, 10, bright).holdEndAt).isEqualTo(bright)
+        // Bright already during the ramp: no hold after the alarm time.
+        assertThat(SunriseRamp(start, 10, start.plusSeconds(60)).holdEndAt).isEqualTo(start.plusSeconds(600))
+        // Bright after the longest hold changes nothing.
+        assertThat(SunriseRamp(start, 10, start.plusSeconds(600 + 7200)).holdEndAt).isEqualTo(start.plusSeconds(600 + 3600))
     }
     @Test fun backlightFadesToTheHandbackLevelOverAMinute() {
-        val r = SunriseRamp(start, 10)
+        val r = SunriseRamp(start, 10, start.plusSeconds(900))
         val fadeStart = 600L + 300
         assertThat(r.backlight(start.plusSeconds(fadeStart), 0.2f)).isEqualTo(1f)
         assertThat(r.backlight(start.plusSeconds(fadeStart + 30), 0.2f)).isWithin(1e-5f).of(0.6f)

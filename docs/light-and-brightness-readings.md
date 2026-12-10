@@ -64,6 +64,20 @@ Takeaways: a dark bedroom reads a flat 0. A lit bedroom in the evening reads abo
 reads about 20–160. "Lights off" is easy to detect (≤ 2 lux), but evening room light and late-afternoon
 daylight overlap.
 
+### Choosing the day/night thresholds (event log, Nov 26 – Dec 9, 2026)
+
+The app switches to night at ≤ 3 lux held 10 s and to day at ≥ 12 lux (see SPEC.md). From the 10-minute samples:
+
+- Dark: from 23:00 to 06:00, none of 468 samples went above 1 lux, counting the min/max within each window.
+  Lights-off drops from 15–35 to 0 within one sample.
+- Away (Dec 8–9; lights off, curtains open): daylight alone peaked at 7–8 lux around midday and was ≤ 6 otherwise.
+- Lamp-lit evenings often sit at 8–10 lux for hours (Dec 3, 5, 7), the same level as daylight alone. That is
+  why 8 is inside the dead band.
+- Mornings with a window or curtain opened and no lamp spend 20–40 minutes at 10–20 lux. First reading ≥ 12
+  vs. ≥ 20: Dec 2 06:54 vs. 07:24, Dec 3 06:34 vs. 07:14, so 20 would delay day mode by up to 40 minutes.
+- Lit 10-minute windows sometimes dipped to 0–2 lux for a moment (Dec 3 at 20:44, 21:34 and 21:50; Dec 7 at
+  21:40), hence the 10 s hold before switching to night.
+
 ## Backlight
 
 - Backlight node: `/sys/class/leds/lcd-backlight/brightness` (0..255, `max_brightness=255`).

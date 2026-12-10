@@ -6,7 +6,7 @@ import java.time.Instant
 
 class WindowBrightnessTest {
     private val start = Instant.parse("2026-11-25T14:00:00Z")
-    private val ramp = SunriseRamp(start, 10)
+    private val ramp = SunriseRamp(start, 10, brightAt = start.plusSeconds(900)) // lights on 5 min after the alarm
 
     private fun value(
         onClock: Boolean = true, night: Boolean = false, sensor: Boolean = true, ramp: SunriseRamp? = null,

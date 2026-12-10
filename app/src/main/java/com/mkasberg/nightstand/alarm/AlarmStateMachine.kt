@@ -10,8 +10,8 @@ import java.time.ZonedDateTime
 
 /**
  * Pure transitions of alarm lifecycle events. Each function returns updated data and mutates nothing.
- * Night/day override changes are separate (see `NightModePolicy`); callers force day mode on fire,
- * dismiss, timeout and dismiss-next.
+ * Night/day override changes are separate (see `NightModePolicy` and `AlarmFiring`); callers force day
+ * mode when a sound alarm fires, is snoozed, dismissed or times out.
  */
 object AlarmStateMachine {
     val RING_TIMEOUT: Duration = Duration.ofMinutes(Settings.RING_TIMEOUT_MINUTES.toLong())

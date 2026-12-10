@@ -27,8 +27,8 @@ class MainActivityInstrumentedTest {
     }
 
     /**
-     * The date is drawn only by day. Whether the schedule says night depends on the time of day and on the
-     * alarms other tests left behind (none means night never ends), so hold day mode explicitly.
+     * The date is drawn only by day. Whether the light says night depends on the room the device is in, so
+     * hold day mode explicitly (a forced day lasts while it is dark).
      */
     @Before fun forceDayMode() = runBlocking<Unit> {
         val container = (ApplicationProvider.getApplicationContext<Context>() as NightstandApplication).container

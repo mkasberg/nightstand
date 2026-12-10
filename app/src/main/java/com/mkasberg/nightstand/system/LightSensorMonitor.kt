@@ -8,8 +8,8 @@ import android.hardware.SensorManager
 import java.util.Locale
 
 /**
- * Listens to the ambient light sensor while started, for the event log only: night mode does not follow
- * it (yet). The sensor reports on change; each reading goes to [onLux], and [sample] summarizes the
+ * Listens to the ambient light sensor while started. The sensor reports on change; each reading goes to
+ * [onLux] (which switches day/night), and [sample] summarizes the
  * readings since the previous sample. Main thread only.
  */
 class LightSensorMonitor(context: Context, private val onLux: (Float) -> Unit = {}) : SensorEventListener {

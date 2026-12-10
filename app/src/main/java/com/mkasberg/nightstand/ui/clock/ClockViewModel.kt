@@ -23,6 +23,7 @@ import com.mkasberg.nightstand.model.NightOverride
 import com.mkasberg.nightstand.model.RuntimeState
 import com.mkasberg.nightstand.model.Settings
 import com.mkasberg.nightstand.model.WakeMethod
+import com.mkasberg.nightstand.night.LightSwitch
 import com.mkasberg.nightstand.night.NightMode
 import com.mkasberg.nightstand.night.NightModePolicy
 import com.mkasberg.nightstand.system.EventLog
@@ -56,8 +57,9 @@ object ClockTicker {
 }
 
 /**
- * State of the clock screen and its quick menu. Decides day vs night with [NightModePolicy] from the settings,
- * the persisted override and the schedule, and writes every change of the shown mode to the [EventLog].
+ * State of the clock screen and its quick menu. Switches day/night from the light sensor with [LightSwitch],
+ * decides the shown mode with [NightModePolicy] from that and the persisted override, and writes every change
+ * of the shown mode to the [EventLog].
  */
 class ClockViewModel(
     private val settingsRepository: SettingsRepository,
@@ -78,8 +80,13 @@ class ClockViewModel(
     )
 
     private val _now = MutableStateFlow(ZonedDateTime.now(clock))
-    /** Latest ambient light reading, only for the event log. */
-    @Volatile private var lux: Float? = null
+    /** Latest ambient light reading, for the event log. */
+    private var lux: Float? = null
+    private val lightSwitch = LightSwitch()
+    /** Waits out [LightSwitch.NIGHT_HOLD] in a steady dark room (the sensor only reports changes). */
+    private var nightJob: Job? = null
+    /** The light mode last saved, to skip rewriting it on every reading. */
+    private var savedLightMode: NightMode? = null
     private val ramp = MutableStateFlow<SunriseRamp?>(null)
 
     /** Seconds until the quick menu closes itself; null while it is closed. */
@@ -142,10 +149,12 @@ class ClockViewModel(
             while (true) {
                 _now.value = ZonedDateTime.now(clock)
                 weatherRepository.tick()
-                delay(if (ramp.value != null) ClockTicker.RAMP_TICK_MILLIS else ClockTicker.millisUntilNextMinute(clock))
+                val ramping = ramp.value?.let { _now.value.toInstant().isBefore(it.endAt) } == true
+                delay(if (ramping) ClockTicker.RAMP_TICK_MILLIS else ClockTicker.millisUntilNextMinute(clock))
             }
         }
         logModeChanges()
+        viewModelScope.launch { runtimeRepository.state.collect { savedLightMode = it.lightMode } }
         // Location changes are fetched by WeatherRefresher; a unit change only re-maps the last fetch.
         viewModelScope.launch {
             settingsRepository.settings.map { it.temperatureUnit }.distinctUntilChanged().collect { unit ->
@@ -156,9 +165,21 @@ class ClockViewModel(
 
     // ---- inputs from the system layer ----
 
-    /** The latest ambient light reading; it is only logged next to mode changes. */
-    fun onLux(value: Float?) {
+    /** An ambient light reading: may switch day/night (see [LightSwitch]); also logged next to mode changes. */
+    fun onLux(value: Float) {
         lux = value
+        val now = clock.instant()
+        if (lightSwitch.onReading(value, now) == NightMode.DAY) saveLightMode(NightMode.DAY)
+        val due = lightSwitch.nightDueAt()
+        if (due == null) {
+            nightJob?.cancel()
+            nightJob = null
+        } else if (nightJob?.isActive != true) {
+            nightJob = viewModelScope.launch {
+                delay(due.toEpochMilli() - clock.millis())
+                if (lightSwitch.nightDue(clock.instant())) saveLightMode(NightMode.NIGHT)
+            }
+        }
     }
 
     /** Set from a sunrise's start until its fade ends (see [SunriseRamp]); null otherwise. */
@@ -219,16 +240,13 @@ class ClockViewModel(
         if (menuSecondsLeft.value != null) menuSecondsLeft.value = menuTimeoutSeconds
     }
 
-    /** "Dismiss next": skip the next alarm once, persist, and hold day mode. */
+    /** "Dismiss next": skip the next alarm once and persist. Day/night stays as it is. */
     fun dismissNext() {
         closeMenu()
         viewModelScope.launch {
             val now = ZonedDateTime.now(clock)
             val alarms = alarmRepository.getAll()
-            runtimeRepository.update { cur ->
-                val dismissed = AlarmStateMachine.dismissNext(alarms, now, cur) ?: return@update cur
-                dismissed.first.copy(nightOverride = nightPolicy.forceDay(now.toInstant(), "Dismiss next"))
-            }
+            runtimeRepository.update { cur -> AlarmStateMachine.dismissNext(alarms, now, cur)?.first ?: cur }
             alarmScheduler.reschedule()
         }
     }
@@ -259,14 +277,15 @@ class ClockViewModel(
     }
 
     /**
-     * "End Sunrise": stop a sunrise now (in its ramp, hold or fade) and hand the backlight straight back to
-     * auto-brightness. The alarm already forced day mode, so the normal day screen stays.
+     * "End Sunrise": stop a sunrise now (in its ramp, hold or fade), hand the backlight straight back to
+     * auto-brightness and hold day mode until the room's light says day (see [NightModePolicy]).
      */
     fun endSunrise() {
         closeMenu()
         if (ramp.value == null) return
         ramp.value = null
-        viewModelScope.launch { runtimeRepository.update { it.copy(sunrise = null) } }
+        val day = nightPolicy.forceDay(clock.instant(), "End Sunrise")
+        viewModelScope.launch { runtimeRepository.update { it.copy(sunrise = null, nightOverride = day) } }
     }
 
     // ---- internals ----
@@ -276,7 +295,27 @@ class ClockViewModel(
         ramp.value, weatherRepository.forecast.value,
     )
 
-    private fun decide(i: Inputs) = nightPolicy.decide(i.now, i.settings, i.runtime.nightOverride, i.alarmAfter)
+    private fun decide(i: Inputs) = nightPolicy.decide(i.now.toInstant(), i.runtime.nightOverride, i.runtime.lightMode)
+
+    /**
+     * Saves the mode the light switched to. Switching to day during a sunrise also records when, which ends
+     * its full-brightness hold.
+     */
+    private fun saveLightMode(mode: NightMode) {
+        if (savedLightMode == mode) return
+        savedLightMode = mode
+        val now = clock.instant()
+        viewModelScope.launch {
+            runtimeRepository.update { cur ->
+                val sunrise = cur.sunrise
+                val bright = sunrise?.takeIf {
+                    mode == NightMode.DAY && it.brightAt == null &&
+                        !SunriseRamp(it.startAt, it.rampMinutes).isFinished(now)
+                }?.copy(brightAt = now)
+                cur.copy(lightMode = mode, sunrise = bright ?: sunrise)
+            }
+        }
+    }
 
     /** What the clock shows, for the event log: the sunrise ramp counts as its own mode. */
     private enum class Shown { DAY, NIGHT, SUNRISE }
@@ -296,8 +335,8 @@ class ClockViewModel(
                 val cause = when {
                     shown == Shown.SUNRISE -> "sunrise alarm"
                     decision.override != null -> "override: ${decision.override.reason ?: decision.override.mode}"
-                    shown == Shown.NIGHT -> "schedule: night starts ${i.settings.nightStart}"
-                    else -> "schedule: alarm or before night start"
+                    i.runtime.lightMode == null -> "no light reading yet"
+                    else -> "light"
                 }
                 val change = previous?.let { "$it -> $shown" } ?: "start $shown"
                 val luxText = lux?.let { String.format(Locale.ROOT, "%.0f", it) } ?: "-"
