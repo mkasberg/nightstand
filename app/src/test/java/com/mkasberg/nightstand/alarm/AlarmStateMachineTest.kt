@@ -4,6 +4,7 @@ import com.google.common.truth.Truth.assertThat
 import com.mkasberg.nightstand.model.Alarm
 import com.mkasberg.nightstand.model.AlarmSchedule
 import com.mkasberg.nightstand.model.RuntimeState
+import com.mkasberg.nightstand.model.SunriseRampState
 import org.junit.Test
 import java.time.DayOfWeek.*
 import java.time.Instant
@@ -92,6 +93,31 @@ class AlarmStateMachineTest {
         val st = RuntimeState()
         AlarmStateMachine.dismissNext(listOf(rep), at("2026-11-24T05:00"), st)
         assertThat(st).isEqualTo(RuntimeState())
+    }
+
+    @Test fun endRingSunriseEndsOnlyTheSunriseBeforeThatAlarm() {
+        val forR = RuntimeState(sunrise = SunriseRampState(Instant.EPOCH, 10, ringAlarmId = "r"))
+        assertThat(AlarmStateMachine.endRingSunrise("r", forR).sunrise).isNull()
+        assertThat(AlarmStateMachine.endRingSunrise("x", forR)).isEqualTo(forR)
+        val silent = RuntimeState(sunrise = SunriseRampState(Instant.EPOCH, 10))
+        assertThat(AlarmStateMachine.endRingSunrise("r", silent)).isEqualTo(silent)
+    }
+
+    @Test fun dismissNextDuringASoundAlarmsSunriseEndsIt() {
+        val now = at("2026-11-24T06:55")
+        val st = RuntimeState(
+            snoozedUntil = mapOf("r" to at("2026-11-24T07:00").toInstant()),
+            sunrise = SunriseRampState(at("2026-11-24T06:50").toInstant(), 10, ringAlarmId = "r"),
+        )
+        val (updated, next) = AlarmStateMachine.dismissNext(listOf(rep), now, st)!!
+        assertThat(next.isSnooze).isTrue()
+        assertThat(updated.snoozedUntil).isEmpty()
+        assertThat(updated.sunrise).isNull()
+    }
+
+    @Test fun onDisabledEndsTheSunriseBeforeItsRing() {
+        val st = RuntimeState(sunrise = SunriseRampState(Instant.EPOCH, 10, ringAlarmId = "r"))
+        assertThat(AlarmStateMachine.onDisabled("r", st).sunrise).isNull()
     }
 
     @Test fun onDisabledForgetsSnoozeAndSkip() {

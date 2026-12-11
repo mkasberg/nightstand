@@ -10,8 +10,8 @@ class WindowBrightnessTest {
 
     private fun value(
         onClock: Boolean = true, night: Boolean = false, sensor: Boolean = true, ramp: SunriseRamp? = null,
-        now: Instant = start, estimate: Float? = 0.5f,
-    ) = WindowBrightness.value(onClock, night, sensor, 0.6f, ramp, now, estimate)
+        now: Instant = start, estimate: Float? = 0.5f, ringing: Boolean = false,
+    ) = WindowBrightness.value(onClock, night, sensor, 0.6f, ramp, now, estimate, ringing)
 
     @Test fun nightOnTheClockIsTheMinimum() = assertThat(value(night = true)).isEqualTo(MIN_BACKLIGHT)
 
@@ -42,4 +42,12 @@ class WindowBrightnessTest {
 
     @Test fun rampOnlyAppliesToTheClockScreen() =
         assertThat(value(onClock = false, ramp = ramp)).isEqualTo(BacklightPolicy.BRIGHTNESS_OVERRIDE_NONE)
+
+    @Test fun aSoundAlarmsSunriseKeepsTheRingingScreenAtFullBrightness() {
+        val beforeSound = SunriseRamp(start, 10) // no brightAt: held until the ringing ends
+        assertThat(value(onClock = false, ringing = true, ramp = beforeSound, now = start.plusSeconds(600), estimate = 0.05f)).isEqualTo(1f)
+        assertThat(value(onClock = false, ringing = true, ramp = beforeSound, now = start.plusSeconds(840), estimate = 0.05f)).isEqualTo(1f)
+        // Dismissed: the sunrise is cleared and the ringing screen gives way to normal day brightness.
+        assertThat(value(onClock = true, ramp = null, now = start.plusSeconds(840))).isEqualTo(BacklightPolicy.BRIGHTNESS_OVERRIDE_NONE)
+    }
 }

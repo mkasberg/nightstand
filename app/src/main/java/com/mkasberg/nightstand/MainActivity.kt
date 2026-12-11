@@ -217,13 +217,15 @@ class MainActivity : ComponentActivity() {
         super.onStop()
     }
 
-    /** Sets the window backlight from night mode, the sunrise ramp and the screen being shown. */
+    /** Sets the window backlight from night mode, the sunrise ramp and the screen being shown (clock, ringing or settings). */
     private suspend fun applyBrightness() {
         val ticker = flow { while (true) { emit(Unit); delay(1_000) } }
-        combine(clockViewModel.uiState, container.settingsRepository.settings, onClockScreen, activeRamp, ticker) { ui, s, onClock, ramp, _ ->
+        val screen = combine(onClockScreen, container.alarmRinger.ringingAlarmId) { onClock, ringing -> onClock to (ringing != null) }
+        combine(clockViewModel.uiState, container.settingsRepository.settings, screen, activeRamp, ticker) { ui, s, (onClock, ringing), ramp, _ ->
             WindowBrightness.value(
                 onClockScreen = onClock,
                 night = ui?.night == true,
+                ringing = ringing,
                 sensorAvailable = light.available,
                 fixedBrightness = s.fallbackBrightness,
                 ramp = ramp,

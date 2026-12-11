@@ -17,7 +17,8 @@ Built for the **Echo Show 5 (2nd gen) running LineageOS 18.1**.
 - **A true night mode.** The screen goes black with the time in dim red and the backlight at its
   minimum, so it won't light up the room. It switches on at a time you choose and off at your next alarm.
 - **Gentle alarms.** Repeating or one-time alarms whose sound fades in over 90 seconds, with snooze on the volume
-  buttons and an automatic stop after 5 minutes.
+  buttons and an automatic stop after 5 minutes. A sunrise brightens the screen before the sound, so it is at
+  full brightness when the alarm rings.
 - **Silent sunrise alarms.** Instead of a sound, the screen brightens slowly from darkness over 5 to 15 minutes, reaching full brightness at the alarm time. A new install starts with one every day at 8:00 AM, which you can change or delete.
 - **Beautiful backgrounds.** 15 openly licensed landscape photos included, or point it at your own folder of
   pictures and rotate them daily or hourly.
@@ -145,8 +146,9 @@ one is 44.1 kHz mono and loops without a click. Regenerate them with:
 - Alarms use `AlarmManager.setAlarmClock` (one entry, the overall next alarm). `AlarmReceiver` starts the
   foreground `AlarmService`, which shows a full-screen-intent notification (turns the screen on over the
   lock screen) and lets `AlarmRinger` play the sound, enforce the 5-minute timeout and handle snooze/dismiss.
-- A sunrise alarm is scheduled its ramp length before the alarm time (`UpcomingAlarm.fireAt`) so it ends
-  at the alarm time.
+- A sunrise alarm, and the sunrise before a sound alarm, is scheduled its ramp length before the alarm time
+  (`UpcomingAlarm.fireAt`) so it ends at the alarm time. A sound alarm's ring is then pending in
+  `RuntimeState.snoozedUntil` like a snooze (`AlarmFiring`).
 - The sunrise ramp start is persisted in `RuntimeState`, so a restart in the middle of a ramp resumes it.
 - Ambient light switches night mode: night after 10 s at 3 lux or less, day at once at 12 lux or more,
   no change in between (`LightSwitch`, `NightModePolicy`; thresholds from the event log, see SPEC.md). Day

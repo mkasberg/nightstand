@@ -112,7 +112,7 @@ data class AlarmEditorUiState(
     fun toAlarm(): Alarm = Alarm(
         id = id, hour = hour, minute = minute, label = label.trim(), enabled = enabled,
         schedule = if (repeat) AlarmSchedule.Repeating(days) else AlarmSchedule.OneTime(date),
-        wake = if (sunrise) WakeMethod.Sunrise(rampMinutes) else WakeMethod.Sound(sound),
+        wake = if (sunrise) WakeMethod.Sunrise(rampMinutes) else WakeMethod.Sound(sound, rampMinutes),
     )
 
     companion object {
@@ -130,7 +130,10 @@ data class AlarmEditorUiState(
                 date = date, today = today,
                 sunrise = alarm.wake is WakeMethod.Sunrise,
                 sound = wakeSound ?: Alarm().wake.let { (it as WakeMethod.Sound).sound },
-                rampMinutes = (alarm.wake as? WakeMethod.Sunrise)?.rampMinutes ?: 10,
+                rampMinutes = when (val w = alarm.wake) {
+                    is WakeMethod.Sunrise -> w.rampMinutes
+                    is WakeMethod.Sound -> w.sunriseMinutes
+                },
                 fadeInSeconds = fadeInSeconds, snoozeMinutes = snoozeMinutes,
             )
         }
@@ -362,25 +365,28 @@ private fun Form(state: AlarmEditorUiState, onChange: (AlarmEditorUiState) -> Un
                     InputBox(Modifier.weight(1f)) { NsText("Fade ${state.fadeInSeconds} s", size = 15.0, color = NsMuted, maxLines = 1) }
                 }
             }
-            Field("Snooze") {
-                InputBox { NsText("${state.snoozeMinutes} minutes", size = 15.0, color = NsMuted) }
-            }
+            // The sunrise before the sound (no room for the read-only snooze length; Sounds settings has it).
+            Field("Sunrise") { RampSlider(state, onChange) }
         } else {
-            Field("Brighten over") {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.pd)) {
-                    NsText("5", size = 12.0, color = NsDim)
-                    AccentSlider(
-                        state.rampMinutes.toFloat(), { onChange(state.copy(rampMinutes = it.toInt())) },
-                        5f..15f, steps = 9, modifier = Modifier.weight(1f),
-                    )
-                    NsText("15", size = 12.0, color = NsDim)
-                    NsText("${state.rampMinutes} min", Modifier.width(52.pd), size = 15.0, weight = FontWeight.SemiBold, textAlign = TextAlign.End)
-                }
-            }
+            Field("Brighten over") { RampSlider(state, onChange) }
             Field("Afterwards") {
                 InputBox { NsText("Stay in day mode", size = 15.0, color = NsMuted) }
             }
         }
+    }
+}
+
+/** Sunrise length, 5..15 minutes: a silent alarm's ramp, or the sunrise before a sound alarm. */
+@Composable
+private fun RampSlider(state: AlarmEditorUiState, onChange: (AlarmEditorUiState) -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.pd)) {
+        NsText("5", size = 12.0, color = NsDim)
+        AccentSlider(
+            state.rampMinutes.toFloat(), { onChange(state.copy(rampMinutes = it.toInt())) },
+            5f..15f, steps = 9, modifier = Modifier.weight(1f),
+        )
+        NsText("15", size = 12.0, color = NsDim)
+        NsText("${state.rampMinutes} min", Modifier.width(52.pd), size = 15.0, weight = FontWeight.SemiBold, textAlign = TextAlign.End)
     }
 }
 

@@ -80,10 +80,16 @@ sealed interface AlarmSchedule {
 /** How an [Alarm] wakes the user. */
 @Serializable
 sealed interface WakeMethod {
-    /** Rings [sound] with a volume fade-in. */
+    /**
+     * Rings [sound] with a volume fade-in. A sunrise of [sunriseMinutes] (5..15; values outside are clamped)
+     * runs before it, so the screen is at full brightness when the alarm rings.
+     */
     @Serializable
     @SerialName("sound")
-    data class Sound(val sound: AlarmSound) : WakeMethod
+    data class Sound(val sound: AlarmSound, val sunriseMinutes: Int = Sunrise.DEFAULT_RAMP_MINUTES) : WakeMethod {
+        /** [sunriseMinutes] clamped to [Sunrise.MIN_RAMP_MINUTES]..[Sunrise.MAX_RAMP_MINUTES]. */
+        val clampedSunriseMinutes: Int get() = sunriseMinutes.coerceIn(Sunrise.MIN_RAMP_MINUTES, Sunrise.MAX_RAMP_MINUTES)
+    }
 
     /**
      * Silent sunrise: the day screen starts at 10% light and brightens linearly over [rampMinutes]
@@ -92,11 +98,12 @@ sealed interface WakeMethod {
      */
     @Serializable
     @SerialName("sunrise")
-    data class Sunrise(val rampMinutes: Int = 10) : WakeMethod {
+    data class Sunrise(val rampMinutes: Int = DEFAULT_RAMP_MINUTES) : WakeMethod {
         /** [rampMinutes] clamped to [MIN_RAMP_MINUTES]..[MAX_RAMP_MINUTES]. */
         val clampedRampMinutes: Int get() = rampMinutes.coerceIn(MIN_RAMP_MINUTES, MAX_RAMP_MINUTES)
 
         companion object {
+            const val DEFAULT_RAMP_MINUTES = 10
             const val MIN_RAMP_MINUTES = 5
             const val MAX_RAMP_MINUTES = 15
         }

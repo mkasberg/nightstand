@@ -378,6 +378,19 @@ class ClockViewModelTest {
             .isEqualTo(Instant.parse("2026-11-24T07:21:00Z"))
     }
 
+    @Test fun lightComingOnDuringASoundAlarmsSunriseKeepsItsHold() = env.test {
+        val saved = SunriseRampState(Instant.parse("2026-11-24T06:50:00Z"), 10, ringAlarmId = "a")
+        env.runtime.update { it.copy(lightMode = NightMode.NIGHT, sunrise = saved) }
+        val vm = vm("2026-11-24T07:01:00Z")
+        runCurrent()
+        vm.onSunriseRamp(SunriseRamp(saved.startAt, 10))
+        vm.onLux(14f)
+        runCurrent()
+        val state = env.runtime.get()
+        assertThat(state.lightMode).isEqualTo(NightMode.DAY)
+        assertThat(state.sunrise).isEqualTo(saved)
+    }
+
     @Test fun nightModeDuringASunriseLastsUntilAnEarlierSoundAlarm() = env.test {
         env.alarms.add(daily730)
         env.alarms.add(Alarm(id = "s", hour = 7, minute = 0, wake = WakeMethod.Sunrise(10)))
@@ -387,7 +400,8 @@ class ClockViewModelTest {
         runCurrent()
         vm.toggleNightMode()
         runCurrent()
-        assertThat(env.runtime.get().nightOverride!!.until).isEqualTo(Instant.parse("2026-11-24T07:30:00Z"))
+        // The 7:30 sound alarm fires when its 10-minute sunrise starts.
+        assertThat(env.runtime.get().nightOverride!!.until).isEqualTo(Instant.parse("2026-11-24T07:20:00Z"))
     }
 
     @Test fun swipeSavesTheNextSingleBundledPicture() = env.test {

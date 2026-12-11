@@ -53,8 +53,9 @@ class NextAlarmCalculatorTest {
 
     @Test fun oneTimeFuturePastAndNow() {
         val a = Alarm(hour = 7, minute = 0, schedule = AlarmSchedule.OneTime(LocalDate.of(2026, 11, 24)))
-        assertThat(NextAlarmCalculator.nextOccurrence(a, at("2026-11-24T06:59"))).isEqualTo(at("2026-11-24T07:00"))
-        assertThat(NextAlarmCalculator.nextOccurrence(a, at("2026-11-24T07:00"))).isNull()
+        // A sound alarm fires at the start of its 10-minute sunrise.
+        assertThat(NextAlarmCalculator.nextOccurrence(a, at("2026-11-24T06:49"))).isEqualTo(at("2026-11-24T07:00"))
+        assertThat(NextAlarmCalculator.nextOccurrence(a, at("2026-11-24T06:50"))).isNull()
         assertThat(NextAlarmCalculator.nextOccurrence(a, at("2026-11-25T00:00"))).isNull()
         assertThat(NextAlarmCalculator.nextOccurrence(a.copy(enabled = false), at("2026-11-23T00:00"))).isNull()
     }
@@ -112,7 +113,7 @@ class NextAlarmCalculatorTest {
 
     @Test fun scheduleBeatsLaterSnooze() {
         val a = rep(7, 0, TUESDAY, WEDNESDAY)
-        val now = at("2026-11-24T06:55")
+        val now = at("2026-11-24T06:45")
         val sn = at("2026-11-24T07:30").toInstant()
         val up = NextAlarmCalculator.nextForAlarm(a, now, snoozes = mapOf("a" to sn))!!
         assertThat(up.isSnooze).isFalse()
@@ -179,9 +180,18 @@ class NextAlarmCalculatorTest {
     }
 
     @Test fun anEarlierSunriseStartBeatsAnEarlierAlarmTime() {
-        val sound = rep(6, 50, TUESDAY, id = "sound")
+        val sound = rep(6, 58, TUESDAY, id = "sound") // its sunrise starts at 6:48
         val sunrise = rep(7, 0, TUESDAY, id = "sunrise").copy(wake = WakeMethod.Sunrise(15))
         assertThat(NextAlarmCalculator.next(listOf(sound, sunrise), at("2026-11-24T06:00"))!!.alarm.id).isEqualTo("sunrise")
+    }
+
+    @Test fun aSoundAlarmFiresItsSunriseLengthBeforeTheAlarmTime() {
+        val a = rep(7, 0, TUESDAY).copy(wake = WakeMethod.Sound(Alarm().let { (it.wake as WakeMethod.Sound).sound }, sunriseMinutes = 15))
+        val up = NextAlarmCalculator.next(listOf(a), at("2026-11-24T06:00"))!!
+        assertThat(up.triggerAt).isEqualTo(at("2026-11-24T07:00"))
+        assertThat(up.fireAt).isEqualTo(at("2026-11-24T06:45"))
+        assertThat(NextAlarmCalculator.leadTime(a.copy(wake = WakeMethod.Sound(Alarm().let { (it.wake as WakeMethod.Sound).sound }, 1))))
+            .isEqualTo(java.time.Duration.ofMinutes(5))
     }
 
     @Test fun aSnoozeIsNotShiftedEarly() {

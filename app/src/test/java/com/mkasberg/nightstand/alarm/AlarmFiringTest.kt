@@ -3,9 +3,11 @@ package com.mkasberg.nightstand.alarm
 import com.google.common.truth.Truth.assertThat
 import com.mkasberg.nightstand.model.Alarm
 import com.mkasberg.nightstand.model.AlarmSchedule
+import com.mkasberg.nightstand.model.AlarmSound
 import com.mkasberg.nightstand.model.NightOverride
 import com.mkasberg.nightstand.model.NightOverrideMode
 import com.mkasberg.nightstand.model.RuntimeState
+import com.mkasberg.nightstand.model.SunriseRampState
 import com.mkasberg.nightstand.model.WakeMethod
 import com.mkasberg.nightstand.night.NightMode
 import org.junit.Test
@@ -14,20 +16,50 @@ import java.time.LocalDate
 
 class AlarmFiringTest {
     private val now = Instant.parse("2026-11-25T14:00:00Z")
+    private val sound = AlarmSound.Bundled("default")
 
     @Test fun soundAlarmRingsAndForcesDay() {
         val a = Alarm(id = "a")
-        val r = AlarmFiring.fire(a, false, RuntimeState(nightOverride = NightOverride.forceNight(now, null)), now)
+        val r = AlarmFiring.fire(a, true, RuntimeState(nightOverride = NightOverride.forceNight(now, null)), now)
         assertThat(r.plan).isInstanceOf(AlarmFiring.Plan.Ring::class.java)
         assertThat(r.runtime.nightOverride!!.mode).isEqualTo(NightOverrideMode.FORCED_DAY)
         assertThat(r.alarm!!.enabled).isTrue()
     }
 
-    @Test fun oneTimeAlarmSwitchesItselfOff() {
+    @Test fun soundAlarmStartsItsSunriseAndRingsAtTheAlarmTime() {
+        val a = Alarm(id = "a", wake = WakeMethod.Sound(sound, sunriseMinutes = 12))
+        val r = AlarmFiring.fire(a, false, RuntimeState(nightOverride = NightOverride.forceDay(now.minusSeconds(3600)), lightMode = NightMode.DAY), now)
+        val plan = r.plan as AlarmFiring.Plan.Sunrise
+        assertThat(plan.ramp).isEqualTo(SunriseRampState(now, 12, brightAt = null, ringAlarmId = "a"))
+        assertThat(r.runtime.sunrise).isEqualTo(plan.ramp)
+        assertThat(r.runtime.snoozedUntil).containsExactly("a", now.plusSeconds(12 * 60))
+        assertThat(r.runtime.nightOverride).isNull()
+    }
+
+    @Test fun soundAlarmRingsOnTheMinuteWhenItsSunriseStartsLate() {
+        val a = Alarm(id = "a", wake = WakeMethod.Sound(sound, sunriseMinutes = 10))
+        val r = AlarmFiring.fire(a, false, RuntimeState(), now.plusSeconds(7))
+        assertThat(r.runtime.snoozedUntil).containsExactly("a", now.plusSeconds(600))
+    }
+
+    @Test fun soundAlarmDuringAForcedNightSkipsTheSunriseButStillRings() {
+        val night = NightOverride.forceNight(now.minusSeconds(60), now.plusSeconds(3600))
+        val r = AlarmFiring.fire(Alarm(id = "a"), false, RuntimeState(nightOverride = night), now)
+        assertThat(r.plan).isInstanceOf(AlarmFiring.Plan.SunriseSuppressed::class.java)
+        assertThat(r.runtime.sunrise).isNull()
+        assertThat(r.runtime.nightOverride).isEqualTo(night)
+        assertThat(r.runtime.snoozedUntil).containsExactly("a", now.plusSeconds(600))
+    }
+
+    @Test fun oneTimeAlarmSwitchesItselfOffAndStillRingsAfterItsSunrise() {
         val a = Alarm(id = "o", schedule = AlarmSchedule.OneTime(LocalDate.of(2026, 11, 25)))
         val r = AlarmFiring.fire(a, false, RuntimeState(), now)
         assertThat(r.alarm!!.enabled).isFalse()
-        assertThat(r.plan).isInstanceOf(AlarmFiring.Plan.Ring::class.java)
+        assertThat(r.plan).isInstanceOf(AlarmFiring.Plan.Sunrise::class.java)
+        val ring = AlarmFiring.fire(r.alarm, true, r.runtime, now.plusSeconds(600))
+        assertThat(ring.plan).isInstanceOf(AlarmFiring.Plan.Ring::class.java)
+        assertThat(ring.runtime.snoozedUntil).isEmpty()
+        assertThat(ring.runtime.sunrise).isEqualTo(r.runtime.sunrise) // full brightness while it rings
     }
 
     @Test fun firingConsumesTheSnooze() {
