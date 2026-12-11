@@ -103,6 +103,14 @@ class AlarmStateMachineTest {
         assertThat(AlarmStateMachine.endRingSunrise("r", silent)).isEqualTo(silent)
     }
 
+    @Test fun snoozeKeepsTheSunriseButDismissAndTimeoutEndIt() {
+        val st = RuntimeState(sunrise = SunriseRampState(Instant.EPOCH, 10, ringAlarmId = "r"))
+        val now = Instant.parse("2026-11-24T14:00:00Z")
+        assertThat(AlarmStateMachine.snooze("r", now, 9, st).sunrise).isEqualTo(st.sunrise)
+        assertThat(AlarmStateMachine.dismiss("r", st).sunrise).isNull()
+        assertThat(AlarmStateMachine.timeout("r", st).sunrise).isNull()
+    }
+
     @Test fun dismissNextDuringASoundAlarmsSunriseEndsIt() {
         val now = at("2026-11-24T06:55")
         val st = RuntimeState(

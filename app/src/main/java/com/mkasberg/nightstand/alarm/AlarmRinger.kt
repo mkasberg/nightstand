@@ -99,10 +99,7 @@ class AlarmRinger(
         scope.launch { finish(alarmId, "dismissed") { AlarmStateMachine.dismiss(alarmId, it) } }
     }
 
-    /**
-     * Stops sound and service, applies [transition] with day mode forced and the sunrise before the ring
-     * ended, persists and reschedules.
-     */
+    /** Stops sound and service, applies [transition] with day mode forced, persists and reschedules. */
     private suspend fun finish(alarmId: String, what: String, transition: (com.mkasberg.nightstand.model.RuntimeState) -> com.mkasberg.nightstand.model.RuntimeState) {
         stopSound()
         _ringingAlarmId.value = null
@@ -110,9 +107,7 @@ class AlarmRinger(
         val now = clock.instant()
         val label = alarms.getAll().firstOrNull { it.id == alarmId }?.describe() ?: alarmId
         eventLog.log("alarm", "$label $what")
-        runtime.update {
-            AlarmStateMachine.endRingSunrise(alarmId, transition(it)).copy(nightOverride = NightOverride.forceDay(now, "alarm $label $what"))
-        }
+        runtime.update { transition(it).copy(nightOverride = NightOverride.forceDay(now, "alarm $label $what")) }
         scheduler.rescheduleNow()
     }
 
