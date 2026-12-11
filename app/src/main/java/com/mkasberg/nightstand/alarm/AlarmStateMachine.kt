@@ -25,16 +25,19 @@ object AlarmStateMachine {
         return FireResult(updated, state.withoutSnooze(alarm.id))
     }
 
-    /** Snooze: ring again at now + [snoozeMinutes]. */
+    /** Snooze: ring again at now + [snoozeMinutes]. A sunrise before the alarm keeps the screen bright. */
     fun snooze(alarmId: String, now: Instant, snoozeMinutes: Int, state: RuntimeState): RuntimeState =
         state.copy(snoozedUntil = state.snoozedUntil + (alarmId to now.plus(Duration.ofMinutes(snoozeMinutes.toLong()))))
 
-    /** Dismiss: clears the snooze. A repeating alarm keeps its schedule. */
-    fun dismiss(alarmId: String, state: RuntimeState): RuntimeState = state.withoutSnooze(alarmId)
+    /**
+     * Dismiss: clears the snooze and ends the sunrise before the alarm, so the screen goes back to normal day
+     * brightness. A repeating alarm keeps its schedule.
+     */
+    fun dismiss(alarmId: String, state: RuntimeState): RuntimeState = endRingSunrise(alarmId, state.withoutSnooze(alarmId))
 
     /**
-     * The alarm stopped ringing (dismissed, snoozed or timed out): end the sunrise held for it, so the screen
-     * goes back to normal day brightness.
+     * End the sunrise held for [alarmId]'s ring (on dismiss, timeout, "Dismiss next" or switching it off), so
+     * the screen goes back to normal day brightness. A snooze keeps it.
      */
     fun endRingSunrise(alarmId: String, state: RuntimeState): RuntimeState =
         if (state.sunrise?.ringAlarmId == alarmId) state.copy(sunrise = null) else state

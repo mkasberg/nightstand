@@ -129,7 +129,8 @@ data class RuntimeState(
  * said day during it, which ends its full-brightness hold (see `SunriseRamp`).
  *
  * [ringAlarmId] is set for the sunrise before a sound alarm: its full-brightness hold ignores the room's light
- * and lasts until that alarm stops ringing (dismissed, snoozed or timed out), or is switched off or skipped.
+ * and lasts through snoozes until that alarm is dismissed or times out, or is switched off or skipped (at most
+ * `SunriseRamp.MAX_HOLD` after the alarm time, like a silent sunrise).
  */
 @Serializable
 data class SunriseRampState(
