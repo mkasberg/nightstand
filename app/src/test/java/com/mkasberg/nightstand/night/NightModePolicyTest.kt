@@ -35,12 +35,13 @@ class NightModePolicyTest {
     @Test fun forceNightHoldsUntilTheNextAlarmWhateverTheLight() {
         val now = at("2026-11-24T20:00")
         val o = policy.forceNight(now, alarmAfter(daily630), "Night mode now")
-        assertThat(o.until).isEqualTo(at("2026-11-25T06:30").toInstant())
-        assertThat(decide("2026-11-25T06:29", NightMode.DAY, o).mode).isEqualTo(NightMode.NIGHT)
-        val after = decide("2026-11-25T06:30", NightMode.DAY, o)
+        // Until the alarm fires: the start of the 6:30 sound alarm's 10-minute sunrise.
+        assertThat(o.until).isEqualTo(at("2026-11-25T06:20").toInstant())
+        assertThat(decide("2026-11-25T06:19", NightMode.DAY, o).mode).isEqualTo(NightMode.NIGHT)
+        val after = decide("2026-11-25T06:20", NightMode.DAY, o)
         assertThat(after.mode).isEqualTo(NightMode.DAY)
         assertThat(after.overrideExpired).isTrue()
-        assertThat(decide("2026-11-25T06:30", NightMode.NIGHT, o).mode).isEqualTo(NightMode.NIGHT)
+        assertThat(decide("2026-11-25T06:20", NightMode.NIGHT, o).mode).isEqualTo(NightMode.NIGHT)
     }
 
     @Test fun forceNightWithoutAlarmHasNoEnd() {

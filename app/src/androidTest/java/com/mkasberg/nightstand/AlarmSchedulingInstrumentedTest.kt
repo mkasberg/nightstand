@@ -40,8 +40,10 @@ class AlarmSchedulingInstrumentedTest {
 
     @After fun cleanUp() = clean()
 
+    /** An alarm whose system alarm (its sunrise's start) goes off in about a minute. */
     private fun inAMinute(id: String, wake: WakeMethod = Alarm().wake): Alarm {
-        val t = ZonedDateTime.now(container.clock).plusMinutes(1)
+        val lead = com.mkasberg.nightstand.alarm.NextAlarmCalculator.leadTime(Alarm(wake = wake))
+        val t = ZonedDateTime.now(container.clock).plusMinutes(1).plus(lead)
         return Alarm(id = id, hour = t.hour, minute = t.minute, wake = wake, schedule = AlarmSchedule.Repeating())
     }
 

@@ -25,13 +25,21 @@ class AlarmSchedulingTest {
     @Test fun picksTheEarliestOfSeveralAlarms() {
         val t = AlarmScheduling.target(listOf(daily("late", 9), daily("early", 6, 30)), RuntimeState(), now)!!
         assertThat(t.alarmId).isEqualTo("early")
-        assertThat(t.triggerAt).isEqualTo(ZonedDateTime.of(2026, 11, 25, 6, 30, 0, 0, zone).toInstant())
+        // A sound alarm's sunrise starts 10 minutes (the default) before it rings.
+        assertThat(t.triggerAt).isEqualTo(ZonedDateTime.of(2026, 11, 25, 6, 20, 0, 0, zone).toInstant())
         assertThat(t.isSnooze).isFalse()
     }
 
     @Test fun aSunriseIsScheduledToEndAtTheAlarmTime() {
         val t = AlarmScheduling.target(listOf(daily("s", 7).copy(wake = WakeMethod.Sunrise(12))), RuntimeState(), now)!!
         assertThat(t.triggerAt).isEqualTo(ZonedDateTime.of(2026, 11, 25, 6, 48, 0, 0, zone).toInstant())
+    }
+
+    @Test fun aSoundAlarmIsScheduledForTheStartOfItsSunrise() {
+        val a = daily("a", 7).copy(wake = WakeMethod.Sound(Alarm().let { (it.wake as WakeMethod.Sound).sound }, sunriseMinutes = 5))
+        val t = AlarmScheduling.target(listOf(a), RuntimeState(), now)!!
+        assertThat(t.triggerAt).isEqualTo(ZonedDateTime.of(2026, 11, 25, 6, 55, 0, 0, zone).toInstant())
+        assertThat(t.isSnooze).isFalse()
     }
 
     @Test fun disabledAlarmsAreNotScheduled() {
@@ -48,7 +56,7 @@ class AlarmSchedulingTest {
     @Test fun aSkippedOccurrenceMovesToTheFollowingOne() {
         val skipped = ZonedDateTime.of(2026, 11, 25, 7, 0, 0, 0, zone).toInstant()
         val t = AlarmScheduling.target(listOf(daily("a", 7)), RuntimeState(skippedOccurrences = mapOf("a" to skipped)), now)!!
-        assertThat(t.triggerAt).isEqualTo(ZonedDateTime.of(2026, 11, 26, 7, 0, 0, 0, zone).toInstant())
+        assertThat(t.triggerAt).isEqualTo(ZonedDateTime.of(2026, 11, 26, 6, 50, 0, 0, zone).toInstant())
     }
 
     @Test fun oneTimeAlarmInThePastIsDropped() {
@@ -59,7 +67,7 @@ class AlarmSchedulingTest {
     @Test fun weekdayAlarmSkipsTheWeekend() {
         val a = Alarm(id = "w", schedule = AlarmSchedule.Repeating(setOf(DayOfWeek.MONDAY)))
         val t = AlarmScheduling.target(listOf(a), RuntimeState(), now)!!
-        assertThat(t.triggerAt).isEqualTo(ZonedDateTime.of(2026, 11, 30, 7, 0, 0, 0, zone).toInstant())
+        assertThat(t.triggerAt).isEqualTo(ZonedDateTime.of(2026, 11, 30, 6, 50, 0, 0, zone).toInstant())
     }
 
     @Test fun staleSnoozeInThePastIsIgnored() {

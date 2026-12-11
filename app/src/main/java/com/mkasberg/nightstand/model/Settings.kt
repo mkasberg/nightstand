@@ -118,7 +118,7 @@ data class RuntimeState(
     /** Alarm id to the instant its snooze ends. */
     val snoozedUntil: Map<String, @Serializable(with = InstantMillisSerializer::class) Instant> = emptyMap(),
     val nightOverride: NightOverride? = null,
-    /** The silent sunrise that started most recently; lets a restarted process resume a ramp in progress. */
+    /** The sunrise that started most recently; lets a restarted process resume a ramp in progress. */
     val sunrise: SunriseRampState? = null,
     /** The mode the room's light last switched to (see `LightSwitch`); null before the first switch. */
     val lightMode: NightMode? = null,
@@ -127,10 +127,14 @@ data class RuntimeState(
 /**
  * A sunrise ramp that started at [startAt] and lasts [rampMinutes]; [brightAt] is when the room's light first
  * said day during it, which ends its full-brightness hold (see `SunriseRamp`).
+ *
+ * [ringAlarmId] is set for the sunrise before a sound alarm: its full-brightness hold ignores the room's light
+ * and lasts until that alarm stops ringing (dismissed, snoozed or timed out), or is switched off or skipped.
  */
 @Serializable
 data class SunriseRampState(
     @Serializable(with = InstantMillisSerializer::class) val startAt: Instant,
     val rampMinutes: Int,
     @Serializable(with = InstantMillisSerializer::class) val brightAt: Instant? = null,
+    val ringAlarmId: String? = null,
 )

@@ -32,19 +32,27 @@ object AlarmStateMachine {
     /** Dismiss: clears the snooze. A repeating alarm keeps its schedule. */
     fun dismiss(alarmId: String, state: RuntimeState): RuntimeState = state.withoutSnooze(alarmId)
 
+    /**
+     * The alarm stopped ringing (dismissed, snoozed or timed out): end the sunrise held for it, so the screen
+     * goes back to normal day brightness.
+     */
+    fun endRingSunrise(alarmId: String, state: RuntimeState): RuntimeState =
+        if (state.sunrise?.ringAlarmId == alarmId) state.copy(sunrise = null) else state
+
     /** True when an alarm that started ringing at [ringStart] has been unanswered for the 5-minute timeout. */
     fun hasTimedOut(ringStart: Instant, now: Instant): Boolean = !now.isBefore(ringStart.plus(RING_TIMEOUT))
 
     /** Unanswered for 5 minutes counts as dismissed. */
     fun timeout(alarmId: String, state: RuntimeState): RuntimeState = dismiss(alarmId, state)
 
-    /** The user switched the alarm off or deleted it: forget its snooze and skip. */
+    /** The user switched the alarm off or deleted it: forget its snooze, skip and the sunrise before its ring. */
     fun onDisabled(alarmId: String, state: RuntimeState): RuntimeState =
-        state.withoutSnooze(alarmId).copy(skippedOccurrences = state.skippedOccurrences - alarmId)
+        endRingSunrise(alarmId, state.withoutSnooze(alarmId).copy(skippedOccurrences = state.skippedOccurrences - alarmId))
 
     /**
      * "Dismiss next": cancels the overall next alarm. If that is a scheduled occurrence its instant is
      * recorded as skipped (and its snooze cleared); if it is a snooze wake-up only the snooze is cleared.
+     * Skipping the ring of a sound alarm whose sunrise is running also ends that sunrise.
      * Returns the new state and the alarm that was dismissed, or null if there is no next alarm.
      */
     fun dismissNext(
@@ -53,7 +61,7 @@ object AlarmStateMachine {
         state: RuntimeState,
     ): Pair<RuntimeState, UpcomingAlarm>? {
         val next = NextAlarmCalculator.next(alarms, now, state.skippedOccurrences, state.snoozedUntil) ?: return null
-        val cleared = state.withoutSnooze(next.alarm.id)
+        val cleared = endRingSunrise(next.alarm.id, state.withoutSnooze(next.alarm.id))
         val updated = if (next.isSnooze) cleared
         else cleared.copy(skippedOccurrences = cleared.skippedOccurrences + (next.alarm.id to next.triggerAt.toInstant()))
         return updated to next

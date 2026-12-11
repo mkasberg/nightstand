@@ -298,8 +298,8 @@ class ClockViewModel(
     private fun decide(i: Inputs) = nightPolicy.decide(i.now.toInstant(), i.runtime.nightOverride, i.runtime.lightMode)
 
     /**
-     * Saves the mode the light switched to. Switching to day during a sunrise also records when, which ends
-     * its full-brightness hold.
+     * Saves the mode the light switched to. Switching to day during a silent sunrise also records when, which
+     * ends its full-brightness hold (a sound alarm's sunrise holds until the ringing ends).
      */
     private fun saveLightMode(mode: NightMode) {
         if (savedLightMode == mode) return
@@ -309,7 +309,7 @@ class ClockViewModel(
             runtimeRepository.update { cur ->
                 val sunrise = cur.sunrise
                 val bright = sunrise?.takeIf {
-                    mode == NightMode.DAY && it.brightAt == null &&
+                    mode == NightMode.DAY && it.brightAt == null && it.ringAlarmId == null &&
                         !SunriseRamp(it.startAt, it.rampMinutes).isFinished(now)
                 }?.copy(brightAt = now)
                 cur.copy(lightMode = mode, sunrise = bright ?: sunrise)

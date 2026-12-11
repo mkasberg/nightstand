@@ -45,8 +45,10 @@ class ManualSeedTool {
             container.alarmRepository.getAll().forEach { container.alarmRepository.delete(it.id) }
             container.runtimeStateRepository.update { com.mkasberg.nightstand.model.RuntimeState() }
         }
-        val t = ZonedDateTime.now(container.clock).plusMinutes((args.getString("minutes") ?: "2").toLong())
         val wake = if (args.getString("wake") == "sunrise") WakeMethod.Sunrise(5) else Alarm().wake
+        // Fires (its sunrise starts) after "minutes"; it rings or ends its sunrise the lead time later.
+        val lead = com.mkasberg.nightstand.alarm.NextAlarmCalculator.leadTime(Alarm(wake = wake))
+        val t = ZonedDateTime.now(container.clock).plusMinutes((args.getString("minutes") ?: "2").toLong()).plus(lead)
         container.alarmRepository.add(Alarm(hour = t.hour, minute = t.minute, label = "E2E", wake = wake, schedule = AlarmSchedule.Repeating()))
         container.alarmScheduler.rescheduleNow()
     }
