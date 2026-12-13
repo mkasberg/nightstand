@@ -83,6 +83,7 @@ class AlarmRinger(
         timeoutJob = scope.launch {
             delay(AlarmStateMachine.RING_TIMEOUT.toMillis())
             Log.i(TAG, "ring timeout for $alarmId")
+            timeoutJob = null // finish() must not cancel this job, which is the one running it
             finish(alarmId, "timed out") { AlarmStateMachine.timeout(alarmId, it) }
         }
     }
@@ -99,15 +100,21 @@ class AlarmRinger(
         scope.launch { finish(alarmId, "dismissed") { AlarmStateMachine.dismiss(alarmId, it) } }
     }
 
-    /** Stops sound and service, applies [transition] with day mode forced, persists and reschedules. */
+    /**
+     * Stops sound and service, applies [transition] with day mode forced, persists and reschedules. Ringing
+     * ends only once a snooze is saved, so the ringing screen goes straight from ringing to snoozed.
+     */
     private suspend fun finish(alarmId: String, what: String, transition: (com.mkasberg.nightstand.model.RuntimeState) -> com.mkasberg.nightstand.model.RuntimeState) {
         stopSound()
-        _ringingAlarmId.value = null
         context.stopService(Intent(context, AlarmService::class.java))
         val now = clock.instant()
         val label = alarms.getAll().firstOrNull { it.id == alarmId }?.describe() ?: alarmId
         eventLog.log("alarm", "$label $what")
-        runtime.update { transition(it).copy(nightOverride = NightOverride.forceDay(now, "alarm $label $what")) }
+        try {
+            runtime.update { transition(it).copy(nightOverride = NightOverride.forceDay(now, "alarm $label $what")) }
+        } finally {
+            _ringingAlarmId.value = null
+        }
         scheduler.rescheduleNow()
     }
 

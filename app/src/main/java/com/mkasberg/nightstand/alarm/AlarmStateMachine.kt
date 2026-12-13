@@ -25,9 +25,15 @@ object AlarmStateMachine {
         return FireResult(updated, state.withoutSnooze(alarm.id))
     }
 
-    /** Snooze: ring again at now + [snoozeMinutes]. A sunrise before the alarm keeps the screen bright. */
+    /**
+     * Snooze: ring again at now + [snoozeMinutes], and mark it as snoozed so the ringing screen stays up.
+     * A sunrise before the alarm keeps the screen bright.
+     */
     fun snooze(alarmId: String, now: Instant, snoozeMinutes: Int, state: RuntimeState): RuntimeState =
-        state.copy(snoozedUntil = state.snoozedUntil + (alarmId to now.plus(Duration.ofMinutes(snoozeMinutes.toLong()))))
+        state.copy(
+            snoozedUntil = state.snoozedUntil + (alarmId to now.plus(Duration.ofMinutes(snoozeMinutes.toLong()))),
+            snoozedAlarms = state.snoozedAlarms + alarmId,
+        )
 
     /**
      * Dismiss: clears the snooze and ends the sunrise before the alarm, so the screen goes back to normal day
@@ -70,5 +76,5 @@ object AlarmStateMachine {
         return updated to next
     }
 
-    private fun RuntimeState.withoutSnooze(id: String) = copy(snoozedUntil = snoozedUntil - id)
+    private fun RuntimeState.withoutSnooze(id: String) = copy(snoozedUntil = snoozedUntil - id, snoozedAlarms = snoozedAlarms - id)
 }

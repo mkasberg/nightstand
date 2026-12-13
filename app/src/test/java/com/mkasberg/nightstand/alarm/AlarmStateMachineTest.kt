@@ -33,6 +33,16 @@ class AlarmStateMachineTest {
         assertThat(st.snoozedUntil["r"]).isEqualTo(Instant.parse("2026-11-24T14:09:00Z"))
     }
 
+    @Test fun snoozeIsMarkedAsASnoozeUntilDismissedFiredOrSwitchedOff() {
+        val now = Instant.parse("2026-11-24T14:00:00Z")
+        val st = AlarmStateMachine.snooze("r", now, 9, RuntimeState())
+        assertThat(st.snoozedAlarms).containsExactly("r")
+        assertThat(AlarmStateMachine.dismiss("r", st).snoozedAlarms).isEmpty()
+        assertThat(AlarmStateMachine.onFire(rep, st).state.snoozedAlarms).isEmpty()
+        assertThat(AlarmStateMachine.onDisabled("r", st).snoozedAlarms).isEmpty()
+        assertThat(AlarmStateMachine.dismissNext(listOf(rep), at("2026-11-24T07:00"), st)!!.first.snoozedAlarms).isEmpty()
+    }
+
     @Test fun snoozeAgainReplaces() {
         val st1 = AlarmStateMachine.snooze("r", Instant.parse("2026-11-24T14:00:00Z"), 9, RuntimeState())
         val st2 = AlarmStateMachine.snooze("r", Instant.parse("2026-11-24T14:09:00Z"), 9, st1)

@@ -117,6 +117,11 @@ data class RuntimeState(
     val skippedOccurrences: Map<String, @Serializable(with = InstantMillisSerializer::class) Instant> = emptyMap(),
     /** Alarm id to the instant its snooze ends. */
     val snoozedUntil: Map<String, @Serializable(with = InstantMillisSerializer::class) Instant> = emptyMap(),
+    /**
+     * Alarms whose entry in [snoozedUntil] is a snooze the user chose, as opposed to the ring pending after
+     * a sound alarm's sunrise. While one is snoozed the ringing screen stays up so it can be dismissed.
+     */
+    val snoozedAlarms: Set<String> = emptySet(),
     val nightOverride: NightOverride? = null,
     /** The sunrise that started most recently; lets a restarted process resume a ramp in progress. */
     val sunrise: SunriseRampState? = null,

@@ -69,6 +69,16 @@ class MenuRingingScreenshotTest {
     }
 
     @Test
+    fun ringingSnoozed() {
+        val bg = Fixtures.background("kearsarge-pinnacles-stars")
+        paparazzi.snapshot {
+            NightstandTheme {
+                RingingScreen(RingingUiState("Work days · Blippy Trance", Fixtures.time12(6, 34), 9, snoozedUntil = "6:39 AM"), bg, {}, {})
+            }
+        }
+    }
+
+    @Test
     fun weatherIconGallery() = paparazzi.snapshot {
         NightstandTheme {
             Column(Modifier.fillMaxSize().background(Color(0xFF3A4A6A)).padding(16.dp)) {

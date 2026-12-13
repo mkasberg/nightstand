@@ -60,13 +60,19 @@ data class RingingUiState(
     val title: String,
     val time: TimeText,
     val snoozeMinutes: Int,
+    /** "6:39 AM" while the alarm is snoozed until then; null while it rings. */
+    val snoozedUntil: String? = null,
 )
 
 private val RingShadow = Shadow(Color.Black.copy(alpha = 0.45f), Offset(0f, 1.5f), 4f)
 private val DismissBg = Color(0xFFF2A65A)
 private val DismissInk = Color(0xFF2A1606)
 
-/** The ringing screen. Ringing keeps its own colors; it does not follow the menu accent. */
+/**
+ * The ringing screen, shown while an alarm rings and while it is snoozed. Snoozed, the Snooze button becomes
+ * a card saying when it rings again, and Dismiss cancels the snooze. Ringing keeps its own colors; it does not
+ * follow the menu accent.
+ */
 @Composable
 fun RingingScreen(
     state: RingingUiState,
@@ -100,14 +106,20 @@ fun RingingScreen(
             Modifier.align(Alignment.BottomCenter).padding(bottom = 58.pd),
             horizontalArrangement = Arrangement.spacedBy(28.pd),
         ) {
-            BigButton(
-                "Snooze", "${state.snoozeMinutes} minutes", onSnooze,
-                bg = Color.White.copy(alpha = 0.16f), fg = Color.White, border = Color.White.copy(alpha = 0.38f),
-            )
+            val snoozedUntil = state.snoozedUntil
+            if (snoozedUntil == null) {
+                BigButton(
+                    "Snooze", "${state.snoozeMinutes} minutes", onSnooze,
+                    bg = Color.White.copy(alpha = 0.16f), fg = Color.White, border = Color.White.copy(alpha = 0.38f),
+                )
+            } else {
+                // Not a button: snoozing again would only push the alarm later.
+                BigButton("Snoozed", "Rings at $snoozedUntil", null, bg = Color.Black.copy(alpha = 0.28f), fg = Color.White, border = Color.White.copy(alpha = 0.22f))
+            }
             BigButton("Dismiss", "Stop alarm", onDismiss, bg = DismissBg, fg = DismissInk, border = null)
         }
         Text(
-            "Volume buttons also snooze",
+            if (state.snoozedUntil == null) "Volume buttons also snooze" else "Dismiss to cancel the snooze",
             Modifier.align(Alignment.BottomCenter).padding(bottom = 18.pd).fillMaxWidth(),
             style = TextStyle(color = Color.White.copy(alpha = 0.78f), fontSize = 14.ps, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center),
         )
@@ -115,7 +127,7 @@ fun RingingScreen(
 }
 
 @Composable
-private fun BigButton(label: String, sub: String, onClick: () -> Unit, bg: Color, fg: Color, border: Color?) {
+private fun BigButton(label: String, sub: String, onClick: (() -> Unit)?, bg: Color, fg: Color, border: Color?) {
     val shape = RoundedCornerShape(28.pd)
     Column(
         Modifier
@@ -124,7 +136,7 @@ private fun BigButton(label: String, sub: String, onClick: () -> Unit, bg: Color
             .clip(shape)
             .background(bg)
             .then(if (border != null) Modifier.border(1.5.dp, border, shape) else Modifier)
-            .clickable(role = Role.Button, onClick = onClick),
+            .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {

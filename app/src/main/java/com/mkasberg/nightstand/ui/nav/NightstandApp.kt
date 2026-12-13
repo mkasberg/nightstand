@@ -15,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mkasberg.nightstand.AppContainer
+import com.mkasberg.nightstand.alarm.AlarmTakeover
 import com.mkasberg.nightstand.model.Settings
 import com.mkasberg.nightstand.ui.alarms.AlarmEditorScreen
 import com.mkasberg.nightstand.ui.alarms.AlarmEditorViewModel
@@ -62,7 +63,7 @@ class SystemActions(
 )
 
 /**
- * Hosts all screens. When [ringingAlarmId] is set the ringing screen takes over. [onClockScreen] reports
+ * Hosts all screens. When [alarm] is set (an alarm rings or is snoozed) the ringing screen takes over. [onClockScreen] reports
  * whether the clock (with its quick menu) is what is showing, which decides the window brightness.
  * [clockViewModel] lets the activity share the clock's ViewModel; by default the screens create it.
  */
@@ -70,18 +71,19 @@ class SystemActions(
 fun NightstandApp(
     container: AppContainer,
     system: SystemActions,
-    ringingAlarmId: String? = null,
+    alarm: AlarmTakeover? = null,
     clockViewModel: ClockViewModel? = null,
     onClockScreen: (Boolean) -> Unit = {},
 ) {
     val settings by container.settingsRepository.settings.collectAsStateWithLifecycle(initialValue = Settings())
     var route by remember { mutableStateOf<Route>(Route.Clock) }
-    LaunchedEffect(route, ringingAlarmId) { onClockScreen(route == Route.Clock && ringingAlarmId == null) }
+    val alarmId = alarm?.alarmId
+    LaunchedEffect(route, alarmId) { onClockScreen(route == Route.Clock && alarmId == null) }
 
     NightstandTheme(settings.menuAccent) {
         Box(Modifier.fillMaxSize().background(Color.Black)) {
-            if (ringingAlarmId != null) {
-                RingingRoute(container, ringingAlarmId, clockViewModel)
+            if (alarmId != null) {
+                RingingRoute(container, alarmId, clockViewModel)
             } else {
                 BackHandler(enabled = route != Route.Clock) {
                     route = when (val r = route) {
