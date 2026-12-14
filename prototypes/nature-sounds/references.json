@@ -1,0 +1,19 @@
+[
+  {"scene": "rain", "name": "roof_metal_ca", "id": "aporee_61334_70541", "file": "2305201236DRD01.mp3", "title": "Marlbank, Ontario: rain on a metal roof", "license": "CC BY-NC 3.0"},
+  {"scene": "rain", "name": "roof_metal_fi", "id": "aporee_28775_33146", "file": "150603CMicroofrain.mp3", "title": "Tampere, Finland: rain on a metal roof", "license": "CC BY-NC-ND 3.0"},
+  {"scene": "rain", "name": "roof_metal_no", "id": "aporee_19393_22519", "file": "528lietus.mp3", "title": "Asker, Norway: rain on metal", "license": "Public domain mark"},
+  {"scene": "rain", "name": "roof_tin_nz", "id": "aporee_33479_38513", "file": "16091701.mp3", "title": "Auckland: rail bridge, tin roof in rain", "license": "Public domain mark"},
+  {"scene": "rain", "name": "roof_tin_za", "id": "aporee_32732_37616", "file": "Rainonatinroof.MP3", "title": "Paarl, South Africa: rain on a tin roof", "license": "Public domain mark"},
+  {"scene": "storm", "name": "heavyrain_lt", "id": "aporee_57852_66223", "file": "busstationutenaheavyrain.mp3", "title": "Utena, Lithuania: heavy rain", "license": "Public domain mark"},
+  {"scene": "storm", "name": "storm_fr", "id": "aporee_60515_69530", "file": "OrageetpluieJolimont.mp3", "title": "Toulouse: thunderstorms, heavy rain", "license": "Public domain mark"},
+  {"scene": "storm", "name": "storm_fr2", "id": "aporee_41035_46829", "file": "ThunderandraininsouthofFranceduringsummer18081225min.mp3", "title": "Azillanet, France: summer thunder and rain", "license": "Public domain mark"},
+  {"scene": "storm", "name": "storm_lt", "id": "aporee_23850_27711", "file": "VOC1407150020rain.mp3", "title": "Utena, Lithuania: rain and thunder", "license": "Public domain mark"},
+  {"scene": "brook", "name": "creek_us", "id": "aporee_39922_45612", "file": "MonumentCreekWaterfall26Apr2018.mp3", "title": "Colorado Springs: Monument Creek rapids", "license": "Public domain mark"},
+  {"scene": "brook", "name": "brook_uk", "id": "aporee_36056_41352", "file": "GardenBridge.mp3", "title": "Ayr, Scotland: small stream", "license": "Public domain mark"},
+  {"scene": "brook", "name": "brook_fr", "id": "aporee_32178_36974", "file": "privas02.mp3", "title": "Privas, France: small stream (close, trickling)", "license": "CC BY 3.0"},
+  {"scene": "brook", "name": "brook_de", "id": "aporee_11923_14000", "file": "RoderDasburgWaldBachrinnsalundEule.mp3", "title": "Germany: forest, small stream", "license": "CC BY-SA 3.0"},
+  {"scene": "ocean", "name": "waves_pl", "id": "aporee_54709_62567", "file": "843eABJANTARwavesatbeachDPA4560.mp3", "title": "Jantar, Poland: waves at the beach", "license": "Public domain mark"},
+  {"scene": "ocean", "name": "waves_pl2", "id": "aporee_64598_74549", "file": "1177ABREWAL2404281857.mp3", "title": "Rewal, Poland: sea waves", "license": "Public domain mark"},
+  {"scene": "ocean", "name": "waves_es", "id": "aporee_35567_40838", "file": "PEGUERABEACHWAVES.mp3", "title": "Peguera, Spain: beach waves", "license": "Public domain mark"},
+  {"scene": "ocean", "name": "waves_pt", "id": "aporee_7438_9165", "file": "1138KamenNedevPortoWavesAtlanticCoastPorto.mp3", "title": "Porto, Portugal: Atlantic waves breaking", "license": "CC BY-SA 3.0"}
+]

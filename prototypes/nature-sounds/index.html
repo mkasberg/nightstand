@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Nature sounds lab</title>
-<meta name="claude:search" content="A listening lab for procedurally generated nature sounds: light rain on a tin roof, a thunderstorm, a brook and ocean waves. Pick a scene, press play and shape it with sliders while a live spectrogram scrolls by and meters show the random drifts. Mark moments with notes and copy them as feedback. Like a white-noise or sleep-sound app, but synthesized in real time instead of looped.">
+<meta name="claude:search" content="A listening lab for procedurally generated nature sounds: light rain on a tin roof, a thunderstorm, a brook and ocean waves. Pick a scene, press play and shape it with sliders while a live spectrogram scrolls by and meters show the random drifts. Mark moments with notes and copy them as feedback, and open real field recordings of each scene to compare. Like a white-noise or sleep-sound app, but synthesized in real time instead of looped.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -15,7 +15,7 @@ html,body{margin:0;background:var(--bg);color:var(--ink)}
 body{font:16px/1.55 "Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
 .band{padding-block:clamp(20px,3vw,40px);padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
 .wrap{max-width:1240px;margin:0 auto}
-header{padding-bottom:0}main{padding-top:0}
+header.band{padding-bottom:0}main.band{padding-top:0}
 h1{font:700 clamp(32px,5vw,48px)/1.05 var(--head);margin:0 0 10px}
 h2{font:600 22px/1.2 var(--head);margin:0 0 14px}
 h3{font:600 15px/1.3 var(--head);margin:22px 0 10px;color:var(--muted)}
@@ -60,7 +60,11 @@ input[type=range]{width:100%;height:44px;accent-color:var(--water);background:tr
 #log li{padding:5px 0;border-top:1px solid var(--line)}
 #log b{color:var(--ink);font-weight:500}
 #log:empty::before{content:"Thunder, waves and other one-off events show up here.";font-style:italic}
-.notes{margin-top:16px}
+.notes,.refs{margin-top:16px}
+#refs{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px}
+#refs a{display:block;min-height:44px;padding:10px 14px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--ink);text-decoration:none}
+#refs a:hover{border-color:var(--water)}
+#refs small{display:block;color:var(--muted);font-size:13px}
 #noteForm{display:flex;gap:8px;flex-wrap:wrap}
 #noteText{flex:1 1 260px;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-size:16px}
 #mark{background:var(--accent);border-color:var(--accent);color:#2b0d03;font-weight:600}
@@ -115,6 +119,12 @@ input[type=range]{width:100%;height:44px;accent-color:var(--water);background:tr
     </section>
   </div>
 
+  <section class="card refs">
+    <h2>Compare with real recordings</h2>
+    <p class="lede" style="margin-bottom:14px">Field recordings from Radio Aporee that this scene was measured against (tone, density, how much single events stick out). They open on archive.org.</p>
+    <ul id="refs"></ul>
+  </section>
+
   <section class="card notes">
     <h2>Notes for the next round</h2>
     <form id="noteForm"><input id="noteText" placeholder="e.g. drops too pingy, thunder too sudden" aria-label="Note"><button id="mark" type="submit">Mark this moment</button><button id="copy" type="button">Copy notes</button><button id="clearNotes" type="button">Clear</button></form>
@@ -127,6 +137,7 @@ input[type=range]{width:100%;height:44px;accent-color:var(--water);background:tr
 {
 const DSP = NatureDSP();
 const SC = DSP.SCENES;
+const REFS = [{"scene": "rain", "id": "aporee_61334_70541", "title": "Marlbank, Ontario: rain on a metal roof", "license": "CC BY-NC 3.0"}, {"scene": "rain", "id": "aporee_28775_33146", "title": "Tampere, Finland: rain on a metal roof", "license": "CC BY-NC-ND 3.0"}, {"scene": "rain", "id": "aporee_19393_22519", "title": "Asker, Norway: rain on metal", "license": "Public domain mark"}, {"scene": "rain", "id": "aporee_33479_38513", "title": "Auckland: rail bridge, tin roof in rain", "license": "Public domain mark"}, {"scene": "rain", "id": "aporee_32732_37616", "title": "Paarl, South Africa: rain on a tin roof", "license": "Public domain mark"}, {"scene": "storm", "id": "aporee_57852_66223", "title": "Utena, Lithuania: heavy rain", "license": "Public domain mark"}, {"scene": "storm", "id": "aporee_60515_69530", "title": "Toulouse: thunderstorms, heavy rain", "license": "Public domain mark"}, {"scene": "storm", "id": "aporee_41035_46829", "title": "Azillanet, France: summer thunder and rain", "license": "Public domain mark"}, {"scene": "storm", "id": "aporee_23850_27711", "title": "Utena, Lithuania: rain and thunder", "license": "Public domain mark"}, {"scene": "brook", "id": "aporee_39922_45612", "title": "Colorado Springs: Monument Creek rapids", "license": "Public domain mark"}, {"scene": "brook", "id": "aporee_36056_41352", "title": "Ayr, Scotland: small stream", "license": "Public domain mark"}, {"scene": "brook", "id": "aporee_32178_36974", "title": "Privas, France: small stream (close, trickling)", "license": "CC BY 3.0"}, {"scene": "brook", "id": "aporee_11923_14000", "title": "Germany: forest, small stream", "license": "CC BY-SA 3.0"}, {"scene": "ocean", "id": "aporee_54709_62567", "title": "Jantar, Poland: waves at the beach", "license": "Public domain mark"}, {"scene": "ocean", "id": "aporee_64598_74549", "title": "Rewal, Poland: sea waves", "license": "Public domain mark"}, {"scene": "ocean", "id": "aporee_35567_40838", "title": "Peguera, Spain: beach waves", "license": "Public domain mark"}, {"scene": "ocean", "id": "aporee_7438_9165", "title": "Porto, Portugal: Atlantic waves breaking", "license": "CC BY-SA 3.0"}];
 const $ = (id) => document.getElementById(id);
 const store = {
   get(k, d) { try { const v = localStorage.getItem('ns-lab:' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
@@ -289,6 +300,7 @@ function renderScene() {
   $('meters').innerHTML = s.meters.map((m) => `<div class="meter" data-meter="${m.id}"><span>${esc(m.label)}</span><div class="bar"><i></i></div><output>–</output></div>`).join('');
   $('actions').innerHTML = s.actions.map((a) => `<button data-action="${a.id}">${esc(a.label)}</button>`).join('');
   $('seed').value = st.seed;
+  $('refs').innerHTML = REFS.filter((r) => r.scene === st.scene).map((r) => `<li><a href="https://archive.org/details/${esc(r.id)}" target="_blank" rel="noopener">${esc(r.title)}<small>${esc(r.license)}</small></a></li>`).join('');
   $('log').innerHTML = '';
 }
 $('scenes').addEventListener('click', (e) => {

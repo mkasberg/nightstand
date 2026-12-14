@@ -167,51 +167,6 @@ function NatureDSP() {
   // ---------------------------------------------------------------------------------------------------------
   // Voices: short sounds from fixed pools
 
-  /** Up to 4 decaying sine modes plus a click: a drop or drip hitting something hard. */
-  class ModalVoice {
-    constructor(rng) {
-      this.rng = rng;
-      this.active = false;
-      this.re = new Float64Array(4); this.im = new Float64Array(4);
-      this.cr = new Float64Array(4); this.ci = new Float64Array(4);
-      this.n = 0; this.left = 0; this.click = 0; this.clickDecay = 0; this.prevW = 0;
-      this.gl = 0; this.gr = 0; this.g2 = [0, 0];
-    }
-    /** Begin with no modes; add them with mode(). life in samples. */
-    begin(clickAmp, clickMs, sr, p) {
-      this.active = true; this.n = 0; this.left = 0;
-      this.click = clickAmp; this.clickDecay = Math.exp(-1 / (clickMs * 0.001 * sr));
-      pan(p, this.g2); this.gl = this.g2[0]; this.gr = this.g2[1];
-    }
-    /** A mode at f Hz, amplitude amp, ringing for t60 seconds (to -60 dB). */
-    mode(f, amp, t60, sr) {
-      if (this.n >= 4 || f >= sr * 0.45) return;
-      const r = Math.exp(-6.91 / (t60 * sr));
-      const w = TAU * f / sr;
-      const i = this.n++;
-      this.re[i] = 0; this.im[i] = amp; // start at a peak so the ping has a hard attack, like a real hit
-      this.cr[i] = r * Math.cos(w); this.ci[i] = r * Math.sin(w);
-      this.left = Math.max(this.left, Math.ceil(t60 * sr));
-    }
-    tick() {
-      let s = 0;
-      for (let i = 0; i < this.n; i++) {
-        const re = this.re[i], im = this.im[i];
-        this.re[i] = re * this.cr[i] - im * this.ci[i];
-        this.im[i] = re * this.ci[i] + im * this.cr[i];
-        s += im;
-      }
-      if (this.click > 1e-4) {
-        const w = this.rng.bipolar();
-        s += (w - this.prevW) * 0.5 * this.click; // differenced noise: a bright tick
-        this.prevW = w;
-        this.click *= this.clickDecay;
-      }
-      if (--this.left <= 0) this.active = false;
-      return s;
-    }
-  }
-
   /**
    * A rising, decaying sine: one air bubble ringing in water (Minnaert resonance, van den Doel's model).
    * No sin() per sample: a phasor turned by a rotator, and the rotator itself turned a little every sample,
@@ -231,7 +186,7 @@ function NatureDSP() {
       this.re = amp; this.im = 0;
       this.c = mul * Math.cos(w); this.s = mul * Math.sin(w);
       this.cd = Math.cos(dw); this.sd = Math.sin(dw);
-      this.left = Math.ceil(Math.log(2e-5 / Math.max(amp, 2e-5)) / Math.log(mul)) + 1;
+      this.left = Math.ceil(-6.9 / Math.log(mul)) + 1; // to -60 dB
       pan(p, this.g2); this.gl = this.g2[0]; this.gr = this.g2[1];
     }
     tick() {
@@ -244,22 +199,97 @@ function NatureDSP() {
       return out;
     }
   }
-
-  /** A short band-passed noise burst: one splat of heavy rain on leaves, ground or puddles. */
+  /**
+   * A short noise burst through a filter: one splat of heavy rain. Low-pass for dull drops on ground and leaves,
+   * band-pass for a brighter tick.
+   */
   class GrainVoice {
-    constructor(rng, sr) { this.rng = rng; this.svf = new Svf(sr); this.active = false; this.amp = 0; this.mul = 0; this.gl = 0; this.gr = 0; this.g2 = [0, 0]; }
-    start(f, q, amp, decayMs, p, sr) {
-      this.active = true;
+    constructor(rng, sr) { this.rng = rng; this.svf = new Svf(sr); this.active = false; this.amp = 0; this.mul = 0; this.low = false; this.left = 0; this.gl = 0; this.gr = 0; this.g2 = [0, 0]; }
+    start(f, q, amp, decayMs, p, sr, low) {
+      this.active = true; this.low = !!low;
       this.svf.set(f, q); this.svf.ic1 = 0; this.svf.ic2 = 0;
       this.amp = amp;
       this.mul = Math.exp(-1 / (decayMs * 0.001 * sr));
+      this.left = Math.ceil(decayMs * 0.001 * sr * 6.9); // -60 dB
       pan(p, this.g2); this.gl = this.g2[0]; this.gr = this.g2[1];
     }
     tick() {
-      const s = this.svf.bp(this.rng.bipolar() * this.amp);
+      this.svf.tick(this.rng.bipolar() * this.amp);
       this.amp *= this.mul;
-      if (this.amp < 1e-4) this.active = false;
-      return s;
+      if (--this.left <= 0) this.active = false;
+      return this.low ? this.svf.lo : this.svf.band;
+    }
+  }
+
+  /**
+   * One drop hitting a roof, as two noise bursts: a bright click (the impact) and a dull, longer "thup" (the
+   * panel flexing). Neither is tonal: the roof's ring comes from the shared Plate, as it does on a real roof,
+   * where every drop sets the same sheet of metal ringing.
+   */
+  class DropVoice {
+    constructor(rng, sr) {
+      this.rng = rng; this.active = false;
+      this.bright = new OnePole(sr, 6000); this.thud = new Svf(sr, 500, 0.8);
+      this.ea = 0; this.ma = 0; this.et = 0; this.mt = 0; this.left = 0;
+      this.b = 0; this.t = 0; this.gl = 0; this.gr = 0; this.g2 = [0, 0];
+    }
+    start(amp, brightHz, clickMs, thudAmp, thudHz, thudMs, p, sr) {
+      this.active = true;
+      this.ea = amp; this.ma = Math.exp(-1 / (clickMs * 0.001 * sr));
+      this.et = thudAmp; this.mt = Math.exp(-1 / (thudMs * 0.001 * sr));
+      this.bright.set(brightHz); this.bright.y = 0;
+      this.thud.set(thudHz, 0.8); this.thud.ic1 = 0; this.thud.ic2 = 0;
+      this.left = Math.ceil(Math.max(clickMs, thudMs) * 0.001 * sr * 6.9);
+      pan(p, this.g2); this.gl = this.g2[0]; this.gr = this.g2[1];
+    }
+    tick() {
+      const w = this.rng.bipolar();
+      this.b = this.bright.lp(w) * this.ea;
+      this.t = this.thud.lp(w) * this.et;
+      this.ea *= this.ma; this.et *= this.mt;
+      if (--this.left <= 0) this.active = false;
+    }
+  }
+
+  /**
+   * A small feedback delay network: six short delay lines (2.3–9.7 ms) mixed by a Householder matrix, each with
+   * high-frequency damping. Short lines give the dense, slightly metallic shimmer of a struck sheet (a plate
+   * reverb is literally a sheet of steel). Mono in, stereo out.
+   */
+  class Plate {
+    constructor(sr, rng) {
+      this.sr = sr; this.n = 6;
+      this.len = new Int32Array(6); this.idx = new Int32Array(6);
+      this.g = new Float64Array(6); this.s = new Float64Array(6); this.o = new Float64Array(6);
+      this.buf = [];
+      for (let i = 0; i < 6; i++) {
+        this.len[i] = Math.round(sr * 0.001 * (2.3 + 7.4 * (i + rng.range(0.1, 0.9)) / 6));
+        this.buf.push(new Float64Array(this.len[i]));
+      }
+      this.l = 0; this.r = 0;
+      this.set(0.2, 5000);
+    }
+    /** t60: seconds to fall 60 dB; damp: low-pass corner of the ring, Hz. */
+    set(t60, damp) {
+      for (let i = 0; i < 6; i++) this.g[i] = Math.pow(10, -3 * this.len[i] / this.sr / Math.max(t60, 0.005));
+      this.a = 1 - Math.exp(-TAU * damp / this.sr);
+    }
+    tick(x) {
+      let sum = 0;
+      for (let i = 0; i < 6; i++) {
+        const y = this.buf[i][this.idx[i]];
+        this.s[i] += this.a * (y - this.s[i]);
+        const v = this.s[i] * this.g[i];
+        this.o[i] = v; sum += v;
+      }
+      const h = sum * (2 / 6);
+      for (let i = 0; i < 6; i++) {
+        this.buf[i][this.idx[i]] = this.o[i] - h + (i & 1 ? -x : x);
+        if (++this.idx[i] >= this.len[i]) this.idx[i] = 0;
+      }
+      const o = this.o;
+      this.l = o[0] - o[1] + o[2] + o[3] - o[4] + o[5];
+      this.r = o[0] + o[1] - o[2] + o[3] + o[4] - o[5];
     }
   }
 
@@ -310,16 +340,16 @@ function NatureDSP() {
 
   const RAIN_SPEC = {
     id: 'rain', name: 'Light rain on a tin roof',
-    blurb: 'Every drop is synthesized: a click plus a few ringing modes picked from this roof’s own set, so the roof keeps one voice while no two drops match. Gutter drips keep their own drifting rhythm.',
+    blurb: 'Each drop is a click and a dull thup of the panel; all of them ring one shared sheet of metal (a small plate reverb drawn per seed), over a dense patter of tiny drops. Gutter drips keep their own drifting rhythm.',
     params: [
       { id: 'amount', label: 'Rain amount', def: 0.4 },
-      { id: 'ring', label: 'Roof ring', def: 0.5 },
-      { id: 'pitch', label: 'Roof pitch', def: 0.5 },
-      { id: 'drips', label: 'Gutter drips', def: 0.5 },
-      { id: 'hiss', label: 'Background hiss', def: 0.35 },
+      { id: 'ring', label: 'Roof ring', def: 0.35 },
+      { id: 'pitch', label: 'Roof brightness', def: 0.5 },
+      { id: 'drum', label: 'Roof drumming', def: 0.5 },
+      { id: 'drips', label: 'Gutter drips', def: 0.4 },
       { id: 'variation', label: 'Variation', def: 0.6 },
     ],
-    meters: [{ id: 'weather', label: 'Weather' }, { id: 'gust', label: 'Gust' }, { id: 'rate', label: 'Drops/s', max: 200 }],
+    meters: [{ id: 'weather', label: 'Weather' }, { id: 'gust', label: 'Gust' }, { id: 'rate', label: 'Drops/s', max: 120 }],
     actions: [],
   };
 
@@ -327,94 +357,92 @@ function NatureDSP() {
     constructor(sr, seed, params) {
       super(sr, seed, RAIN_SPEC, params);
       const rng = this.rng;
-      // This roof's character: a fixed set of panel modes that every drop picks from.
+      // This roof's character, drawn once: its plate and two broad resonant regions (not tones).
       const roof = rng.fork();
-      this.high = new Float64Array(16);
-      for (let i = 0; i < 16; i++) this.high[i] = roof.logRange(1500, 5600);
-      this.body = new Float64Array(3);
-      for (let i = 0; i < 3; i++) this.body[i] = roof.logRange(170, 460);
+      this.plate = new Plate(sr, roof.fork());
+      this.fa = roof.logRange(2600, 4400); this.fb = roof.logRange(5000, 7500);
+      this.aL = new Svf(sr, this.fa, 1); this.aR = new Svf(sr, this.fa, 1);
+      this.bL = new Svf(sr, this.fb, 1.3); this.bR = new Svf(sr, this.fb, 1.3);
+      this.hpL = new OnePole(sr, 500); this.hpR = new OnePole(sr, 500);
+      this.topL = new Svf(sr, 6500, 0.6); this.topR = new Svf(sr, 6500, 0.6); // recordings fall off steeply above ~7 kHz
       this.vr = rng.fork();
       this.voices = [];
-      for (let i = 0; i < 40; i++) this.voices.push(new ModalVoice(rng.fork()));
+      for (let i = 0; i < 32; i++) this.voices.push(new DropVoice(rng.fork(), sr));
       this.drops = new Poisson(rng.fork());
+      this.pr = rng.fork();
+      this.patter = new Poisson(this.pr.fork());
       this.weather = new Drift(rng.fork(), 40, 150);
       this.gust = new Drift(rng.fork(), 3, 14);
       this.drip = [];
       const dr = rng.fork();
       for (let i = 0; i < 2; i++) {
-        this.drip.push({
-          rng: dr.fork(),
-          pitch: dr.logRange(1900, 3400), pan: dr.range(-0.7, 0.7), period: dr.range(0.8, 3.5),
-          flow: new Drift(dr.fork(), 15, 60), next: dr.range(0.5, 4), on: true,
-        });
+        this.drip.push({ rng: dr.fork(), pan: dr.range(-0.7, 0.7), period: dr.range(0.8, 3.5), size: dr.range(0.6, 1), flow: new Drift(dr.fork(), 15, 60), next: dr.range(0.5, 4) });
       }
       const nr = rng.fork();
-      this.pinkL = new Pink(nr.fork()); this.pinkR = new Pink(nr.fork());
-      this.brown = new Brown(nr.fork());
-      this.hpL = new Svf(sr, 1300, 0.6); this.hpR = new Svf(sr, 1300, 0.6);
-      this.lpL = new OnePole(sr, 8000); this.lpR = new OnePole(sr, 8000);
-      this.drum = new Svf(sr, 260, 0.7);
-      this.rate = 0; this.bed = 0;
+      this.brownL = new Brown(nr.fork()); this.brownR = new Brown(nr.fork());
+      this.drumL = new Svf(sr, 300, 0.7); this.drumR = new Svf(sr, 300, 0.7);
+      this.rate = 0; this.patterRate = 0; this.bed = 0;
     }
     control() {
-      const p = this.p, v = p.variation;
-      const w = this.weather.step(this.dt), g = this.gust.step(this.dt);
-      const base = lerp(6, 130, Math.pow(p.amount, 1.3));
+      const p = this.p, v = p.variation, dt = this.dt;
+      const w = this.weather.step(dt), g = this.gust.step(dt);
       const mod = clamp(1 + v * 1.3 * (w - 0.5) + v * 0.7 * (g - 0.5), 0.15, 2);
-      this.rate = base * mod;
-      this.bed = p.hiss * Math.sqrt(this.rate / 60);
+      this.rate = lerp(5, 70, Math.pow(p.amount, 1.2)) * mod;
+      this.patterRate = this.rate * 60; // the tiny drops you hear as texture, not as hits
+      this.bed = Math.sqrt(this.rate / 30);
+      const pm = lerp(0.7, 1.35, p.pitch);
+      this.aL.set(this.fa * pm, 1); this.aR.set(this.fa * pm * 1.03, 1);
+      this.bL.set(this.fb * pm, 1.3); this.bR.set(this.fb * pm * 0.97, 1.3);
+      this.plate.set(lerp(0.03, 0.7, p.ring * p.ring), lerp(3500, 9000, p.pitch));
       this.meters.weather = w; this.meters.gust = g; this.meters.rate = this.rate;
       for (let i = 0; i < this.drip.length; i++) {
         const d = this.drip[i];
-        d.flow.step(this.dt);
-        d.next -= this.dt;
+        d.flow.step(dt);
+        d.next -= dt;
         if (d.next <= 0) {
-          // The gutter's flow drifts, so the drip speeds up, slows and sometimes pauses.
-          const f = d.flow.value;
-          d.on = f > 0.18;
+          const f = d.flow.value; // the gutter's flow drifts: the drip speeds up, slows and sometimes pauses
           d.next = d.period * lerp(1.9, 0.6, f) * d.rng.range(0.9, 1.1);
-          if (d.on && p.drips > 0) this.spawnDrip(d);
+          if (f > 0.18 && p.drips > 0) {
+            const vo = freeVoice(this.voices);
+            const s = d.size * d.rng.range(0.85, 1.1);
+            if (vo) vo.start(p.drips * 1.2 * s, 4500, 0.6, p.drips * 1.6 * s, d.rng.range(280, 360) / s, 30, d.pan, this.sr);
+          }
         }
       }
     }
     spawnDrop() {
       const v = freeVoice(this.voices);
       if (!v) return;
-      const r = this.vr, sr = this.sr, p = this.p;
+      const r = this.vr;
       const size = r.next();
-      const amp = 0.06 + 0.55 * size * size * size; // many small drops, a few fat ones
-      const far = r.next();
-      const pitch = lerp(0.6, 1.6, p.pitch) * r.range(0.97, 1.03);
-      const ring = lerp(0.35, 2.4, p.ring);
-      v.begin(amp * lerp(0.9, 0.3, far), r.range(0.3, 0.9), sr, r.range(-0.85, 0.85));
-      for (let k = 0; k < 3; k++) {
-        const f = this.high[(r.next() * 16) | 0] * pitch * r.range(0.96, 1.04);
-        v.mode(f, amp * r.range(0.15, 0.5) * (1 - 0.7 * far), ring * r.range(0.012, 0.05) * (0.7 + 0.6 * size), sr);
-      }
-      v.mode(this.body[(r.next() * 3) | 0] * r.range(0.95, 1.05), amp * 0.3 * (0.4 + size), r.range(0.03, 0.07), sr);
-    }
-    spawnDrip(d) {
-      const v = freeVoice(this.voices);
-      if (!v) return;
-      const sr = this.sr, a = this.p.drips * d.rng.range(0.45, 0.65), f = d.pitch * d.rng.range(0.97, 1.03);
-      v.begin(a * 0.8, 0.5, sr, d.pan);
-      v.mode(f, a * 0.5, lerp(0.5, 1.5, this.p.ring) * d.rng.range(0.1, 0.2), sr);
-      v.mode(f * 2.76, a * 0.15, d.rng.range(0.04, 0.08), sr);
-      v.mode(f * 0.31, a * 0.25, 0.05, sr);
+      const amp = 0.15 + 0.85 * size * size; // many small drops, a few fat ones
+      const far = r.next() * r.next(); // most drops land near the listener's part of the roof
+      v.start(amp * lerp(1, 0.4, far), lerp(5000, 2200, far) * r.range(0.75, 1.25), r.range(1, 2.5),
+        amp * lerp(0.9, 0.4, far) * (0.4 + size), r.range(280, 650) / (0.7 + 0.6 * size), r.range(10, 28), r.range(-0.85, 0.85), this.sr);
     }
     tick() {
+      const r = this.pr, p = this.p;
       if (this.drops.tick(this.rate / this.sr)) this.spawnDrop();
-      let l = 0, r = 0;
+      let bl = 0, br = 0, tl = 0, tr = 0;
+      if (this.patter.tick(this.patterRate / this.sr)) {
+        const u = r.next(), a = 0.6 * u * u * (r.next() < 0.5 ? -1 : 1);
+        if (r.next() < 0.5) bl += a; else br += a;
+      }
       for (let i = 0; i < this.voices.length; i++) {
         const v = this.voices[i];
         if (!v.active) continue;
-        const s = v.tick();
-        l += s * v.gl; r += s * v.gr;
+        v.tick();
+        bl += v.b * v.gl; br += v.b * v.gr; tl += v.t * v.gl; tr += v.t * v.gr;
       }
-      const bed = this.bed * 0.12;
-      const drum = this.drum.lp(this.brown.next()) * this.bed * 0.07;
-      this.l = (l * 0.5 + this.lpL.lp(this.hpL.hp(this.pinkL.next())) * bed + drum);
-      this.r = (r * 0.5 + this.lpR.lp(this.hpR.hp(this.pinkR.next())) * bed + drum);
+      // The roof: broad resonant regions, then the shared ringing sheet.
+      const xl = this.topL.lp(this.hpL.hp(bl)), xr = this.topR.lp(this.hpR.hp(br));
+      const cl = xl * 0.5 + this.aL.bp(xl) + this.bL.bp(xl) * 0.6;
+      const cr = xr * 0.5 + this.aR.bp(xr) + this.bR.bp(xr) * 0.6;
+      this.plate.tick((cl + cr) * 0.5);
+      const wet = 0.12 + 0.25 * p.ring;
+      const drum = p.drum * this.bed;
+      this.l = (cl + this.plate.l * wet + tl * p.drum * 2.2 + this.drumL.lp(this.brownL.next()) * drum * 0.05) * 0.6;
+      this.r = (cr + this.plate.r * wet + tr * p.drum * 2.2 + this.drumR.lp(this.brownR.next()) * drum * 0.05) * 0.6;
     }
   }
 
@@ -425,7 +453,7 @@ function NatureDSP() {
     blurb: 'Heavy rain is a noise bed plus hundreds of filtered splats a second. Each thunderclap rolls a distance: near ones crack, then rumble; far ones only grumble, darker and longer. The storm itself drifts closer and away.',
     params: [
       { id: 'rain', label: 'Rain intensity', def: 0.7 },
-      { id: 'bright', label: 'Rain brightness', def: 0.4 },
+      { id: 'bright', label: 'Rain brightness', def: 0.5 },
       { id: 'thunder', label: 'Thunder frequency', def: 0.5 },
       { id: 'loud', label: 'Thunder loudness', def: 0.7 },
       { id: 'close', label: 'Storm closeness', def: 0.4 },
@@ -500,7 +528,7 @@ function NatureDSP() {
         this.crackEnv *= this.crackMul;
         l += c; rr += c;
       }
-      out[0] += l * this.gl * 3; out[1] += rr * this.gr * 3;
+      out[0] += l * this.gl * 2; out[1] += rr * this.gr * 2;
     }
   }
 
@@ -516,8 +544,12 @@ function NatureDSP() {
       this.roarL = new Svf(sr, 450, 0.6); this.roarR = new Svf(sr, 450, 0.6);
       this.gr = rng.fork();
       this.grains = [];
-      for (let i = 0; i < 48; i++) this.grains.push(new GrainVoice(rng.fork(), sr));
+      for (let i = 0; i < 64; i++) this.grains.push(new GrainVoice(rng.fork(), sr));
       this.splats = new Poisson(rng.fork());
+      this.patter = new Poisson(rng.fork());
+      this.patLpL = new Svf(sr, 2200, 0.6); this.patLpR = new Svf(sr, 2200, 0.6);
+      this.patHpL = new OnePole(sr, 300); this.patHpR = new OnePole(sr, 300);
+      this.pl = 0; this.pr = 0; this.patterRate = 0;
       this.plops = new Poisson(rng.fork());
       this.weather = new Drift(rng.fork(), 30, 120);
       this.gust = new Drift(rng.fork(), 2, 10);
@@ -555,7 +587,8 @@ function NatureDSP() {
       this.surge *= Math.exp(-dt / 25);
       const i = clamp(p.rain * (1 + v * 0.9 * (w - 0.5) + v * 0.5 * (g - 0.5)) + this.surge, 0.03, 1.4);
       this.int = i;
-      this.splatRate = lerp(60, 900, i);
+      this.splatRate = lerp(40, 400, i);
+      this.patterRate = lerp(1500, 9000, i);
       this.plopRate = lerp(5, 45, i);
       const c = lerp(2500, 10000, p.bright) * (0.65 + 0.35 * i);
       this.lpL.set(c, 0.6); this.lpR.set(c, 0.6);
@@ -578,13 +611,17 @@ function NatureDSP() {
       const sr = this.sr, r = this.gr;
       if (this.splats.tick(this.splatRate / sr)) {
         const v = freeVoice(this.grains);
-        if (v) { const u = r.next(); v.start(r.logRange(900, 6500), r.range(0.8, 2), 0.05 + 0.6 * u * u * u, r.range(0.8, 4), r.range(-0.9, 0.9), sr); }
+        if (v) { const u = r.next(); v.start(r.logRange(700, 3200), 0.6, 0.1 + 0.9 * u * u * u, r.range(1, 4), r.range(-0.9, 0.9), sr, true); }
       }
       if (this.plops.tick(this.plopRate / sr)) {
         const v = freeVoice(this.grains);
-        if (v) v.start(r.logRange(350, 1100), r.range(1.5, 4), r.range(0.3, 1), r.range(6, 16), r.range(-0.9, 0.9), sr);
+        if (v) v.start(r.logRange(250, 700), 0.7, r.range(0.4, 1.2), r.range(6, 16), r.range(-0.9, 0.9), sr, true);
       }
       let l = 0, rr = 0;
+      // Patter: thousands of tiny drops a second through one dull filter per side. Dense enough to blend.
+      if (this.patter.tick(this.patterRate / sr)) { const u = r.next(); const a = u * u * (r.next() < 0.5 ? -1 : 1); if (r.next() < 0.5) this.pl += a; else this.pr += a; }
+      l += this.patLpL.lp(this.patHpL.hp(this.pl)) * 0.5; rr += this.patLpR.lp(this.patHpR.hp(this.pr)) * 0.5;
+      this.pl = 0; this.pr = 0;
       for (let k = 0; k < this.grains.length; k++) {
         const v = this.grains[k];
         if (!v.active) continue;
@@ -607,15 +644,15 @@ function NatureDSP() {
 
   const BROOK_SPEC = {
     id: 'brook', name: 'Brook',
-    blurb: 'A brook’s babble is thousands of tiny bubbles, each ringing at a pitch set by its size and rising as it surfaces. Five riffles, each with its own bubble sizes, place in the stereo field and rhythm, swell and fade over a gurgling water bed.',
+    blurb: 'A brook’s babble is thousands of bubbles a second, each a click and then a ring whose pitch is set by its size, rising as it surfaces: mostly tiny, high ones, a few big, low ones. Five riffles take turns over a steady splash.',
     params: [
       { id: 'flow', label: 'Flow', def: 0.5 },
       { id: 'size', label: 'Stream size', def: 0.4 },
       { id: 'babble', label: 'Babble', def: 0.55 },
-      { id: 'rush', label: 'Rush', def: 0.4 },
+      { id: 'splash', label: 'Splash', def: 0.5 },
       { id: 'variation', label: 'Variation', def: 0.6 },
     ],
-    meters: [{ id: 'flow', label: 'Flow' }, { id: 'gurgle', label: 'Gurgle' }, { id: 'rate', label: 'Bubbles/s', max: 1500 }],
+    meters: [{ id: 'flow', label: 'Flow' }, { id: 'burst', label: 'Burstiness' }, { id: 'rate', label: 'Bubbles/s', max: 4000 }],
     actions: [{ id: 'reroll', label: 'Move the riffles' }],
   };
 
@@ -625,31 +662,31 @@ function NatureDSP() {
       const rng = this.rng;
       this.br = rng.fork();
       this.bubbles = [];
-      for (let i = 0; i < 64; i++) this.bubbles.push(new BubbleVoice());
+      for (let i = 0; i < 160; i++) this.bubbles.push(new BubbleVoice());
       this.riffles = [];
       this.rr = rng.fork();
       for (let i = 0; i < 5; i++) {
         const r = this.rr.fork();
-        this.riffles.push({ rng: r, poisson: new Poisson(r.fork()), burst: new Drift(r.fork(), 0.06, 0.5), presence: new Drift(r.fork(), 20, 90), rate: 0 });
+        this.riffles.push({ rng: r, poisson: new Poisson(r.fork()), burst: new Drift(r.fork(), 0.08, 0.7), presence: new Drift(r.fork(), 20, 90), rate: 0 });
         this.roll(this.riffles[i]);
       }
       this.flow = new Drift(rng.fork(), 45, 180);
-      this.gurgle = new Drift(rng.fork(), 0.05, 0.35);
       const nr = rng.fork();
-      this.pinkL = new Pink(nr.fork()); this.pinkR = new Pink(nr.fork()); this.brown = new Brown(nr.fork());
-      this.bpL = new Svf(sr, 900, 0.7); this.bpR = new Svf(sr, 900, 0.7);
-      this.hsL = new Svf(sr, 4500, 0.7); this.hsR = new Svf(sr, 4500, 0.7);
-      this.low = new Svf(sr, 220, 0.7);
-      this.bedGain = 0; this.total = 0;
+      this.pinkL = new Pink(nr.fork()); this.pinkR = new Pink(nr.fork());
+      this.brownL = new Brown(nr.fork()); this.brownR = new Brown(nr.fork());
+      this.hpL = new Svf(sr, 300, 0.6); this.hpR = new Svf(sr, 300, 0.6);
+      this.lpL = new OnePole(sr, 9000); this.lpR = new OnePole(sr, 9000);
+      this.lowL = new Svf(sr, 300, 0.6); this.lowR = new Svf(sr, 300, 0.6);
+      this.clickL = 0; this.clickR = 0; this.clickMul = Math.exp(-1 / (0.00015 * sr));
+      this.chpL = new OnePole(sr, 2000); this.chpR = new OnePole(sr, 2000);
+      this.splash = 0; this.total = 0; this.fl = 0;
     }
     roll(f) {
       const r = f.rng;
       f.pan = r.range(-0.85, 0.85);
-      f.center = r.logRange(0.6, 1.7); // times the stream's base bubble radius
-      f.spread = r.range(1.3, 2.4); // ratio of largest to smallest bubble
-      f.base = r.logRange(30, 220); // bubbles per second at full flow
+      f.shift = r.logRange(0.7, 1.4); // this riffle's bubbles run a little bigger or smaller
+      f.share = r.logRange(0.5, 2); // its share of the stream's bubbles
       f.xi = r.range(0.05, 0.16);
-      f.gain = r.range(0.6, 1.1);
     }
     action(id) {
       if (id === 'reroll') { for (const f of this.riffles) this.roll(f); this.emit({ type: 'riffles', label: 'riffles moved' }); }
@@ -657,33 +694,35 @@ function NatureDSP() {
     control() {
       const p = this.p, v = p.variation, dt = this.dt;
       const fl = clamp(p.flow * (1 + v * 0.8 * (this.flow.step(dt) - 0.5)), 0.02, 1.3);
-      const gg = this.gurgle.step(dt);
-      let total = 0;
+      this.fl = fl;
+      let total = 0, bursts = 0;
       for (let i = 0; i < this.riffles.length; i++) {
         const f = this.riffles[i];
         const b = f.burst.step(dt), pr = f.presence.step(dt);
         const presence = lerp(1, smooth(clamp(pr * 1.6 - 0.2, 0, 1)), v);
-        // Bursty: the rate jumps around on a sub-second scale, which is what makes water "babble".
-        f.rate = f.base * lerp(0.1, 1, fl) * (0.15 + 2 * b * b) * presence * lerp(0.4, 1.6, p.babble);
-        total += f.rate;
+        f.rate = 360 * f.share * lerp(0.15, 1, fl) * (0.3 + 1.4 * b) * presence * lerp(0.4, 1.6, p.babble);
+        total += f.rate; bursts += b;
       }
       this.total = total;
-      this.bedGain = p.rush * lerp(0.3, 1, fl) * (0.55 + 0.9 * gg);
-      const c = lerp(600, 1300, gg) * lerp(1.3, 0.8, p.size);
-      this.bpL.set(c, 0.8); this.bpR.set(c * 1.07, 0.8);
-      this.meters.flow = Math.min(1, fl); this.meters.gurgle = gg; this.meters.rate = total;
+      this.splash = p.splash * lerp(0.3, 1, fl);
+      this.meters.flow = Math.min(1, fl); this.meters.burst = bursts / 5; this.meters.rate = total;
     }
     tick() {
       const sr = this.sr, p = this.p, r = this.br;
-      const baseR = lerp(1.6, 5.5, p.size); // mm: small streams ring high, big ones low
+      const rMin = lerp(0.35, 0.8, p.size), rMax = lerp(4, 10, p.size); // mm: 0.35 mm rings near 9 kHz, 8 mm near 400 Hz
       for (let i = 0; i < this.riffles.length; i++) {
         const f = this.riffles[i];
         if (f.poisson.tick(f.rate / sr)) {
           const v = freeVoice(this.bubbles);
           if (v) {
-            const rad = baseR * f.center * Math.pow(f.spread, r.bipolar());
+            const rad = rMin * f.shift * Math.pow(rMax / rMin, Math.pow(r.next(), 1.8)); // mostly small
             const u = r.next();
-            v.start(rad, f.xi * r.range(0.7, 1.4), f.gain * (0.1 + 0.9 * u * u) * Math.sqrt(rad / 3), f.pan + r.range(-0.15, 0.15), sr);
+            const amp = (0.4 + 0.6 * u) * Math.pow(rad / 2, 0.25);
+            const pp = f.pan + r.range(-0.15, 0.15);
+            v.start(rad, f.xi * r.range(0.7, 1.4), amp, pp, sr);
+            // The bubble pinching off makes a click before it rings.
+            const c = amp * r.range(0.3, 1);
+            this.clickL += c * v.gl; this.clickR += c * v.gr;
           }
         }
       }
@@ -694,11 +733,11 @@ function NatureDSP() {
         const s = v.tick();
         l += s * v.gl; rr += s * v.gr;
       }
-      const bed = this.bedGain;
-      const low = this.low.lp(this.brown.next()) * bed * 0.25;
-      const bub = 0.11 * lerp(0.5, 1.2, p.babble);
-      this.l = l * bub + this.bpL.bp(this.pinkL.next()) * bed * 0.35 + this.hsL.hp(this.pinkL.next()) * bed * 0.03 + low;
-      this.r = rr * bub + this.bpR.bp(this.pinkR.next()) * bed * 0.35 + this.hsR.hp(this.pinkR.next()) * bed * 0.03 + low;
+      const cl = this.chpL.hp(r.bipolar() * this.clickL), cr = this.chpR.hp(r.bipolar() * this.clickR);
+      this.clickL *= this.clickMul; this.clickR *= this.clickMul;
+      const sp = this.splash, bub = 0.04 * lerp(0.6, 1.2, p.babble), low = 0.45 * this.fl;
+      this.l = l * bub + cl * 0.12 + this.lpL.lp(this.hpL.hp(this.pinkL.next())) * sp * 0.3 + this.lowL.lp(this.brownL.next()) * low;
+      this.r = rr * bub + cr * 0.12 + this.lpR.lp(this.hpR.hp(this.pinkR.next())) * sp * 0.3 + this.lowR.lp(this.brownR.next()) * low;
     }
   }
 
@@ -706,12 +745,12 @@ function NatureDSP() {
 
   const OCEAN_SPEC = {
     id: 'ocean', name: 'Ocean waves',
-    blurb: 'Each wave is its own event: a swell that builds, a break, then a long fizzing wash as the foam pops and drains. Waves arrive in sets: a slow drift lifts and lowers their size, and some break twice.',
+    blurb: 'Each wave is its own event: a swell that builds, a break, then a long hissing wash as the foam drains. The tone stays broad and mostly steady, as in recordings; the waves are shaped by loudness. Waves come in sets, and some break twice.',
     params: [
       { id: 'size', label: 'Wave size', def: 0.5 },
       { id: 'period', label: 'Time between waves', def: 0.5 },
-      { id: 'distance', label: 'Distance to shore', def: 0.3 },
-      { id: 'fizz', label: 'Foam fizz', def: 0.5 },
+      { id: 'distance', label: 'Distance to shore', def: 0.5 },
+      { id: 'fizz', label: 'Foam hiss', def: 0.35 },
       { id: 'surf', label: 'Distant surf', def: 0.4 },
       { id: 'variation', label: 'Variation', def: 0.6 },
     ],
@@ -724,28 +763,29 @@ function NatureDSP() {
       this.rng = rng; this.sr = sr; this.active = false;
       this.pinkL = new Pink(rng.fork()); this.pinkR = new Pink(rng.fork());
       this.lpL = new Svf(sr); this.lpR = new Svf(sr);
-      this.fzL = new Svf(sr, 3500, 0.7); this.fzR = new Svf(sr, 3500, 0.7);
+      this.hpL = new OnePole(sr, 120); this.hpR = new OnePole(sr, 120);
+      this.fzL = new Svf(sr, 2500, 0.6); this.fzR = new Svf(sr, 2500, 0.6);
       this.g2 = [0, 0];
-      this.lvl = 0; this.foam = 0; this.density = 0;
+      this.lvl = 0; this.foam = 0;
     }
     start(size, dist, fizz, p) {
       const r = this.rng;
       this.active = true; this.t = 0; this.size = size; this.fizz = fizz;
       this.tb = r.range(1.5, 3.5);
-      this.tc = r.range(0.25, 0.7) * (0.7 + 0.6 * size);
+      this.tc = r.range(0.3, 0.8) * (0.7 + 0.6 * size);
       this.tw = r.range(4, 9) * (0.6 + 0.8 * Math.min(size, 1.3));
       this.twice = r.chance(0.35);
       this.t2 = r.range(0.4, 1.4); this.h2 = r.range(0.3, 0.7);
-      this.bright = 1 - 0.65 * dist;
-      this.peakCut = (1200 + 5000 * Math.min(size, 1.3)) * this.bright * r.range(0.8, 1.2);
+      this.bright = 1 - 0.6 * dist;
+      this.peakCut = (4000 + 5000 * Math.min(size, 1.3)) * this.bright * r.range(0.85, 1.15);
       this.gain = (1 - 0.5 * dist) * Math.min(size, 1.5);
       pan(p, this.g2); this.gl = this.g2[0]; this.gr = this.g2[1];
     }
     level(t) {
       const tb = this.tb, tc = this.tc;
-      if (t < tb) return 0.25 * (t / tb) * (t / tb);
+      if (t < tb) return 0.2 * (t / tb) * (t / tb);
       const x = t - tb;
-      let e = x < tc ? lerp(0.25, 1, smooth(x / tc)) : Math.exp(-(x - tc) / (this.tw * 0.45));
+      let e = x < tc ? lerp(0.2, 1, smooth(x / tc)) : Math.exp(-(x - tc) / (this.tw * 0.45));
       if (this.twice) {
         const y = x - tc - this.t2;
         if (y > 0) e += this.h2 * (y < 0.3 ? smooth(y / 0.3) : Math.exp(-(y - 0.3) / (this.tw * 0.3)));
@@ -756,27 +796,27 @@ function NatureDSP() {
       this.t += dt;
       const t = this.t, tb = this.tb, tc = this.tc;
       this.lvl = this.level(t) * this.gain;
+      // The tone opens up only modestly: a swell is darker, a break brighter, the wash in between.
+      const pc = this.peakCut, x = t - tb - tc;
       let cut;
-      if (t < tb) cut = lerp(220, 650, t / tb);
-      else if (t < tb + tc) cut = lerp(650, this.peakCut, smooth((t - tb) / tc));
-      else cut = 450 + (this.peakCut - 450) * Math.exp(-(t - tb - tc) / (this.tw * 0.35));
-      this.lpL.set(cut, 0.8); this.lpR.set(cut * 1.04, 0.8);
-      // Foam: starts at the break, lingers after the roar fades, thinning out as it pops.
-      const x = t - tb - tc * 0.5;
-      this.foam = x > 0 ? this.fizz * Math.min(this.size, 1.3) * this.bright * (1 - Math.exp(-x / 0.4)) * Math.exp(-x / (this.tw * 0.55)) : 0;
-      this.density = this.foam * 0.35;
+      if (t < tb) cut = pc * 0.35;
+      else if (x < 0) cut = lerp(pc * 0.35, pc, smooth((t - tb) / tc));
+      else cut = pc * (0.55 + 0.45 * Math.exp(-x / (this.tw * 0.4)));
+      this.lpL.set(cut, 0.6); this.lpR.set(cut * 1.04, 0.6);
+      // Foam: starts at the break and lingers after the roar fades.
+      const y = t - tb - tc * 0.5;
+      this.foam = y > 0 ? this.fizz * Math.min(this.size, 1.3) * this.bright * (1 - Math.exp(-y / 0.5)) * Math.exp(-y / (this.tw * 0.6)) : 0;
       if (t > tb + tc + this.tw * 2.5) this.active = false;
     }
     tick(out) {
-      const r = this.rng;
-      let l = this.lpL.lp(this.pinkL.next()) * this.lvl;
-      let rr = this.lpR.lp(this.pinkR.next()) * this.lvl;
+      const nl = this.pinkL.next(), nr = this.pinkR.next();
+      let l = this.lpL.lp(this.hpL.hp(nl)) * this.lvl;
+      let rr = this.lpR.lp(this.hpR.hp(nr)) * this.lvl;
       if (this.foam > 1e-4) {
-        // Sparse random pops, high-passed: the sizzle of bursting foam.
-        const a = r.next() < this.density ? r.bipolar() : 0;
-        const b = r.next() < this.density ? r.bipolar() : 0;
-        l += this.fzL.hp(a) * this.foam * 0.9;
-        rr += this.fzR.hp(b) * this.foam * 0.9;
+        // A dense, fine hiss with a little grain: many bubbles bursting at once.
+        const g = 1 + 0.6 * this.rng.bipolar();
+        l += this.fzL.hp(nr) * this.foam * g * 0.9;
+        rr += this.fzR.hp(nl) * this.foam * g * 0.9;
       }
       out[0] += l * this.gl; out[1] += rr * this.gr;
     }
@@ -794,8 +834,9 @@ function NatureDSP() {
       const nr = rng.fork();
       this.brownL = new Brown(nr.fork()); this.brownR = new Brown(nr.fork());
       this.pinkL = new Pink(nr.fork()); this.pinkR = new Pink(nr.fork());
-      this.lowL = new Svf(sr, 380, 0.6); this.lowR = new Svf(sr, 380, 0.6);
-      this.midL = new Svf(sr, 1800, 0.6); this.midR = new Svf(sr, 1800, 0.6);
+      this.lowL = new Svf(sr, 400, 0.6); this.lowR = new Svf(sr, 400, 0.6);
+      this.midL = new Svf(sr, 3000, 0.6); this.midR = new Svf(sr, 3000, 0.6);
+      this.hpL = new OnePole(sr, 150); this.hpR = new OnePole(sr, 150);
       this.next = this.wr.range(0.2, 2);
       this.surfGain = 0;
       this.out = [0, 0];
@@ -840,18 +881,18 @@ function NatureDSP() {
       o[0] = 0; o[1] = 0;
       for (let i = 0; i < this.waves.length; i++) if (this.waves[i].active) this.waves[i].tick(o);
       const s = this.surfGain;
-      const l = this.lowL.lp(this.brownL.next()) * s * 0.35 + this.midL.lp(this.pinkL.next()) * s * 0.12;
-      const r = this.lowR.lp(this.brownR.next()) * s * 0.35 + this.midR.lp(this.pinkR.next()) * s * 0.12;
-      this.l = o[0] * 1.2 + l * 0.7; this.r = o[1] * 1.2 + r * 0.7;
+      const l = this.lowL.lp(this.brownL.next()) * s * 0.12 + this.midL.lp(this.hpL.hp(this.pinkL.next())) * s * 0.25;
+      const r = this.lowR.lp(this.brownR.next()) * s * 0.12 + this.midR.lp(this.hpR.hp(this.pinkR.next())) * s * 0.25;
+      this.l = o[0] * 1.2 + l; this.r = o[1] * 1.2 + r;
     }
   }
 
   // gain: per-scene loudness trim so every scene sits near -27 dBFS RMS at the default volume (render.js all).
   const SCENES = {
     rain: { spec: RAIN_SPEC, make: (sr, seed, p) => new RainScene(sr, seed, p), gain: 3 },
-    storm: { spec: STORM_SPEC, make: (sr, seed, p) => new StormScene(sr, seed, p), gain: 1.6 },
-    brook: { spec: BROOK_SPEC, make: (sr, seed, p) => new BrookScene(sr, seed, p), gain: 2 },
-    ocean: { spec: OCEAN_SPEC, make: (sr, seed, p) => new OceanScene(sr, seed, p), gain: 1.3 },
+    storm: { spec: STORM_SPEC, make: (sr, seed, p) => new StormScene(sr, seed, p), gain: 2.4 },
+    brook: { spec: BROOK_SPEC, make: (sr, seed, p) => new BrookScene(sr, seed, p), gain: 1.4 },
+    ocean: { spec: OCEAN_SPEC, make: (sr, seed, p) => new OceanScene(sr, seed, p), gain: 1.9 },
   };
 
   // ---------------------------------------------------------------------------------------------------------
