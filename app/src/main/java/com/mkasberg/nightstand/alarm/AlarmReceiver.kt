@@ -13,6 +13,9 @@ class AlarmReceiver : BroadcastReceiver() {
             .setAction(AlarmIntents.ACTION_FIRE)
             .putExtra(AlarmIntents.EXTRA_ALARM_ID, id)
             .putExtra(AlarmIntents.EXTRA_IS_SNOOZE, intent.getBooleanExtra(AlarmIntents.EXTRA_IS_SNOOZE, false))
+        if (intent.hasExtra(AlarmIntents.EXTRA_OCCURRENCE)) {
+            service.putExtra(AlarmIntents.EXTRA_OCCURRENCE, intent.getLongExtra(AlarmIntents.EXTRA_OCCURRENCE, 0L))
+        }
         ContextCompat.startForegroundService(context, service)
     }
 }

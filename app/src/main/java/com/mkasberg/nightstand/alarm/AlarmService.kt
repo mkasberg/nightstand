@@ -20,6 +20,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import java.time.Instant
 
 /**
  * Foreground service for a firing alarm: shows the high-importance alarm notification (with a full-screen
@@ -67,7 +68,9 @@ class AlarmService : Service() {
         }
         job?.cancel()
         job = scope.launch {
-            val outcome = container.alarmRinger.fire(id, intent.getBooleanExtra(AlarmIntents.EXTRA_IS_SNOOZE, false))
+            val occurrence = intent.takeIf { it.hasExtra(AlarmIntents.EXTRA_OCCURRENCE) }
+                ?.let { Instant.ofEpochMilli(it.getLongExtra(AlarmIntents.EXTRA_OCCURRENCE, 0L)) }
+            val outcome = container.alarmRinger.fire(id, intent.getBooleanExtra(AlarmIntents.EXTRA_IS_SNOOZE, false), occurrence)
             when (outcome) {
                 AlarmRinger.Outcome.Ignored -> stopSelf()
                 is AlarmRinger.Outcome.Ringing -> notify(notification(id, id, outcome.label.ifBlank { getString(R.string.notification_alarm) }))

@@ -317,7 +317,12 @@ class ClockViewModelTest {
         env.alarms.add(Alarm(id = "s", hour = 7, minute = 0, wake = WakeMethod.Sunrise(10)))
         val vm = vm("2026-11-24T06:52:00Z")
         runCurrent()
-        env.runtime.update { it.copy(sunrise = SunriseRampState(Instant.parse("2026-11-24T06:50:00Z"), 10)) }
+        env.runtime.update {
+            it.copy(
+                sunrise = SunriseRampState(Instant.parse("2026-11-24T06:50:00Z"), 10),
+                skippedOccurrences = mapOf("s" to Instant.parse("2026-11-24T07:00:00Z")), // recorded when it fired
+            )
+        }
         vm.onSunriseRamp(SunriseRamp(Instant.parse("2026-11-24T06:50:00Z"), 10))
         runCurrent()
         assertThat(vm.uiState.value!!.night).isFalse()
@@ -337,7 +342,12 @@ class ClockViewModelTest {
         env.runtime.update { it.copy(lightMode = NightMode.NIGHT) }
         val vm = vm("2026-11-24T06:52:00Z")
         runCurrent()
-        env.runtime.update { it.copy(sunrise = SunriseRampState(Instant.parse("2026-11-24T06:50:00Z"), 10)) }
+        env.runtime.update {
+            it.copy(
+                sunrise = SunriseRampState(Instant.parse("2026-11-24T06:50:00Z"), 10),
+                skippedOccurrences = mapOf("s" to Instant.parse("2026-11-24T07:00:00Z")), // recorded when it fired
+            )
+        }
         vm.onSunriseRamp(SunriseRamp(Instant.parse("2026-11-24T06:50:00Z"), 10))
         runCurrent()
         assertThat(vm.uiState.value!!.sunriseActive).isTrue()
@@ -396,6 +406,7 @@ class ClockViewModelTest {
         env.alarms.add(Alarm(id = "s", hour = 7, minute = 0, wake = WakeMethod.Sunrise(10)))
         val vm = vm("2026-11-24T06:52:00Z")
         runCurrent()
+        env.runtime.update { it.copy(skippedOccurrences = mapOf("s" to Instant.parse("2026-11-24T07:00:00Z"))) } // it fired
         vm.onSunriseRamp(SunriseRamp(Instant.parse("2026-11-24T06:50:00Z"), 10))
         runCurrent()
         vm.toggleNightMode()

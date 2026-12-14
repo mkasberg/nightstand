@@ -113,7 +113,11 @@ data class NightOverride(
 /** State that changes at runtime and must survive process death. */
 @Serializable
 data class RuntimeState(
-    /** Alarm id to the occurrence instant that "Dismiss next" cancelled. */
+    /**
+     * Alarm id to its latest passed occurrence (alarm time): one "Dismiss next" cancelled, or one whose sunrise
+     * has started. That occurrence and all before it are not scheduled again. (The name predates the second use;
+     * it is kept so saved state still loads.)
+     */
     val skippedOccurrences: Map<String, @Serializable(with = InstantMillisSerializer::class) Instant> = emptyMap(),
     /** Alarm id to the instant its snooze ends. */
     val snoozedUntil: Map<String, @Serializable(with = InstantMillisSerializer::class) Instant> = emptyMap(),

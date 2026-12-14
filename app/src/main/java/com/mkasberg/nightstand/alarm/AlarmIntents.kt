@@ -9,6 +9,9 @@ import com.mkasberg.nightstand.MainActivity
 object AlarmIntents {
     const val EXTRA_ALARM_ID = "com.mkasberg.nightstand.ALARM_ID"
     const val EXTRA_IS_SNOOZE = "com.mkasberg.nightstand.IS_SNOOZE"
+
+    /** Epoch millis of a scheduled fire's alarm time (absent for a snooze). */
+    const val EXTRA_OCCURRENCE = "com.mkasberg.nightstand.OCCURRENCE"
     const val ACTION_FIRE = "com.mkasberg.nightstand.FIRE"
     const val ACTION_SNOOZE = "com.mkasberg.nightstand.SNOOZE"
     const val ACTION_DISMISS = "com.mkasberg.nightstand.DISMISS"

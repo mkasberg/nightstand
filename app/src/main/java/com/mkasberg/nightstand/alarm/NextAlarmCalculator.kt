@@ -30,13 +30,15 @@ data class UpcomingAlarm(val alarm: Alarm, val triggerAt: ZonedDateTime, val isS
  * - DST: a local time in the spring-forward gap shifts forward by the gap length; an ambiguous time
  *   in the fall-back overlap fires once, at the earlier offset ([ZonedDateTime.of] semantics).
  * - A one-time alarm in the past yields null.
- * - A skipped occurrence (see [AlarmStateMachine.dismissNext]) is passed over and the following one is
- *   returned.
+ * - A passed occurrence (one skipped by [AlarmStateMachine.dismissNext], or whose sunrise has started, see
+ *   `AlarmFiring`), and every one before it, is passed over and the following one is returned.
  * - A snooze later than `now` competes with the schedule; the earlier wins.
  * - Every scheduled occurrence fires [leadTime] (its sunrise's ramp length) before its alarm time, so the
- *   screen is fully bright at the alarm time. "After `now`" and "earlier" compare these fire times
- *   ([UpcomingAlarm.fireAt]); once a sunrise has started, its occurrence is no longer upcoming. A sound
- *   alarm's ring at the alarm time is then pending like a snooze (see `AlarmFiring`).
+ *   screen is fully bright at the alarm time; "earlier" compares these fire times ([UpcomingAlarm.fireAt]).
+ *   An occurrence is upcoming while its alarm time is after `now`, even if its fire time has passed (an
+ *   alarm saved or switched on partway into its sunrise window): it fires at once, with the sunrise already
+ *   partway through, and still rings at its alarm time. Once a sunrise has started its occurrence is recorded
+ *   as passed; a sound alarm's ring at the alarm time is then pending like a snooze (see `AlarmFiring`).
  */
 object NextAlarmCalculator {
     private const val SEARCH_DAYS = 15L
@@ -47,14 +49,16 @@ object NextAlarmCalculator {
         is WakeMethod.Sound -> Duration.ofMinutes(wake.clampedSunriseMinutes.toLong())
     }
 
-    /** Next scheduled (non-snooze) occurrence whose fire time is strictly after [now], or null. */
-    fun nextOccurrence(alarm: Alarm, now: ZonedDateTime, skipped: Instant? = null): ZonedDateTime? {
+    /**
+     * Next scheduled (non-snooze) occurrence whose alarm time is strictly after [now] and after [passed] (the
+     * last occurrence skipped or already fired), or null. Its fire time may already be past.
+     */
+    fun nextOccurrence(alarm: Alarm, now: ZonedDateTime, passed: Instant? = null): ZonedDateTime? {
         if (!alarm.enabled) return null
         val zone = now.zone
         val today = now.toLocalDate()
-        val lead = leadTime(alarm)
         fun valid(candidate: ZonedDateTime) =
-            candidate.minus(lead).toInstant().isAfter(now.toInstant()) && (skipped == null || candidate.toInstant().isAfter(skipped))
+            candidate.toInstant().isAfter(now.toInstant()) && (passed == null || candidate.toInstant().isAfter(passed))
         return when (val schedule = alarm.schedule) {
             is AlarmSchedule.OneTime ->
                 ZonedDateTime.of(schedule.date, alarm.time, zone).takeIf(::valid)
@@ -70,7 +74,10 @@ object NextAlarmCalculator {
         }
     }
 
-    /** Next trigger for one alarm, considering its skip and snooze. Null when nothing is pending. */
+    /**
+     * Next trigger for one alarm, considering its passed occurrence ([skipped], see `RuntimeState.skippedOccurrences`)
+     * and snooze. Null when nothing is pending.
+     */
     fun nextForAlarm(
         alarm: Alarm,
         now: ZonedDateTime,

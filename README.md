@@ -149,6 +149,11 @@ one is 44.1 kHz mono and loops without a click. Regenerate them with:
 - A sunrise alarm, and the sunrise before a sound alarm, is scheduled its ramp length before the alarm time
   (`UpcomingAlarm.fireAt`) so it ends at the alarm time. A sound alarm's ring is then pending in
   `RuntimeState.snoozedUntil` like a snooze (`AlarmFiring`).
+- An occurrence stays upcoming while its alarm time is ahead, even if its sunrise should already have started
+  (an alarm saved inside that window): the system alarm is then set in the past and fires at once. The fire
+  intent carries the alarm time (`EXTRA_OCCURRENCE`), so the ramp starts partway through and the ring stays on
+  time. Each scheduled fire records its occurrence in `RuntimeState.skippedOccurrences` (also used by "Dismiss
+  next"), so it is not scheduled again.
 - The sunrise ramp start is persisted in `RuntimeState`, so a restart in the middle of a ramp resumes it.
 - Ambient light switches night mode: night after 10 s at 3 lux or less, day at once at 12 lux or more,
   no change in between (`LightSwitch`, `NightModePolicy`; thresholds from the event log, see SPEC.md). Day

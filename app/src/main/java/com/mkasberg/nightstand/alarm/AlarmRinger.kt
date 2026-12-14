@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import java.time.Clock
+import java.time.Instant
 
 /**
  * Owns the ringing lifecycle for the whole process: applies a firing alarm, plays its sound with the
@@ -49,13 +50,13 @@ class AlarmRinger(
         data class Sunrise(val label: String) : Outcome
     }
 
-    /** The system alarm for [alarmId] went off. */
-    suspend fun fire(alarmId: String, isSnooze: Boolean): Outcome {
+    /** The system alarm for [alarmId] went off; [occurrence] is a scheduled fire's alarm time, if known. */
+    suspend fun fire(alarmId: String, isSnooze: Boolean, occurrence: Instant? = null): Outcome {
         val now = clock.instant()
         val alarm = alarms.getAll().firstOrNull { it.id == alarmId }
         var result: AlarmFiring.Result? = null
         runtime.update { cur ->
-            AlarmFiring.fire(alarm, isSnooze, cur, now).also { result = it }.runtime
+            AlarmFiring.fire(alarm, isSnooze, cur, now, occurrence).also { result = it }.runtime
         }
         val r = result ?: return Outcome.Ignored
         if (r.alarm != null && r.alarm != alarm) alarms.update(r.alarm)

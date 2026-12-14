@@ -125,6 +125,7 @@ class AlarmStateMachineTest {
         val now = at("2026-11-24T06:55")
         val st = RuntimeState(
             snoozedUntil = mapOf("r" to at("2026-11-24T07:00").toInstant()),
+            skippedOccurrences = mapOf("r" to at("2026-11-24T07:00").toInstant()), // recorded when its sunrise started
             sunrise = SunriseRampState(at("2026-11-24T06:50").toInstant(), 10, ringAlarmId = "r"),
         )
         val (updated, next) = AlarmStateMachine.dismissNext(listOf(rep), now, st)!!

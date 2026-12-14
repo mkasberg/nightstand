@@ -43,32 +43,41 @@ object AlarmFiring {
      * alarm time. The ring at the alarm time is stored as a pending wake-up in `snoozedUntil`, so it is
      * scheduled, rings and can be skipped like a snooze (and rings even though a one-time alarm has switched
      * itself off). Its sunrise holds full brightness, whatever the room's light, until the ringing ends.
+     *
+     * [occurrence] is a scheduled fire's alarm time. It is usually [now] plus the lead, but an alarm saved or
+     * switched on partway into its sunrise window fires at once: its ramp then starts partway through, so it
+     * still ends (and a sound still rings) at the alarm time. Without it (or if it has already passed) the
+     * alarm time is taken to be [now] plus the lead. A scheduled fire records its occurrence in
+     * `skippedOccurrences`, so it is not scheduled again while its alarm time is still ahead.
      */
-    fun fire(alarm: Alarm?, isSnooze: Boolean, runtime: RuntimeState, now: Instant): Result {
+    fun fire(alarm: Alarm?, isSnooze: Boolean, runtime: RuntimeState, now: Instant, occurrence: Instant? = null): Result {
         if (alarm == null || (!alarm.enabled && !isSnooze)) return Result(Plan.Ignore, alarm, runtime)
         val fired = AlarmStateMachine.onFire(alarm, runtime)
+        val lead = NextAlarmCalculator.leadTime(alarm)
+        val alarmAt = occurrence?.takeIf { it.isAfter(now) } ?: roundToMinute(now.plus(lead))
+        val startAt = if (isSnooze) now else alarmAt.minus(lead)
+        val passed = if (isSnooze) fired.state
+        else fired.state.copy(skippedOccurrences = fired.state.skippedOccurrences + (alarm.id to alarmAt))
         return when (val wake = alarm.wake) {
             is WakeMethod.Sound -> if (isSnooze) {
                 val day = fired.state.copy(nightOverride = NightOverride.forceDay(now, "alarm ${alarm.describe()} went off"))
                 Result(Plan.Ring(fired.alarm, wake), fired.alarm, day)
             } else {
-                val lead = NextAlarmCalculator.leadTime(alarm)
-                val ringAt = roundToMinute(now.plus(lead))
-                val pending = fired.state.copy(snoozedUntil = fired.state.snoozedUntil + (alarm.id to ringAt))
+                val pending = passed.copy(snoozedUntil = passed.snoozedUntil + (alarm.id to alarmAt))
                 if (runtime.nightOverride?.holdsNightAt(now) == true) {
                     return Result(Plan.SunriseSuppressed(fired.alarm), fired.alarm, pending)
                 }
-                val ramp = SunriseRampState(now, wake.clampedSunriseMinutes, ringAlarmId = alarm.id)
+                val ramp = SunriseRampState(startAt, wake.clampedSunriseMinutes, ringAlarmId = alarm.id)
                 Result(Plan.Sunrise(fired.alarm, ramp), fired.alarm, pending.copy(nightOverride = null, sunrise = ramp))
             }
             is WakeMethod.Sunrise -> {
                 if (runtime.nightOverride?.holdsNightAt(now) == true) {
-                    return Result(Plan.SunriseSuppressed(fired.alarm), fired.alarm, fired.state)
+                    return Result(Plan.SunriseSuppressed(fired.alarm), fired.alarm, passed)
                 }
                 // Already bright (lights on before the alarm): the ramp still runs, but there is no hold.
                 val bright = now.takeIf { runtime.lightMode == NightMode.DAY }
-                val ramp = SunriseRampState(now, wake.clampedRampMinutes, bright)
-                Result(Plan.Sunrise(fired.alarm, ramp), fired.alarm, fired.state.copy(nightOverride = null, sunrise = ramp))
+                val ramp = SunriseRampState(startAt, wake.clampedRampMinutes, bright)
+                Result(Plan.Sunrise(fired.alarm, ramp), fired.alarm, passed.copy(nightOverride = null, sunrise = ramp))
             }
         }
     }

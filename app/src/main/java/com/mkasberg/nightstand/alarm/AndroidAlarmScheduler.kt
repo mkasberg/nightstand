@@ -13,6 +13,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.time.Clock
+import java.time.Instant
 import java.time.ZonedDateTime
 
 /**
@@ -39,18 +40,19 @@ class AndroidAlarmScheduler(
         val now = ZonedDateTime.now(clock)
         val target = AlarmScheduling.target(alarms.getAll(), runtime.get(), now)
         if (target == null) {
-            manager.cancel(operation(null, false, PendingIntent.FLAG_UPDATE_CURRENT))
+            manager.cancel(operation(null, false, null, PendingIntent.FLAG_UPDATE_CURRENT))
             Log.i(TAG, "no alarm scheduled")
         } else {
             val info = AlarmManager.AlarmClockInfo(target.triggerAt.toEpochMilli(), AlarmIntents.mainActivity(context, requestCode = SHOW_REQUEST))
-            manager.setAlarmClock(info, operation(target.alarmId, target.isSnooze, PendingIntent.FLAG_UPDATE_CURRENT))
-            Log.i(TAG, "scheduled ${target.alarmId} at ${target.triggerAt} snooze=${target.isSnooze}")
+            manager.setAlarmClock(info, operation(target.alarmId, target.isSnooze, target.occurrence, PendingIntent.FLAG_UPDATE_CURRENT))
+            Log.i(TAG, "scheduled ${target.alarmId} at ${target.triggerAt} snooze=${target.isSnooze} occurrence=${target.occurrence}")
         }
     }
 
-    private fun operation(alarmId: String?, isSnooze: Boolean, flags: Int): PendingIntent {
+    private fun operation(alarmId: String?, isSnooze: Boolean, occurrence: Instant?, flags: Int): PendingIntent {
         val intent = Intent(context, AlarmReceiver::class.java).setAction(AlarmIntents.ACTION_FIRE)
         if (alarmId != null) intent.putExtra(AlarmIntents.EXTRA_ALARM_ID, alarmId).putExtra(AlarmIntents.EXTRA_IS_SNOOZE, isSnooze)
+        if (occurrence != null) intent.putExtra(AlarmIntents.EXTRA_OCCURRENCE, occurrence.toEpochMilli())
         return PendingIntent.getBroadcast(context, FIRE_REQUEST, intent, flags or PendingIntent.FLAG_IMMUTABLE)
     }
 

@@ -53,9 +53,9 @@ class NextAlarmCalculatorTest {
 
     @Test fun oneTimeFuturePastAndNow() {
         val a = Alarm(hour = 7, minute = 0, schedule = AlarmSchedule.OneTime(LocalDate.of(2026, 11, 24)))
-        // A sound alarm fires at the start of its 10-minute sunrise.
         assertThat(NextAlarmCalculator.nextOccurrence(a, at("2026-11-24T06:49"))).isEqualTo(at("2026-11-24T07:00"))
-        assertThat(NextAlarmCalculator.nextOccurrence(a, at("2026-11-24T06:50"))).isNull()
+        assertThat(NextAlarmCalculator.nextOccurrence(a, at("2026-11-24T06:59"))).isEqualTo(at("2026-11-24T07:00"))
+        assertThat(NextAlarmCalculator.nextOccurrence(a, at("2026-11-24T07:00"))).isNull()
         assertThat(NextAlarmCalculator.nextOccurrence(a, at("2026-11-25T00:00"))).isNull()
         assertThat(NextAlarmCalculator.nextOccurrence(a.copy(enabled = false), at("2026-11-23T00:00"))).isNull()
     }
@@ -170,8 +170,25 @@ class NextAlarmCalculatorTest {
 
     @Test fun aStartedSunriseIsNoLongerUpcoming() {
         val a = rep(7, 0, TUESDAY, WEDNESDAY).copy(wake = WakeMethod.Sunrise(10))
-        assertThat(NextAlarmCalculator.nextOccurrence(a, at("2026-11-24T06:50"))).isEqualTo(at("2026-11-25T07:00"))
+        // Firing records the occurrence as passed (see AlarmFiring).
+        val started = at("2026-11-24T07:00").toInstant()
+        assertThat(NextAlarmCalculator.nextOccurrence(a, at("2026-11-24T06:50"), started)).isEqualTo(at("2026-11-25T07:00"))
         assertThat(NextAlarmCalculator.nextOccurrence(a, at("2026-11-24T06:49"))).isEqualTo(at("2026-11-24T07:00"))
+    }
+
+    @Test fun anAlarmSavedPartwayIntoItsSunriseWindowFiresAtOnce() {
+        // Saved at 1:57 PM for 2:00 PM today, with the default 10-minute sunrise (due to start at 1:50).
+        val a = Alarm(id = "a", hour = 14, minute = 0, schedule = AlarmSchedule.OneTime(LocalDate.of(2026, 11, 24)))
+        val now = at("2026-11-24T13:57")
+        val up = NextAlarmCalculator.next(listOf(a), now)!!
+        assertThat(up.triggerAt).isEqualTo(at("2026-11-24T14:00"))
+        assertThat(up.fireAt).isEqualTo(at("2026-11-24T13:50")) // already past: the system alarm fires at once
+        assertThat(up.isSnooze).isFalse()
+    }
+
+    @Test fun aRepeatingAlarmSavedInsideItsSunriseWindowKeepsTodaysOccurrence() {
+        val a = rep(7, 0, TUESDAY, WEDNESDAY).copy(wake = WakeMethod.Sunrise(15))
+        assertThat(NextAlarmCalculator.nextOccurrence(a, at("2026-11-24T06:55"))).isEqualTo(at("2026-11-24T07:00"))
     }
 
     @Test fun sunriseRampLengthIsClampedForTheLead() {

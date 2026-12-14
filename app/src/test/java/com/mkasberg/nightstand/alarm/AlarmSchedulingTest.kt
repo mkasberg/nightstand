@@ -74,4 +74,29 @@ class AlarmSchedulingTest {
         val t = AlarmScheduling.target(listOf(daily("a", 7)), RuntimeState(snoozedUntil = mapOf("a" to Instant.EPOCH)), now)!!
         assertThat(t.isSnooze).isFalse()
     }
+
+    @Test fun anAlarmSavedPartwayIntoItsSunriseFiresAtOnceAndOnlyOnce() {
+        // Saved at 1:57 PM for a one-time 2:00 PM sound alarm with the default 10-minute sunrise.
+        val saved = ZonedDateTime.of(2026, 12, 14, 13, 57, 0, 0, zone)
+        val alarmAt = ZonedDateTime.of(2026, 12, 14, 14, 0, 0, 0, zone).toInstant()
+        val a = Alarm(id = "a", hour = 14, minute = 0, schedule = AlarmSchedule.OneTime(LocalDate.of(2026, 12, 14)))
+        val t = AlarmScheduling.target(listOf(a), RuntimeState(), saved)!!
+        assertThat(t.triggerAt).isEqualTo(ZonedDateTime.of(2026, 12, 14, 13, 50, 0, 0, zone).toInstant())
+        assertThat(t.occurrence).isEqualTo(alarmAt)
+
+        // It fires at once; the sunrise is already 70% through and the ring is pending at 2:00 PM.
+        val fired = AlarmFiring.fire(a, false, RuntimeState(), saved.toInstant(), t.occurrence)
+        val again = AlarmScheduling.target(listOfNotNull(fired.alarm), fired.runtime, saved.plusSeconds(1))!!
+        assertThat(again.isSnooze).isTrue()
+        assertThat(again.triggerAt).isEqualTo(alarmAt)
+    }
+
+    @Test fun aRepeatingAlarmIsNotScheduledAgainOnceItsSunriseStarted() {
+        val start = ZonedDateTime.of(2026, 11, 25, 6, 50, 0, 0, zone)
+        val a = daily("a", 7).copy(wake = WakeMethod.Sunrise(10))
+        val t = AlarmScheduling.target(listOf(a), RuntimeState(), start.minusMinutes(1))!!
+        val fired = AlarmFiring.fire(a, false, RuntimeState(), start.toInstant(), t.occurrence)
+        val next = AlarmScheduling.target(listOf(a), fired.runtime, start.plusSeconds(1))!!
+        assertThat(next.triggerAt).isEqualTo(ZonedDateTime.of(2026, 11, 26, 6, 50, 0, 0, zone).toInstant())
+    }
 }

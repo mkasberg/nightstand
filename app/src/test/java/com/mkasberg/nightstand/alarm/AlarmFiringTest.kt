@@ -117,4 +117,35 @@ class AlarmFiringTest {
         assertThat(r.plan).isInstanceOf(AlarmFiring.Plan.Sunrise::class.java)
         assertThat(r.runtime.nightOverride).isNull()
     }
+
+    @Test fun anAlarmFiredPartwayIntoItsSunriseStillEndsAndRingsAtTheAlarmTime() {
+        // Saved 3 minutes before the alarm time, with a 10-minute sunrise: it fires at once.
+        val alarmAt = now.plusSeconds(180)
+        val a = Alarm(id = "a", schedule = AlarmSchedule.OneTime(LocalDate.of(2026, 11, 25)))
+        val r = AlarmFiring.fire(a, false, RuntimeState(), now, occurrence = alarmAt)
+        val plan = r.plan as AlarmFiring.Plan.Sunrise
+        assertThat(plan.ramp.startAt).isEqualTo(alarmAt.minusSeconds(600))
+        assertThat(r.runtime.snoozedUntil).containsExactly("a", alarmAt)
+        assertThat(r.runtime.skippedOccurrences).containsExactly("a", alarmAt)
+        assertThat(r.alarm!!.enabled).isFalse()
+    }
+
+    @Test fun aSilentSunriseFiredLateStillEndsAtTheAlarmTime() {
+        val alarmAt = now.plusSeconds(120)
+        val a = Alarm(id = "s", wake = WakeMethod.Sunrise(10))
+        val r = AlarmFiring.fire(a, false, RuntimeState(), now, occurrence = alarmAt)
+        assertThat(r.runtime.sunrise!!.startAt).isEqualTo(alarmAt.minusSeconds(600))
+        assertThat(r.runtime.skippedOccurrences).containsExactly("s", alarmAt)
+    }
+
+    @Test fun anOccurrenceAlreadyPastFallsBackToTheLeadFromNow() {
+        val a = Alarm(id = "a", wake = WakeMethod.Sound(sound, sunriseMinutes = 10))
+        val r = AlarmFiring.fire(a, false, RuntimeState(), now, occurrence = now.minusSeconds(60))
+        assertThat(r.runtime.snoozedUntil).containsExactly("a", now.plusSeconds(600))
+    }
+
+    @Test fun aSnoozeRecordsNoPassedOccurrence() {
+        val r = AlarmFiring.fire(Alarm(id = "a"), true, RuntimeState(snoozedUntil = mapOf("a" to now)), now)
+        assertThat(r.runtime.skippedOccurrences).isEmpty()
+    }
 }
