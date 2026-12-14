@@ -21,7 +21,6 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.stateIn
 import java.time.Clock
 import java.time.Instant
-import java.time.LocalTime
 
 /**
  * State for [RingingScreen]: the alarm's label and sound, the current time (ticking each minute, since a
@@ -48,9 +47,9 @@ class RingingViewModel(
             val snoozedUntil = rt.snoozedUntil[alarm.id]?.takeIf { alarm.id in rt.snoozedAlarms }
             return RingingUiState(
                 title = listOfNotNull(alarm.label.ifBlank { null }, what).joinToString(" · ").ifBlank { "Alarm" },
-                time = ClockFormat.time(LocalTime.ofInstant(now, clock.zone), s.use24Hour),
+                time = ClockFormat.time(now.atZone(clock.zone).toLocalTime(), s.use24Hour),
                 snoozeMinutes = s.snoozeMinutes,
-                snoozedUntil = snoozedUntil?.let { ClockFormat.timeString(LocalTime.ofInstant(it, clock.zone), s.use24Hour) },
+                snoozedUntil = snoozedUntil?.let { ClockFormat.timeString(it.atZone(clock.zone).toLocalTime(), s.use24Hour) },
             )
         }
 

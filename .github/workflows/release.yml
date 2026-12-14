@@ -36,7 +36,7 @@ jobs:
       - name: Test and build
         if: steps.existing.outputs.exists != 'true'
         run: |
-          ./gradlew :app:verifyPaparazziDebug :app:assembleRelease --stacktrace \
+          ./gradlew :app:verifyPaparazziDebug :app:lintDebug :app:assembleRelease --stacktrace \
             -PversionName="${GITHUB_REF_NAME#v}" \
             -PversionCode="$(git rev-list --count HEAD)"
           cp app/build/outputs/apk/release/app-release.apk "nightstand-${GITHUB_REF_NAME}.apk"

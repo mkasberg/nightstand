@@ -16,8 +16,10 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       # verifyPaparazziDebug runs the whole debug unit-test suite (JUnit tests
       # and screenshot tests), so testDebugUnitTest is not run separately.
+      # lintDebug catches calls to APIs newer than the device's Android 11 (API 30),
+      # which the JVM-based tests cannot.
       - name: Test and build
-        run: ./gradlew :app:verifyPaparazziDebug :app:assembleDebug --stacktrace
+        run: ./gradlew :app:verifyPaparazziDebug :app:lintDebug :app:assembleDebug --stacktrace
       - uses: actions/upload-artifact@v4
         with:
           name: nightstand-debug-apk
