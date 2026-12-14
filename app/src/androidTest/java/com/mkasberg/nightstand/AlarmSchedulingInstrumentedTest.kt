@@ -96,7 +96,7 @@ class AlarmSchedulingInstrumentedTest {
         assertThat(manager.nextAlarmClock).isNotNull()
     }
 
-    @Test fun firingASunriseAlarmStartsTheRampAndForcesDay() = runBlocking {
+    @Test fun firingASunriseAlarmStartsTheRampAndClearsOverrides() = runBlocking {
         val alarm = inAMinute("a5", WakeMethod.Sunrise(10)).copy(schedule = AlarmSchedule.OneTime(LocalDate.now()))
         container.alarmRepository.add(alarm)
         val outcome = container.alarmRinger.fire("a5", isSnooze = false)
@@ -104,7 +104,7 @@ class AlarmSchedulingInstrumentedTest {
         val state = container.runtimeStateRepository.get()
         assertThat(state.sunrise).isNotNull()
         assertThat(state.sunrise!!.rampMinutes).isEqualTo(10)
-        assertThat(state.nightOverride).isNotNull()
+        assertThat(state.nightOverride).isNull() // only the light decides after a sunrise (SPEC)
         assertThat(container.alarmRepository.getAll().single().enabled).isFalse()
     }
 }
