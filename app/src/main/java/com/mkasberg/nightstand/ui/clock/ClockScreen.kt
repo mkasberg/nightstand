@@ -97,15 +97,15 @@ private val TextShadow = Shadow(Color.Black.copy(alpha = 0.45f), Offset(0f, 1.5f
  * Wide, soft, centered shadows drawn under the day text (beneath [TextShadow]'s crisp edge). They read as a
  * dark halo rather than an outline and keep white text legible on bright pictures with little or no darken.
  */
-private val ClockGlow = Shadow(Color.Black.copy(alpha = 0.5f), Offset.Zero, 32f)
-private val TextGlow = Shadow(Color.Black.copy(alpha = 0.6f), Offset.Zero, 12f)
+internal val ClockGlow = Shadow(Color.Black.copy(alpha = 0.5f), Offset.Zero, 32f)
+internal val TextGlow = Shadow(Color.Black.copy(alpha = 0.6f), Offset.Zero, 12f)
 
 /**
  * [Text] with a second shadow: Compose allows one shadow per style, so with a [glow] the text is drawn twice,
  * first with the glow and then with the style's own shadow on top. Without one it is a plain [Text].
  */
 @Composable
-private fun HaloText(
+internal fun HaloText(
     text: String,
     style: TextStyle,
     glow: Shadow?,
@@ -129,7 +129,7 @@ private fun HaloText(
  * A soft dark ellipse behind this element, reaching a bit past its bounds and fading to nothing, so the text
  * stays readable while the rest of the picture keeps its full brightness. It moves with the element.
  */
-private fun Modifier.softScrim(alpha: Float): Modifier = drawBehind {
+internal fun Modifier.softScrim(alpha: Float): Modifier = drawBehind {
     val rx = size.width * 0.62f
     val ry = size.height * 0.85f
     withTransform({ scale(1f, ry / rx, pivot = center) }) {
