@@ -68,6 +68,15 @@ class MenuRingingScreenshotTest {
         }
     }
 
+    /** Nothing darkens the picture, so the text and buttons must read on a bright one too. */
+    @Test
+    fun ringingBrightPicture() {
+        val bg = Fixtures.background("maldives-beach")
+        paparazzi.snapshot {
+            NightstandTheme { RingingScreen(RingingUiState("Work days · Blippy Trance", Fixtures.time12(6, 30), 9), bg, {}, {}) }
+        }
+    }
+
     @Test
     fun ringingSnoozed() {
         val bg = Fixtures.background("kearsarge-pinnacles-stars")
