@@ -67,6 +67,8 @@ data class Settings(
     val rotation: BackgroundRotation = BackgroundRotation.DAILY,
     /** Black overlay strength 0..1 over the background. */
     val darkenOverlay: Float = 0f,
+    /** Show a painting instead of the usual background on holidays (see `HolidayCalendar`). */
+    val holidayImages: Boolean = false,
     // Sounds
     /** One volume for all alarms, 0..1. */
     val alarmVolume: Float = 0.8f,

@@ -18,12 +18,16 @@ sealed interface BackgroundChoice {
      * [pickRotatingImage]; then move [shift] entries along the name-sorted list (swiping the clock).
      */
     data class DeviceFolder(val treeUri: String, val slot: Long?, val shift: Int = 0) : BackgroundChoice
+
+    /** The painting for a holiday, from `assets/holidays`. The clock uses its own layout beside it. */
+    data class ForHoliday(val holiday: Holiday) : BackgroundChoice
 }
 
-/** This choice moved [steps] pictures along its list, wrapping around (positive = next). */
+/** This choice moved [steps] pictures along its list, wrapping around (positive = next). A holiday has only one. */
 fun BackgroundChoice.shifted(steps: Int): BackgroundChoice = when (this) {
     is BackgroundChoice.Bundled -> BackgroundChoice.Bundled(shiftImage(BUNDLED_BACKGROUNDS, name, steps)!!)
     is BackgroundChoice.DeviceFolder -> copy(shift = shift + steps)
+    is BackgroundChoice.ForHoliday -> this
 }
 
 /**
@@ -37,17 +41,20 @@ fun shiftImage(imageNames: List<String>, current: String?, steps: Int): String? 
     return sorted[Math.floorMod(i + steps, sorted.size)]
 }
 
-/** Single place deciding which background is active; date rules (holidays) can be added later. */
+/** Single place deciding which background is active, including date rules (holidays). */
 interface BackgroundResolver {
     fun resolve(time: LocalDateTime, settings: Settings): BackgroundChoice
 }
 
 /**
- * Settings-based resolver. A bundled source with DAILY or HOURLY rotation cycles through the bundled
+ * Settings-based resolver. With holiday images on, a [Holiday] replaces the usual picture all day. A bundled source with DAILY or HOURLY rotation cycles through the bundled
  * pictures by [rotationSlot]; an unknown bundled name falls back to the first bundled picture.
  */
 class DefaultBackgroundResolver : BackgroundResolver {
     override fun resolve(time: LocalDateTime, settings: Settings): BackgroundChoice {
+        if (settings.holidayImages) {
+            HolidayCalendar.on(time.toLocalDate())?.let { return BackgroundChoice.ForHoliday(it) }
+        }
         val slot = rotationSlot(settings.rotation, time)
         return when (val source = settings.background) {
             is BackgroundSource.DeviceFolder -> BackgroundChoice.DeviceFolder(source.treeUri, slot)

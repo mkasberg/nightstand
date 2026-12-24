@@ -195,11 +195,13 @@ class ClockViewModel(
 
     /**
      * Swipe on the clock: show the picture [steps] along (positive = next). A single bundled picture is saved
-     * to the settings; with rotation or a device folder the shift lasts until the base choice changes.
+     * to the settings; with rotation or a device folder the shift lasts until the base choice changes. A holiday
+     * has one picture, so swiping does nothing then (and doesn't change the hidden usual picture).
      */
     fun cycleBackground(steps: Int) {
         viewModelScope.launch {
             val s = settingsRepository.get()
+            if (backgroundResolver.resolve(ZonedDateTime.now(clock).toLocalDateTime(), s) is BackgroundChoice.ForHoliday) return@launch
             val source = s.background
             if (source is BackgroundSource.Bundled && s.rotation == BackgroundRotation.NEVER) {
                 val next = shiftImage(BUNDLED_BACKGROUNDS, source.name, steps)!!
@@ -357,9 +359,11 @@ class ClockViewModel(
         val night = ramp == null && decision.mode == NightMode.NIGHT
         val s = i.settings
         val next = NextAlarmCalculator.next(i.alarms, i.now, i.runtime.skippedOccurrences, i.runtime.snoozedUntil)
+        val background = backgroundResolver.resolve(i.now.toLocalDateTime(), s)
         return ClockUiState(
             time = ClockFormat.time(i.now.toLocalTime(), s.use24Hour),
             date = ClockFormat.date(i.now.toLocalDate()),
+            holidayName = (background as? BackgroundChoice.ForHoliday)?.holiday?.displayName,
             nextAlarm = next?.takeIf { s.showNextAlarm }?.let { ClockFormat.nextAlarm(it.triggerAt, s.use24Hour) },
             nextAlarmSunrise = next?.alarm?.wake is WakeMethod.Sunrise,
             forecast = i.forecast,

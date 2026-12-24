@@ -4,6 +4,7 @@ import com.google.common.truth.Truth.assertThat
 import com.mkasberg.nightstand.background.BUNDLED_BACKGROUNDS
 import com.mkasberg.nightstand.background.BackgroundChoice
 import com.mkasberg.nightstand.background.DefaultBackgroundResolver
+import com.mkasberg.nightstand.background.Holiday
 import com.mkasberg.nightstand.model.BackgroundRotation
 import com.mkasberg.nightstand.model.BackgroundSource
 import com.mkasberg.nightstand.brightness.SunriseRamp
@@ -472,5 +473,30 @@ class ClockViewModelTest {
         advanceTimeBy(3 * 60_000)
         runCurrent()
         assertThat(vm.background.value).isEqualTo(BackgroundChoice.Bundled(BUNDLED_BACKGROUNDS[(i + 2) % BUNDLED_BACKGROUNDS.size]))
+    }
+
+    @Test fun holidayShowsItsPictureAndNameAndIgnoresSwipes() = env.test {
+        val usual = BackgroundSource.Bundled("maldives-beach")
+        env.settings.update { it.copy(background = usual, rotation = BackgroundRotation.NEVER, holidayImages = true) }
+        val vm = vm("2026-12-25T23:59:30Z")
+        runCurrent()
+        assertThat(vm.background.value).isEqualTo(BackgroundChoice.ForHoliday(Holiday.CHRISTMAS))
+        assertThat(vm.uiState.value!!.holidayName).isEqualTo("Christmas")
+        vm.cycleBackground(1)
+        runCurrent()
+        assertThat(vm.background.value).isEqualTo(BackgroundChoice.ForHoliday(Holiday.CHRISTMAS))
+        assertThat(env.settings.get().background).isEqualTo(usual)
+        // Back to the usual picture and layout at midnight.
+        advanceTimeBy(31_000)
+        runCurrent()
+        assertThat(vm.background.value).isEqualTo(BackgroundChoice.Bundled("maldives-beach"))
+        assertThat(vm.uiState.value!!.holidayName).isNull()
+    }
+
+    @Test fun holidayIsOrdinaryWithTheSettingOff() = env.test {
+        val vm = vm("2026-12-25T12:00:00Z")
+        runCurrent()
+        assertThat(vm.background.value).isInstanceOf(BackgroundChoice.Bundled::class.java)
+        assertThat(vm.uiState.value!!.holidayName).isNull()
     }
 }

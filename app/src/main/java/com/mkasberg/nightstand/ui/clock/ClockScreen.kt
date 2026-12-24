@@ -46,6 +46,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.TextUnit
@@ -55,6 +56,7 @@ import com.mkasberg.nightstand.format.TimeText
 import com.mkasberg.nightstand.model.NightOutline
 import com.mkasberg.nightstand.ui.components.NsIcon
 import com.mkasberg.nightstand.ui.components.NsIconView
+import com.mkasberg.nightstand.ui.theme.HolidayFamily
 import com.mkasberg.nightstand.ui.theme.OutfitFamily
 import com.mkasberg.nightstand.ui.theme.pd
 import com.mkasberg.nightstand.ui.theme.ps
@@ -84,6 +86,8 @@ data class ClockUiState(
     val nextAlarmSunrise: Boolean = false,
     /** A sunrise is running (ramp, hold or fade): show the "End Sunrise" button. */
     val sunriseActive: Boolean = false,
+    /** On a holiday, its name: the day clock then moves to the left, clear of the painting. */
+    val holidayName: String? = null,
 )
 
 private val Double.em: TextUnit get() = TextUnit(this.toFloat(), TextUnitType.Em)
@@ -183,7 +187,7 @@ fun ClockScreen(
         if (state.night) {
             NightClock(state)
         } else {
-            DayClock(state, background)
+            if (state.holidayName != null) HolidayClock(state, state.holidayName, background) else DayClock(state, background)
             if (state.sunriseActive) EndSunriseButton(onEndSunrise, Modifier.align(Alignment.BottomCenter))
         }
     }
@@ -242,6 +246,54 @@ private fun BoxScope.DayClock(state: ClockUiState, background: Painter?) {
         Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = state.sunriseOverlayAlpha.coerceIn(0f, 1f))))
     }
 }
+
+/**
+ * The day clock on a holiday. The painting is at the right of [background] and its left side is already dark,
+ * so everything sits in one column at the left, always in the same place: weather (without descriptions, to
+ * leave room), time, date, the holiday's name and the next alarm.
+ */
+@Composable
+private fun BoxScope.HolidayClock(state: ClockUiState, name: String, background: Painter?) {
+    if (background != null) {
+        Image(background, contentDescription = null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+    }
+    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = state.darkenOverlay.coerceIn(0f, 1f))))
+    Box(Modifier.fillMaxSize().drift(state.drift).padding(start = WEATHER_START)) {
+        state.forecast?.let { f ->
+            Column(Modifier.padding(top = WEATHER_TOP), verticalArrangement = Arrangement.spacedBy(12.pd)) {
+                DayBlock("Today", f.today, f.current, large = true, color = HolidayInk, showDescription = false)
+                // Tomorrow's smaller icon is centered under today's, so both texts line up.
+                DayBlock(
+                    "Tomorrow", f.tomorrow, current = null, large = false, Modifier.padding(start = 13.pd),
+                    color = HolidayInk, showDescription = false, iconGap = 25.pd,
+                )
+            }
+        }
+        Column(Modifier.padding(top = 196.pd)) {
+            TimeLine(state.time, 138.0, HolidayInk, shadow = TextShadow, glow = ClockGlow)
+            HaloText(
+                state.date,
+                TextStyle(color = HolidayInk, fontSize = 26.ps, lineHeight = 39.ps, fontWeight = FontWeight.Medium, shadow = TextShadow),
+                TextGlow, Modifier.padding(top = 9.pd), maxLines = 1,
+            )
+            HaloText(
+                name,
+                TextStyle(
+                    color = HolidayInk, fontFamily = HolidayFamily, fontStyle = FontStyle.Italic, fontWeight = FontWeight.SemiBold,
+                    fontSize = 28.ps, lineHeight = 34.ps, shadow = TextShadow,
+                ),
+                TextGlow, maxLines = 1,
+            )
+        }
+        NextAlarmRow(state, HolidayInk, TextShadow, Modifier.padding(top = 430.pd), TextGlow)
+    }
+    if (state.sunriseOverlayAlpha > 0f) {
+        Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = state.sunriseOverlayAlpha.coerceIn(0f, 1f))))
+    }
+}
+
+/** Warm white of the text beside a painting. */
+private val HolidayInk = Color(0xFFF8EFE0)
 
 /**
  * Big time with the smaller AM/PM aligned to its top, as in the prototype. [shadow] is for the day clock
@@ -324,9 +376,17 @@ private fun BoxScope.NightClock(state: ClockUiState) {
  */
 @Composable
 private fun BoxScope.NextAlarmIndicator(state: ClockUiState, color: Color, shadow: Shadow?, alpha: Float, glow: Shadow? = null) {
+    NextAlarmRow(
+        state, color, shadow,
+        Modifier.align(Alignment.TopEnd).padding(top = 26.pd, end = 30.pd).drift(state.drift).alpha(alpha), glow,
+    )
+}
+
+@Composable
+private fun NextAlarmRow(state: ClockUiState, color: Color, shadow: Shadow?, modifier: Modifier, glow: Shadow?) {
     val text = state.nextAlarm ?: return
     Row(
-        Modifier.align(Alignment.TopEnd).padding(top = 26.pd, end = 30.pd).drift(state.drift).alpha(alpha),
+        modifier,
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.pd),
     ) {
@@ -395,17 +455,26 @@ private val TOMORROW_CLOCK_GAP = 16.pd
 private val CLOCK_GAP = 20.pd
 
 @Composable
-private fun DayBlock(label: String, day: DayForecast, current: Int?, large: Boolean, modifier: Modifier = Modifier) {
+private fun DayBlock(
+    label: String,
+    day: DayForecast,
+    current: Int?,
+    large: Boolean,
+    modifier: Modifier = Modifier,
+    color: Color = Color.White,
+    showDescription: Boolean = true,
+    iconGap: Dp = 12.pd,
+) {
     val shadow = TextShadow
     val glow = TextGlow
     Column(modifier) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.pd)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(iconGap)) {
             WeatherIconView(day.icon, if (large) 62.pd else 36.pd)
             Column {
                 HaloText(
                     label.uppercase(),
                     TextStyle(
-                        color = Color.White, fontSize = (if (large) 19 else 18).ps, fontWeight = FontWeight.SemiBold,
+                        color = color, fontSize = (if (large) 19 else 18).ps, fontWeight = FontWeight.SemiBold,
                         // Tomorrow's label is tracked tighter so it stays on one line beside a wide clock.
                         letterSpacing = (if (large) 0.12 else 0.06).em, shadow = shadow,
                     ),
@@ -420,7 +489,7 @@ private fun DayBlock(label: String, day: DayForecast, current: Int?, large: Bool
                         HaloText(
                             "${current?.toString() ?: "—"}°",
                             TextStyle(
-                                color = Color.White, fontFamily = OutfitFamily, fontWeight = FontWeight.Bold,
+                                color = color, fontFamily = OutfitFamily, fontWeight = FontWeight.Bold,
                                 fontSize = 36.ps, fontFeatureSettings = "tnum", shadow = shadow,
                             ),
                             glow,
@@ -431,7 +500,7 @@ private fun DayBlock(label: String, day: DayForecast, current: Int?, large: Bool
                     HaloText(
                         "${day.high?.toString() ?: "—"}°/${day.low?.toString() ?: "—"}°",
                         TextStyle(
-                            color = Color.White, fontFamily = OutfitFamily, fontWeight = FontWeight.Medium,
+                            color = color, fontFamily = OutfitFamily, fontWeight = FontWeight.Medium,
                             fontSize = (if (large) 26 else 21).ps, fontFeatureSettings = "tnum", shadow = shadow,
                         ),
                         glow,
@@ -441,8 +510,9 @@ private fun DayBlock(label: String, day: DayForecast, current: Int?, large: Bool
                 }
             }
         }
+        if (!showDescription) return@Column
         val descriptionStyle = TextStyle(
-            color = Color.White, fontSize = (if (large) 20 else 18).ps,
+            color = color, fontSize = (if (large) 20 else 18).ps,
             lineHeight = (if (large) 20 * 1.35 else 18 * 1.35).ps, shadow = shadow,
         )
         // Today widens, up to a point, so a long forecast fits its two lines instead of ellipsizing; at the

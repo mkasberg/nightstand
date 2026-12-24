@@ -14,6 +14,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.mkasberg.nightstand.background.BUNDLED_BACKGROUND_CREDITS
 import com.mkasberg.nightstand.background.BackgroundCredit
+import com.mkasberg.nightstand.background.HOLIDAY_IMAGE_CREDITS
 import com.mkasberg.nightstand.background.ImageLicense
 import com.mkasberg.nightstand.sound.BundledSound
 import com.mkasberg.nightstand.sound.BundledSounds
@@ -40,8 +41,8 @@ private val LICENSES: List<LicenseLink> =
     )
 
 /**
- * Credits for everything bundled that someone else made: the background photos, the alarm songs and the
- * clock font. Opened from the bottom of the Backgrounds and Sounds screens; [from] stays highlighted in
+ * Credits for everything bundled that someone else made: the background photos, the holiday paintings,
+ * the alarm songs and the fonts. Opened from the bottom of the Backgrounds and Sounds screens; [from] stays highlighted in
  * the rail and is where Back returns.
  */
 @Composable
@@ -51,6 +52,7 @@ fun CreditsScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     photos: List<BackgroundCredit> = BUNDLED_BACKGROUND_CREDITS,
+    paintings: List<BackgroundCredit> = HOLIDAY_IMAGE_CREDITS,
     sounds: List<BundledSound> = BundledSounds.all,
 ) {
     SettingsFrame(
@@ -64,8 +66,8 @@ fun CreditsScreen(
     ) {
         ScrollBody {
             NsText(
-                "The bundled pictures, alarm songs and clock font were made by the people below and are shared under open " +
-                    "licenses. The pictures are cropped and resized to fit the screen.",
+                "The bundled pictures, alarm songs and fonts were made by the people below and are in the public domain or " +
+                    "shared under open licenses. The pictures are cropped and resized to fit the screen.",
                 Modifier.padding(start = 4.pd, bottom = 16.pd), size = 13.0, color = NsMuted,
             )
 
@@ -76,14 +78,22 @@ fun CreditsScreen(
                 }
             }
 
+            GroupLabel("Holiday paintings", Modifier.padding(top = 18.pd))
+            NsCard {
+                paintings.forEachIndexed { i, p ->
+                    NsRow(p.title, subtitle = "${p.author} · ${p.license.label}\n${p.source}", divider = i > 0)
+                }
+            }
+
             GroupLabel("Alarm sounds", Modifier.padding(top = 18.pd))
             NsCard {
                 sounds.forEachIndexed { i, s -> NsRow(s.displayName, subtitle = s.credit, divider = i > 0) }
             }
 
-            GroupLabel("Clock font", Modifier.padding(top = 18.pd))
+            GroupLabel("Fonts", Modifier.padding(top = 18.pd))
             NsCard {
                 NsRow("Outfit", subtitle = "The Outfit Project Authors · SIL Open Font License 1.1", divider = false)
+                NsRow("Cormorant Garamond", subtitle = "The Cormorant Project Authors · SIL Open Font License 1.1")
             }
 
             GroupLabel("Licenses", Modifier.padding(top = 18.pd))
