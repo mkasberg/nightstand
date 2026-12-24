@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import com.mkasberg.nightstand.background.Holiday
 import com.mkasberg.nightstand.testing.Fixtures
 import com.mkasberg.nightstand.testing.echoShow5Paparazzi
 import com.mkasberg.nightstand.ui.clock.ClockScreen
@@ -72,6 +73,15 @@ class MenuRingingScreenshotTest {
     @Test
     fun ringingBrightPicture() {
         val bg = Fixtures.background("maldives-beach")
+        paparazzi.snapshot {
+            NightstandTheme { RingingScreen(RingingUiState("Work days · Blippy Trance", Fixtures.time12(6, 30), 9), bg, {}, {}) }
+        }
+    }
+
+    /** On a holiday the ringing screen keeps its own centered layout over the painting. */
+    @Test
+    fun ringingHoliday() {
+        val bg = Fixtures.background(Holiday.ALL_SAINTS)
         paparazzi.snapshot {
             NightstandTheme { RingingScreen(RingingUiState("Work days · Blippy Trance", Fixtures.time12(6, 30), 9), bg, {}, {}) }
         }

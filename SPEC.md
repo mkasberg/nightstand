@@ -49,6 +49,9 @@ An always-on bedside alarm clock app for an Amazon Echo Show 5 running LineageOS
 - Background image from device storage (a chosen folder, e.g. `/sdcard/Pictures/Nightstand`).
 - Center-cropped to 2:1, with an adjustable darken overlay for readability.
 - Rotate through the pictures: **Daily** (default), **Hourly** (on the hour) or **Never** (one chosen picture). Picking a bundled picture sets Never; while the bundled set rotates, no picture is shown as selected.
+- **Holiday Images** (setting, **off** by default): on the 17 Catholic solemnities a painting, mostly Baroque, replaces the usual background all day, whatever its source or rotation. Swiping does nothing on those days.
+  - Dates follow the calendar of the United States: Epiphany, the Ascension and Corpus Christi on Sundays, and the usual moves when a day falls on a Sunday of Lent or Advent, in Holy Week or the Easter octave, or on another solemnity (`HolidayCalendar`).
+  - One layout for all of them: the painting at the right fades into a dark left side with a single column: weather (without the descriptions), a smaller clock, the date, the name of the day and the next alarm. The fade is part of the 960 × 480 pictures in `app/src/main/assets/holidays/`. Night mode is unchanged.
 - **Bundled backgrounds:** 14 openly licensed photos from Flickr ship with the app, in `app/src/main/assets/backgrounds/` (960 × 480 JPEG, cropped by hand to frame each scene). The user can pick from these or from their own folder on the device.
   - `alpine-ridge-sunset`, `aurora-valley`, `belt-of-venus-storm`, `kearsarge-pinnacles-stars`, `lake-mcdonald-alpenglow`, `magic-island-clouds`, `magic-island-sunset`, `magic-island-waves`, `maldives-beach`, `molokai-ocean-sunset`, `moraine-lake-sunrise`, `rock-shelf-glow`, `starry-dusk`, `storm-cloud-sunset`
   - Licenses and photographer credits are in `backgrounds/CREDITS.md`. Most are CC BY 2.0, so the app shows them on a **Credits** screen, opened from a small "Photo credits" link at the bottom of the Backgrounds settings (and "Music credits" at the bottom of Sounds). It lists every photo (title, photographer, license, Flickr page), the alarm sounds and the clock font. Two are CC BY-SA 2.0 (`maldives-beach`, `moraine-lake-sunrise`); their crops stay under CC BY-SA.
@@ -120,8 +123,7 @@ An always-on bedside alarm clock app for an Amazon Echo Show 5 running LineageOS
 
 ## Later (not in v1, but plan for it)
 
-- Backgrounds chosen by date or event: Christmas, Halloween, other holidays, birthdays.
-- Plan: keep "which background is active" behind a single resolver (`BackgroundResolver(date) -> background set`) so date rules can be added later without touching the clock screen.
+- Backgrounds for other days: Halloween, other holidays, birthdays. "Which background is active" is behind a single resolver (`BackgroundResolver`), which already has the date rule for the holiday images above.
 
 ## Device checks
 

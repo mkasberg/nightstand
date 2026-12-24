@@ -418,10 +418,8 @@ private fun BackgroundSettings(s: Settings, a: SettingsActions, thumbnail: @Comp
                     "Darken", "Readability", s.darkenOverlay, 0f..0.8f, "${(s.darkenOverlay * 100).toInt()}%",
                     { a.onSettings { cur -> cur.copy(darkenOverlay = (it * 20).toInt() / 20f) } }, sliderWidth = 70,
                 )
-                NsRow("Holidays & birthdays", titleColor = NsMuted) {
-                    Box(Modifier.clip(RoundedCornerShape(6.pd)).border(1.dp, NsSurface3, RoundedCornerShape(6.pd)).padding(horizontal = 8.pd, vertical = 3.pd)) {
-                        Text("LATER", style = TextStyle(color = NsDim, fontSize = 11.ps, fontWeight = FontWeight.SemiBold))
-                    }
+                NsRow("Holiday Images", subtitle = "Sacred art on Catholic solemnities") {
+                    NsSwitch(s.holidayImages, { a.onSettings { cur -> cur.copy(holidayImages = it) } })
                 }
             }
         }

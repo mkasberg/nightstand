@@ -4,6 +4,7 @@ import android.graphics.BitmapFactory
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.graphics.painter.Painter
+import com.mkasberg.nightstand.background.Holiday
 import com.mkasberg.nightstand.format.ClockFormat
 import com.mkasberg.nightstand.model.Alarm
 import com.mkasberg.nightstand.model.AlarmSchedule
@@ -21,8 +22,13 @@ import java.time.LocalTime
 /** Deterministic test data shared by the screenshot tests. */
 object Fixtures {
     /** Decodes a bundled background straight from the assets folder (unit tests run in the app module dir). */
-    fun background(name: String): Painter {
-        val file = File("src/main/assets/backgrounds/$name.jpg")
+    fun background(name: String): Painter = asset("backgrounds/$name.jpg")
+
+    /** The painting of [holiday], as the clock shows it. */
+    fun background(holiday: Holiday): Painter = asset("holidays/${holiday.image}.jpg")
+
+    private fun asset(path: String): Painter {
+        val file = File("src/main/assets/$path")
         val bitmap = file.inputStream().use { BitmapFactory.decodeStream(it) }
             ?: error("cannot decode ${file.absolutePath}")
         return BitmapPainter(bitmap.asImageBitmap())

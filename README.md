@@ -129,6 +129,10 @@ settings). To add a picture, put it in that folder and add its credit to `CREDIT
 `BUNDLED_BACKGROUND_CREDITS` in `background/BackgroundCredits.kt` (the bundled list comes from there).
 The clock typeface is Outfit Bold, licensed under the SIL OFL (`app/src/main/assets/licenses/OFL-Outfit.txt`).
 
+The holiday paintings (Settings, Backgrounds, "Holiday Images") are in `app/src/main/assets/holidays/`, made from the
+full paintings by `tools/make_holiday_images.py`; `backgrounds/CREDITS.md` links to each original. The name of the
+holiday is set in Cormorant Garamond, also under the SIL OFL (`app/src/main/assets/licenses/OFL-CormorantGaramond.txt`).
+
 ### Alarm sounds
 
 The bundled songs (`app/src/main/res/raw/sound_*.mp3`: "Blippy Trance" (the default), "Bit Quest", "How it Begins"
