@@ -28,6 +28,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.Role
@@ -72,6 +74,8 @@ import com.mkasberg.nightstand.ui.theme.OutfitFamily
 import com.mkasberg.nightstand.ui.theme.pd
 import com.mkasberg.nightstand.ui.theme.ps
 import com.mkasberg.nightstand.weather.Place
+import java.time.LocalTime
+import java.time.format.DateTimeFormatter
 import kotlin.math.abs
 
 /** Progress of the weather place search. */
@@ -196,6 +200,13 @@ private fun AlarmSettings(s: Settings, a: SettingsActions) {
     }
 }
 
+private val TimeLabel = DateTimeFormatter.ofPattern("h:mm a")
+
+private fun minuteOfDayLabel(minute: Int, use24Hour: Boolean): String {
+    val t = LocalTime.of(minute / 60, minute % 60)
+    return if (use24Hour) "%d:%02d".format(t.hour, t.minute) else t.format(TimeLabel)
+}
+
 @Composable
 private fun ClockSettings(s: Settings, a: SettingsActions) {
     Row(
@@ -237,16 +248,23 @@ private fun ClockSettings(s: Settings, a: SettingsActions) {
         Column(Modifier.weight(1f)) {
             GroupLabel("Night mode")
             NsCard {
-                NsRow("Clock color", subtitle = "Dim red, 3 levels", divider = false) {
+                NsRow("Outline", subtitle = "Dim red, 3 levels", divider = false) {
                     Row {
                         NightOutline.entries.forEach { level ->
                             OutlineSwatch(level, s.nightOutline == level) { a.onSettings { cur -> cur.copy(nightOutline = level) } }
                         }
                     }
                 }
+                NsRow("Night starts", subtitle = "Every day") {
+                    NsStepper(
+                        minuteOfDayLabel(s.nightStartMinute, s.use24Hour),
+                        { a.onSettings { cur -> cur.copy(nightStartMinute = Math.floorMod(cur.nightStartMinute - 15, 1440)) } },
+                        { a.onSettings { cur -> cur.copy(nightStartMinute = Math.floorMod(cur.nightStartMinute + 15, 1440)) } },
+                    )
+                }
             }
             NsText(
-                "Night mode starts when the room goes dark and ends when a light comes on.",
+                "To switch back to day mode automatically, set an alarm or a silent sunrise alarm.",
                 Modifier.padding(start = 4.pd, end = 4.pd, top = 10.pd), size = 13.0, color = NsMuted,
             )
         }
@@ -269,6 +287,7 @@ private fun OutlineSwatch(level: NightOutline, selected: Boolean, onClick: () ->
                 "8",
                 style = TextStyle(
                     color = Color(level.argb), fontFamily = OutfitFamily, fontWeight = FontWeight.Bold, fontSize = 20.ps,
+                    drawStyle = Stroke(width = 1.5f, join = StrokeJoin.Round),
                 ),
             )
         }
@@ -418,8 +437,10 @@ private fun BackgroundSettings(s: Settings, a: SettingsActions, thumbnail: @Comp
                     "Darken", "Readability", s.darkenOverlay, 0f..0.8f, "${(s.darkenOverlay * 100).toInt()}%",
                     { a.onSettings { cur -> cur.copy(darkenOverlay = (it * 20).toInt() / 20f) } }, sliderWidth = 70,
                 )
-                NsRow("Holiday Images", subtitle = "Sacred art on Catholic solemnities") {
-                    NsSwitch(s.holidayImages, { a.onSettings { cur -> cur.copy(holidayImages = it) } })
+                NsRow("Holidays & birthdays", titleColor = NsMuted) {
+                    Box(Modifier.clip(RoundedCornerShape(6.pd)).border(1.dp, NsSurface3, RoundedCornerShape(6.pd)).padding(horizontal = 8.pd, vertical = 3.pd)) {
+                        Text("LATER", style = TextStyle(color = NsDim, fontSize = 11.ps, fontWeight = FontWeight.SemiBold))
+                    }
                 }
             }
         }

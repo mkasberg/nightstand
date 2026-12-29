@@ -24,8 +24,6 @@ fun rememberBackgroundPainter(choice: BackgroundChoice?): Painter? {
     return when (choice) {
         null -> null
         is BackgroundChoice.Bundled -> rememberBundledPainter(choice.name)
-        is BackgroundChoice.ForHoliday ->
-            rememberAsyncImagePainter(model = "file:///android_asset/holidays/${choice.holiday.image}.jpg")
         is BackgroundChoice.DeviceFolder -> {
             val uri by produceState<Uri?>(null, choice) {
                 value = withContext(Dispatchers.IO) { DeviceFolderImages.pick(context, choice.treeUri, choice.slot, choice.shift) }

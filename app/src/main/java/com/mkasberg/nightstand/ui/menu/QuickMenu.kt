@@ -44,7 +44,7 @@ data class QuickMenuUiState(
     val title: String,
     /** The next alarm's day and time ("Wed 6:30 AM"), or null when there is none (button disabled). */
     val dismissNextLabel: String?,
-    /** In night mode the menu is black with white text, icons and outlines, and offers "Day mode now". */
+    /** In night mode the menu is dim red on black and offers "Day mode now". */
     val night: Boolean,
     val closesInSeconds: Int = 10,
 )
@@ -60,6 +60,9 @@ class QuickMenuActions(
     val onClose: () -> Unit = {},
     val onInteraction: () -> Unit = {},
 )
+
+private val NightRed = Color(0xFF7A1A1A)
+private val NightRedLine = Color(0xFF3A0A0A)
 
 /** Opaque, so the big clock digits behind the veil do not show through the tiles. */
 private val DayTile = Color(0xFF221D2A)
@@ -77,6 +80,7 @@ fun Modifier.onAnyTouch(callback: () -> Unit): Modifier = pointerInput(callback)
 @Composable
 fun QuickMenu(state: QuickMenuUiState, actions: QuickMenuActions, modifier: Modifier = Modifier) {
     val night = state.night
+    val fg = if (night) NightRed else Color.White
     Box(
         modifier
             .fillMaxSize()
@@ -93,7 +97,7 @@ fun QuickMenu(state: QuickMenuUiState, actions: QuickMenuActions, modifier: Modi
             Text(
                 state.title,
                 Modifier.alpha(if (night) 1f else 0.85f),
-                style = TextStyle(color = Color.White, fontSize = 20.ps, fontWeight = FontWeight.Medium),
+                style = TextStyle(color = fg, fontSize = 20.ps, fontWeight = FontWeight.Medium),
             )
             Row(horizontalArrangement = Arrangement.spacedBy(16.pd)) {
                 Tile(
@@ -110,7 +114,7 @@ fun QuickMenu(state: QuickMenuUiState, actions: QuickMenuActions, modifier: Modi
             Text(
                 "Closes in ${state.closesInSeconds} seconds",
                 Modifier.alpha(if (night) 1f else 0.65f),
-                style = TextStyle(color = Color.White, fontSize = 14.ps),
+                style = TextStyle(color = fg, fontSize = 14.ps),
             )
         }
         Box(
@@ -119,10 +123,10 @@ fun QuickMenu(state: QuickMenuUiState, actions: QuickMenuActions, modifier: Modi
                 .padding(top = 12.pd, end = 12.pd)
                 .size(48.dp)
                 .clip(CircleShape)
-                .then(if (night) Modifier.border(1.dp, Color.White, CircleShape) else Modifier.background(Color.White.copy(alpha = 0.1f)))
+                .then(if (night) Modifier.border(1.dp, NightRedLine, CircleShape) else Modifier.background(Color.White.copy(alpha = 0.1f)))
                 .clickable(role = Role.Button, onClick = actions.onClose),
             contentAlignment = Alignment.Center,
-        ) { NsIconView(NsIcon.CLOSE, Color.White, size = 22.dp) }
+        ) { NsIconView(NsIcon.CLOSE, fg, size = 22.dp) }
     }
 }
 
@@ -135,8 +139,8 @@ private fun Tile(
     enabled: Boolean = true,
     sub: String? = null,
 ) {
-    val fg = Color.White
-    val iconColor = if (night) Color.White else Color(0xFFFFD9B0)
+    val fg = if (night) NightRed else Color.White
+    val iconColor = if (night) NightRed else Color(0xFFFFD9B0)
     val shape = RoundedCornerShape(22.pd)
     Column(
         Modifier
@@ -145,7 +149,7 @@ private fun Tile(
             .alpha(if (enabled) 1f else 0.4f)
             .clip(shape)
             .background(if (night) Color.Transparent else DayTile)
-            .border(BorderStroke(1.dp, if (night) Color.White else Color.White.copy(alpha = 0.16f)), shape)
+            .border(BorderStroke(1.dp, if (night) NightRedLine else Color.White.copy(alpha = 0.16f)), shape)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .padding(horizontal = 6.pd),
         horizontalAlignment = Alignment.CenterHorizontally,

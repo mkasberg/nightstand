@@ -4,7 +4,6 @@ import com.google.common.truth.Truth.assertThat
 import com.mkasberg.nightstand.background.BUNDLED_BACKGROUNDS
 import com.mkasberg.nightstand.background.BackgroundChoice
 import com.mkasberg.nightstand.background.DefaultBackgroundResolver
-import com.mkasberg.nightstand.background.Holiday
 import com.mkasberg.nightstand.model.BackgroundRotation
 import com.mkasberg.nightstand.model.BackgroundSource
 import com.mkasberg.nightstand.brightness.SunriseRamp
@@ -169,7 +168,7 @@ class ClockViewModelTest {
         assertThat(vm.menu.value).isNull()
     }
 
-    @Test fun dismissNextSkipsTheOccurrenceAndReschedulesWithoutChangingTheMode() = env.test {
+    @Test fun dismissNextSkipsTheOccurrenceForcesDayAndReschedules() = env.test {
         env.alarms.add(daily730)
         val vm = vm("2026-11-24T07:00:00Z")
         runCurrent()
@@ -178,7 +177,7 @@ class ClockViewModelTest {
         runCurrent()
         val state = env.runtime.get()
         assertThat(state.skippedOccurrences["a"]).isEqualTo(Instant.parse("2026-11-24T07:30:00Z"))
-        assertThat(state.nightOverride).isNull()
+        assertThat(state.nightOverride!!.mode).isEqualTo(NightOverrideMode.FORCED_DAY)
         assertThat(env.scheduler.calls).isEqualTo(1)
         assertThat(vm.menu.value).isNull()
         assertThat(vm.uiState.value!!.nextAlarm).isEqualTo("Wed 7:30 AM")
@@ -193,62 +192,10 @@ class ClockViewModelTest {
         assertThat(env.runtime.get().nightOverride).isNull()
     }
 
-    @Test fun dayWithoutAnyLightReading() = env.test {
-        val vm = vm("2026-11-24T23:00:00Z")
+    @Test fun nightModeFollowsTheSchedule() = env.test {
+        val night = vm("2026-11-24T23:00:00Z")
         runCurrent()
-        assertThat(vm.uiState.value!!.night).isFalse()
-    }
-
-    @Test fun darkForTenSecondsSwitchesToNightAndLightSwitchesBackAtOnce() = env.test {
-        val vm = vm("2026-11-24T21:00:00Z")
-        runCurrent()
-        vm.onLux(2f)
-        advanceTimeBy(9_000)
-        runCurrent()
-        assertThat(vm.uiState.value!!.night).isFalse()
-        advanceTimeBy(1_100)
-        runCurrent()
-        assertThat(vm.uiState.value!!.night).isTrue()
-        assertThat(env.runtime.get().lightMode).isEqualTo(NightMode.NIGHT)
-        vm.onLux(8f) // dead band: stays night
-        runCurrent()
-        assertThat(vm.uiState.value!!.night).isTrue()
-        vm.onLux(12f)
-        runCurrent()
-        assertThat(vm.uiState.value!!.night).isFalse()
-        assertThat(env.runtime.get().lightMode).isEqualTo(NightMode.DAY)
-    }
-
-    @Test fun aBriefDipDoesNotSwitchToNight() = env.test {
-        env.runtime.update { it.copy(lightMode = NightMode.DAY) }
-        val vm = vm("2026-11-24T21:00:00Z")
-        runCurrent()
-        vm.onLux(2f)
-        advanceTimeBy(3_000)
-        vm.onLux(9f)
-        advanceTimeBy(30_000)
-        runCurrent()
-        assertThat(vm.uiState.value!!.night).isFalse()
-    }
-
-    @Test fun dayModeNowInTheDarkHoldsUntilLightsOnThenOff() = env.test {
-        env.runtime.update { it.copy(lightMode = NightMode.NIGHT) }
-        val vm = vm("2026-11-24T05:00:00Z")
-        runCurrent()
-        assertThat(vm.uiState.value!!.night).isTrue()
-        vm.toggleNightMode() // Day mode now
-        runCurrent()
-        vm.onLux(0f)
-        advanceTimeBy(60_000)
-        runCurrent()
-        assertThat(vm.uiState.value!!.night).isFalse()
-        vm.onLux(30f) // lights on
-        runCurrent()
-        assertThat(env.runtime.get().nightOverride).isNull()
-        vm.onLux(0f) // lights off
-        advanceTimeBy(10_100)
-        runCurrent()
-        assertThat(vm.uiState.value!!.night).isTrue()
+        assertThat(night.uiState.value!!.night).isTrue()
     }
 
     @Test fun nightModeNowAndDayModeNowTogglePersistedOverrides() = env.test {
@@ -267,7 +214,6 @@ class ClockViewModelTest {
     }
 
     @Test fun menuIsNightVariantAtNight() = env.test {
-        env.runtime.update { it.copy(lightMode = NightMode.NIGHT) }
         val vm = vm("2026-11-24T23:00:00Z")
         vm.openMenu()
         runCurrent()
@@ -275,24 +221,22 @@ class ClockViewModelTest {
     }
 
     @Test fun logsTheModeAtStartAndEveryChangeWithItsCause() = env.test {
+        env.alarms.add(daily730)
         val vm = vm("2026-11-24T20:59:00Z")
         runCurrent()
-        vm.onLux(1f)
-        advanceTimeBy(11_000)
+        vm.onLux(12f)
+        advanceTimeBy(60_000)
         runCurrent()
         vm.toggleNightMode() // Day mode now
         runCurrent()
-        vm.onLux(15f)
-        runCurrent()
         assertThat(logged).containsExactly(
-            "mode start DAY (no light reading yet) lux=-",
-            "mode DAY -> NIGHT (light) lux=1",
-            "mode NIGHT -> DAY (override: Day mode now) lux=1",
+            "mode start DAY (schedule: alarm or before night start) lux=-",
+            "mode DAY -> NIGHT (schedule: night starts 21:00) lux=12",
+            "mode NIGHT -> DAY (override: Day mode now) lux=12",
         ).inOrder()
     }
 
     @Test fun logsTheSunriseAsItsOwnMode() = env.test {
-        env.runtime.update { it.copy(lightMode = NightMode.NIGHT) }
         val vm = vm("2026-11-24T23:00:00Z")
         runCurrent()
         vm.onSunriseRamp(SunriseRamp(Instant.parse("2026-11-24T23:00:00Z"), 10))
@@ -301,8 +245,7 @@ class ClockViewModelTest {
     }
 
     @Test fun sunriseRampDarkensTheDayScreenAndFadesOut() = env.test {
-        env.runtime.update { it.copy(lightMode = NightMode.NIGHT) } // the ramp shows the day screen anyway
-        val vm = vm("2026-11-24T23:00:00Z")
+        val vm = vm("2026-11-24T23:00:00Z") // would be night by schedule; the ramp forces the day screen
         runCurrent()
         vm.onSunriseRamp(SunriseRamp(Instant.parse("2026-11-24T23:00:00Z"), 10))
         runCurrent()
@@ -318,12 +261,7 @@ class ClockViewModelTest {
         env.alarms.add(Alarm(id = "s", hour = 7, minute = 0, wake = WakeMethod.Sunrise(10)))
         val vm = vm("2026-11-24T06:52:00Z")
         runCurrent()
-        env.runtime.update {
-            it.copy(
-                sunrise = SunriseRampState(Instant.parse("2026-11-24T06:50:00Z"), 10),
-                skippedOccurrences = mapOf("s" to Instant.parse("2026-11-24T07:00:00Z")), // recorded when it fired
-            )
-        }
+        env.runtime.update { it.copy(sunrise = SunriseRampState(Instant.parse("2026-11-24T06:50:00Z"), 10)) }
         vm.onSunriseRamp(SunriseRamp(Instant.parse("2026-11-24T06:50:00Z"), 10))
         runCurrent()
         assertThat(vm.uiState.value!!.night).isFalse()
@@ -333,73 +271,9 @@ class ClockViewModelTest {
         assertThat(state.sunrise).isNull()
         assertThat(state.nightOverride!!.mode).isEqualTo(NightOverrideMode.FORCED_NIGHT)
         // This sunrise has started, so the next alarm is tomorrow's sunrise (its ramp starts at 06:50).
-        assertThat(state.nightOverride.until).isEqualTo(Instant.parse("2026-11-25T06:50:00Z"))
+        assertThat(state.nightOverride!!.until).isEqualTo(Instant.parse("2026-11-25T06:50:00Z"))
         assertThat(vm.uiState.value!!.night).isTrue()
         assertThat(vm.uiState.value!!.sunriseOverlayAlpha).isEqualTo(0f)
-    }
-
-    @Test fun endSunriseStopsItAndHoldsDayModeInTheDark() = env.test {
-        env.alarms.add(Alarm(id = "s", hour = 7, minute = 0, wake = WakeMethod.Sunrise(10)))
-        env.runtime.update { it.copy(lightMode = NightMode.NIGHT) }
-        val vm = vm("2026-11-24T06:52:00Z")
-        runCurrent()
-        env.runtime.update {
-            it.copy(
-                sunrise = SunriseRampState(Instant.parse("2026-11-24T06:50:00Z"), 10),
-                skippedOccurrences = mapOf("s" to Instant.parse("2026-11-24T07:00:00Z")), // recorded when it fired
-            )
-        }
-        vm.onSunriseRamp(SunriseRamp(Instant.parse("2026-11-24T06:50:00Z"), 10))
-        runCurrent()
-        assertThat(vm.uiState.value!!.sunriseActive).isTrue()
-        vm.endSunrise()
-        runCurrent()
-        assertThat(env.runtime.get().sunrise).isNull()
-        assertThat(env.runtime.get().nightOverride!!.mode).isEqualTo(NightOverrideMode.FORCED_DAY)
-        assertThat(vm.uiState.value!!.sunriseActive).isFalse()
-        assertThat(vm.uiState.value!!.sunriseOverlayAlpha).isEqualTo(0f)
-        assertThat(vm.uiState.value!!.night).isFalse()
-    }
-
-    @Test fun sunriseInADarkRoomHoldsAnHourThenTheLightDecides() = env.test {
-        env.runtime.update { it.copy(lightMode = NightMode.NIGHT) }
-        val vm = vm("2026-11-24T07:59:30Z") // alarm at 07:00, hold until 08:00, fade until 08:01
-        runCurrent()
-        vm.onSunriseRamp(SunriseRamp(Instant.parse("2026-11-24T06:50:00Z"), 10))
-        runCurrent()
-        assertThat(vm.uiState.value!!.sunriseActive).isTrue()
-        assertThat(vm.uiState.value!!.sunriseOverlayAlpha).isEqualTo(0f)
-        advanceTimeBy(91_000)
-        runCurrent()
-        assertThat(vm.uiState.value!!.sunriseActive).isFalse()
-        assertThat(vm.uiState.value!!.night).isTrue()
-    }
-
-    @Test fun lightComingOnDuringTheSunriseHoldRecordsIt() = env.test {
-        env.runtime.update { it.copy(lightMode = NightMode.NIGHT, sunrise = SunriseRampState(Instant.parse("2026-11-24T06:50:00Z"), 10)) }
-        val vm = vm("2026-11-24T07:20:00Z")
-        runCurrent()
-        vm.onSunriseRamp(SunriseRamp(Instant.parse("2026-11-24T06:50:00Z"), 10))
-        vm.onLux(14f)
-        runCurrent()
-        val state = env.runtime.get()
-        assertThat(state.sunrise!!.brightAt).isEqualTo(Instant.parse("2026-11-24T07:20:00Z"))
-        assertThat(state.lightMode).isEqualTo(NightMode.DAY)
-        assertThat(SunriseRamp(state.sunrise.startAt, 10, state.sunrise.brightAt).finishAt)
-            .isEqualTo(Instant.parse("2026-11-24T07:21:00Z"))
-    }
-
-    @Test fun lightComingOnDuringASoundAlarmsSunriseKeepsItsHold() = env.test {
-        val saved = SunriseRampState(Instant.parse("2026-11-24T06:50:00Z"), 10, ringAlarmId = "a")
-        env.runtime.update { it.copy(lightMode = NightMode.NIGHT, sunrise = saved) }
-        val vm = vm("2026-11-24T07:01:00Z")
-        runCurrent()
-        vm.onSunriseRamp(SunriseRamp(saved.startAt, 10))
-        vm.onLux(14f)
-        runCurrent()
-        val state = env.runtime.get()
-        assertThat(state.lightMode).isEqualTo(NightMode.DAY)
-        assertThat(state.sunrise).isEqualTo(saved)
     }
 
     @Test fun nightModeDuringASunriseLastsUntilAnEarlierSoundAlarm() = env.test {
@@ -407,13 +281,11 @@ class ClockViewModelTest {
         env.alarms.add(Alarm(id = "s", hour = 7, minute = 0, wake = WakeMethod.Sunrise(10)))
         val vm = vm("2026-11-24T06:52:00Z")
         runCurrent()
-        env.runtime.update { it.copy(skippedOccurrences = mapOf("s" to Instant.parse("2026-11-24T07:00:00Z"))) } // it fired
         vm.onSunriseRamp(SunriseRamp(Instant.parse("2026-11-24T06:50:00Z"), 10))
         runCurrent()
         vm.toggleNightMode()
         runCurrent()
-        // The 7:30 sound alarm fires when its 10-minute sunrise starts.
-        assertThat(env.runtime.get().nightOverride!!.until).isEqualTo(Instant.parse("2026-11-24T07:20:00Z"))
+        assertThat(env.runtime.get().nightOverride!!.until).isEqualTo(Instant.parse("2026-11-24T07:30:00Z"))
     }
 
     @Test fun swipeSavesTheNextSingleBundledPicture() = env.test {
@@ -422,8 +294,8 @@ class ClockViewModelTest {
         runCurrent()
         vm.cycleBackground(1)
         runCurrent()
-        assertThat(env.settings.get().background).isEqualTo(BackgroundSource.Bundled("molokai-ocean-sunset"))
-        assertThat(vm.background.value).isEqualTo(BackgroundChoice.Bundled("molokai-ocean-sunset"))
+        assertThat(env.settings.get().background).isEqualTo(BackgroundSource.Bundled("milky-way-reflection-lake"))
+        assertThat(vm.background.value).isEqualTo(BackgroundChoice.Bundled("milky-way-reflection-lake"))
         vm.cycleBackground(-2)
         runCurrent()
         assertThat(vm.background.value).isEqualTo(BackgroundChoice.Bundled("magic-island-waves"))
@@ -473,30 +345,5 @@ class ClockViewModelTest {
         advanceTimeBy(3 * 60_000)
         runCurrent()
         assertThat(vm.background.value).isEqualTo(BackgroundChoice.Bundled(BUNDLED_BACKGROUNDS[(i + 2) % BUNDLED_BACKGROUNDS.size]))
-    }
-
-    @Test fun holidayShowsItsPictureAndNameAndIgnoresSwipes() = env.test {
-        val usual = BackgroundSource.Bundled("maldives-beach")
-        env.settings.update { it.copy(background = usual, rotation = BackgroundRotation.NEVER, holidayImages = true) }
-        val vm = vm("2026-12-25T23:59:30Z")
-        runCurrent()
-        assertThat(vm.background.value).isEqualTo(BackgroundChoice.ForHoliday(Holiday.CHRISTMAS))
-        assertThat(vm.uiState.value!!.holidayName).isEqualTo("Christmas")
-        vm.cycleBackground(1)
-        runCurrent()
-        assertThat(vm.background.value).isEqualTo(BackgroundChoice.ForHoliday(Holiday.CHRISTMAS))
-        assertThat(env.settings.get().background).isEqualTo(usual)
-        // Back to the usual picture and layout at midnight.
-        advanceTimeBy(31_000)
-        runCurrent()
-        assertThat(vm.background.value).isEqualTo(BackgroundChoice.Bundled("maldives-beach"))
-        assertThat(vm.uiState.value!!.holidayName).isNull()
-    }
-
-    @Test fun holidayIsOrdinaryWithTheSettingOff() = env.test {
-        val vm = vm("2026-12-25T12:00:00Z")
-        runCurrent()
-        assertThat(vm.background.value).isInstanceOf(BackgroundChoice.Bundled::class.java)
-        assertThat(vm.uiState.value!!.holidayName).isNull()
     }
 }

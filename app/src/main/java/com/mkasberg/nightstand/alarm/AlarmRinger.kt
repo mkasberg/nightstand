@@ -18,7 +18,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import java.time.Clock
-import java.time.Instant
 
 /**
  * Owns the ringing lifecycle for the whole process: applies a firing alarm, plays its sound with the
@@ -50,13 +49,13 @@ class AlarmRinger(
         data class Sunrise(val label: String) : Outcome
     }
 
-    /** The system alarm for [alarmId] went off; [occurrence] is a scheduled fire's alarm time, if known. */
-    suspend fun fire(alarmId: String, isSnooze: Boolean, occurrence: Instant? = null): Outcome {
+    /** The system alarm for [alarmId] went off. */
+    suspend fun fire(alarmId: String, isSnooze: Boolean): Outcome {
         val now = clock.instant()
         val alarm = alarms.getAll().firstOrNull { it.id == alarmId }
         var result: AlarmFiring.Result? = null
         runtime.update { cur ->
-            AlarmFiring.fire(alarm, isSnooze, cur, now, occurrence).also { result = it }.runtime
+            AlarmFiring.fire(alarm, isSnooze, cur, now).also { result = it }.runtime
         }
         val r = result ?: return Outcome.Ignored
         if (r.alarm != null && r.alarm != alarm) alarms.update(r.alarm)
@@ -84,7 +83,6 @@ class AlarmRinger(
         timeoutJob = scope.launch {
             delay(AlarmStateMachine.RING_TIMEOUT.toMillis())
             Log.i(TAG, "ring timeout for $alarmId")
-            timeoutJob = null // finish() must not cancel this job, which is the one running it
             finish(alarmId, "timed out") { AlarmStateMachine.timeout(alarmId, it) }
         }
     }
@@ -101,21 +99,15 @@ class AlarmRinger(
         scope.launch { finish(alarmId, "dismissed") { AlarmStateMachine.dismiss(alarmId, it) } }
     }
 
-    /**
-     * Stops sound and service, applies [transition] with day mode forced, persists and reschedules. Ringing
-     * ends only once a snooze is saved, so the ringing screen goes straight from ringing to snoozed.
-     */
+    /** Stops sound and service, applies [transition] with day mode forced, persists and reschedules. */
     private suspend fun finish(alarmId: String, what: String, transition: (com.mkasberg.nightstand.model.RuntimeState) -> com.mkasberg.nightstand.model.RuntimeState) {
         stopSound()
+        _ringingAlarmId.value = null
         context.stopService(Intent(context, AlarmService::class.java))
         val now = clock.instant()
         val label = alarms.getAll().firstOrNull { it.id == alarmId }?.describe() ?: alarmId
         eventLog.log("alarm", "$label $what")
-        try {
-            runtime.update { transition(it).copy(nightOverride = NightOverride.forceDay(now, "alarm $label $what")) }
-        } finally {
-            _ringingAlarmId.value = null
-        }
+        runtime.update { transition(it).copy(nightOverride = NightOverride.forceDay(now, "alarm $label $what")) }
         scheduler.rescheduleNow()
     }
 

@@ -1,11 +1,11 @@
 package com.mkasberg.nightstand.model
 
-import com.mkasberg.nightstand.night.NightMode
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import java.time.Instant
+import java.time.LocalTime
 
-/** Dim-red levels for the night-mode clock; [argb] is the digit color. */
+/** Dim-red outline levels for night mode; [argb] is the outline color. */
 enum class NightOutline(val argb: Long) {
     BRIGHT(0xFF7A1A1AL),
     DEFAULT(0xFF5A1010L),
@@ -57,6 +57,12 @@ data class Settings(
     val showNextAlarm: Boolean = true,
     val nightOutline: NightOutline = NightOutline.DEFAULT,
     val menuAccent: MenuAccent = MenuAccent.AMBER,
+    /**
+     * Night mode starts at this minute of the day, every day (default 21:00). It ends at the next alarm
+     * (sound or sunrise) or "Day mode now". Stored under its old name so existing settings carry over.
+     */
+    @SerialName("fixedNightStartMinute")
+    val nightStartMinute: Int = 21 * 60,
     /** Backlight 0..1 used in day mode when the light sensor is unavailable. */
     val fallbackBrightness: Float = 0.6f,
     // Weather
@@ -66,15 +72,15 @@ data class Settings(
     val background: BackgroundSource = BackgroundSource.Bundled("lake-mcdonald-alpenglow"),
     val rotation: BackgroundRotation = BackgroundRotation.DAILY,
     /** Black overlay strength 0..1 over the background. */
-    val darkenOverlay: Float = 0f,
-    /** Show a painting instead of the usual background on holidays (see `HolidayCalendar`). */
-    val holidayImages: Boolean = false,
+    val darkenOverlay: Float = 0.3f,
     // Sounds
     /** One volume for all alarms, 0..1. */
     val alarmVolume: Float = 0.8f,
     val fadeInSeconds: Int = 90,
     val snoozeMinutes: Int = 9,
 ) {
+    val nightStart: LocalTime get() = LocalTime.of(nightStartMinute / 60, nightStartMinute % 60)
+
     companion object {
         /** An alarm that rings this long unanswered stops and counts as dismissed. */
         const val RING_TIMEOUT_MINUTES = 5
@@ -87,8 +93,8 @@ enum class NightOverrideMode { FORCED_DAY, FORCED_NIGHT }
 /**
  * A manual override of the automatic night/day decision, persisted so it survives restarts.
  *
- * - [NightOverrideMode.FORCED_DAY] ("Day mode now", a sound alarm ringing/ended, "End Sunrise"): day until
- *   the room's light says day; from then on the light decides (see `NightModePolicy`).
+ * - [NightOverrideMode.FORCED_DAY] ("Day mode now", alarm ringing/ended/dismissed, "Dismiss next"): day
+ *   until night mode next starts after [setAt].
  * - [NightOverrideMode.FORCED_NIGHT] ("Night mode now"): night until [until] (the next alarm), or with no
  *   alarm until something else replaces it.
  *
@@ -115,38 +121,18 @@ data class NightOverride(
 /** State that changes at runtime and must survive process death. */
 @Serializable
 data class RuntimeState(
-    /**
-     * Alarm id to its latest passed occurrence (alarm time): one "Dismiss next" cancelled, or one whose sunrise
-     * has started. That occurrence and all before it are not scheduled again. (The name predates the second use;
-     * it is kept so saved state still loads.)
-     */
+    /** Alarm id to the occurrence instant that "Dismiss next" cancelled. */
     val skippedOccurrences: Map<String, @Serializable(with = InstantMillisSerializer::class) Instant> = emptyMap(),
     /** Alarm id to the instant its snooze ends. */
     val snoozedUntil: Map<String, @Serializable(with = InstantMillisSerializer::class) Instant> = emptyMap(),
-    /**
-     * Alarms whose entry in [snoozedUntil] is a snooze the user chose, as opposed to the ring pending after
-     * a sound alarm's sunrise. While one is snoozed the ringing screen stays up so it can be dismissed.
-     */
-    val snoozedAlarms: Set<String> = emptySet(),
     val nightOverride: NightOverride? = null,
-    /** The sunrise that started most recently; lets a restarted process resume a ramp in progress. */
+    /** The silent sunrise that started most recently; lets a restarted process resume a ramp in progress. */
     val sunrise: SunriseRampState? = null,
-    /** The mode the room's light last switched to (see `LightSwitch`); null before the first switch. */
-    val lightMode: NightMode? = null,
 )
 
-/**
- * A sunrise ramp that started at [startAt] and lasts [rampMinutes]; [brightAt] is when the room's light first
- * said day during it, which ends its full-brightness hold (see `SunriseRamp`).
- *
- * [ringAlarmId] is set for the sunrise before a sound alarm: its full-brightness hold ignores the room's light
- * and lasts through snoozes until that alarm is dismissed or times out, or is switched off or skipped (at most
- * `SunriseRamp.MAX_HOLD` after the alarm time, like a silent sunrise).
- */
+/** A sunrise ramp that started at [startAt] and lasts [rampMinutes] (see `SunriseRamp`). */
 @Serializable
 data class SunriseRampState(
     @Serializable(with = InstantMillisSerializer::class) val startAt: Instant,
     val rampMinutes: Int,
-    @Serializable(with = InstantMillisSerializer::class) val brightAt: Instant? = null,
-    val ringAlarmId: String? = null,
 )

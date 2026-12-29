@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
-import com.mkasberg.nightstand.background.Holiday
 import com.mkasberg.nightstand.testing.Fixtures
 import com.mkasberg.nightstand.testing.echoShow5Paparazzi
 import com.mkasberg.nightstand.ui.clock.ClockScreen
@@ -66,34 +65,6 @@ class MenuRingingScreenshotTest {
         val bg = Fixtures.background("kearsarge-pinnacles-stars")
         paparazzi.snapshot {
             NightstandTheme { RingingScreen(RingingUiState("Work days · Blippy Trance", Fixtures.time12(6, 30), 9), bg, {}, {}) }
-        }
-    }
-
-    /** Nothing darkens the picture, so the text and buttons must read on a bright one too. */
-    @Test
-    fun ringingBrightPicture() {
-        val bg = Fixtures.background("maldives-beach")
-        paparazzi.snapshot {
-            NightstandTheme { RingingScreen(RingingUiState("Work days · Blippy Trance", Fixtures.time12(6, 30), 9), bg, {}, {}) }
-        }
-    }
-
-    /** On a holiday the ringing screen keeps its own centered layout over the painting. */
-    @Test
-    fun ringingHoliday() {
-        val bg = Fixtures.background(Holiday.ALL_SAINTS)
-        paparazzi.snapshot {
-            NightstandTheme { RingingScreen(RingingUiState("Work days · Blippy Trance", Fixtures.time12(6, 30), 9), bg, {}, {}) }
-        }
-    }
-
-    @Test
-    fun ringingSnoozed() {
-        val bg = Fixtures.background("kearsarge-pinnacles-stars")
-        paparazzi.snapshot {
-            NightstandTheme {
-                RingingScreen(RingingUiState("Work days · Blippy Trance", Fixtures.time12(6, 34), 9, snoozedUntil = "6:39 AM"), bg, {}, {})
-            }
         }
     }
 

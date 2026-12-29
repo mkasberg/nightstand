@@ -22,42 +22,23 @@ class BrightnessTest {
         assertThat(r.overlayAlpha(start.plusSeconds(300))).isEqualTo(0f)
         assertThat(r.overlayAlpha(start.plusSeconds(3000))).isEqualTo(0f)
     }
-    @Test fun finishedAfterTheHoldAndFade() {
+    @Test fun finishedExactlyAtEnd() {
         val r = SunriseRamp(start, 15)
-        val finish = 900L + 61 * 60 // ramp, 60 min hold in a dark room, 1 min fade
-        assertThat(r.isFinished(start.plusSeconds(900))).isFalse()
-        assertThat(r.isFinished(start.plusSeconds(finish - 1))).isFalse()
-        assertThat(r.isFinished(start.plusSeconds(finish))).isTrue()
+        assertThat(r.isFinished(start.plusSeconds(899))).isFalse()
+        assertThat(r.isFinished(start.plusSeconds(900))).isTrue()
         assertThat(r.isFinished(start.minusSeconds(1))).isFalse()
-        assertThat(r.finishAt).isEqualTo(start.plusSeconds(finish))
     }
-    @Test fun backlightRisesFromMinimumToFull() {
+    @Test fun backlightRisesFromMinimumToTarget() {
         val r = SunriseRamp(start, 10)
-        assertThat(r.backlight(start, 0.1f)).isWithin(1e-6f).of(MIN_BACKLIGHT)
-        assertThat(r.backlight(start.plusSeconds(300), 0.1f)).isWithin(1e-5f).of((MIN_BACKLIGHT + 1f) / 2)
-        assertThat(r.backlight(start.plusSeconds(600), 0.1f)).isEqualTo(1f)
+        assertThat(r.backlight(start, 0.6f)).isWithin(1e-6f).of(MIN_BACKLIGHT)
+        assertThat(r.backlight(start.plusSeconds(600), 0.6f)).isWithin(1e-6f).of(0.6f)
+        val mid = r.backlight(start.plusSeconds(300), 0.6f)
+        assertThat(mid).isWithin(1e-5f).of((MIN_BACKLIGHT + 0.6f) / 2)
     }
-    @Test fun backlightHoldsFullForUpToAnHourInADarkRoom() {
+    @Test fun backlightTargetChangesTrackedLive() {
         val r = SunriseRamp(start, 10)
-        assertThat(r.backlight(start.plusSeconds(600 + 150), 0.1f)).isEqualTo(1f)
-        assertThat(r.backlight(start.plusSeconds(600 + 3599), 0.1f)).isEqualTo(1f)
-        assertThat(r.holdEndAt).isEqualTo(start.plusSeconds(600 + 3600))
-    }
-    @Test fun lightComingOnEndsTheHold() {
-        val bright = start.plusSeconds(600 + 1200)
-        assertThat(SunriseRamp(start, 10, bright).holdEndAt).isEqualTo(bright)
-        // Bright already during the ramp: no hold after the alarm time.
-        assertThat(SunriseRamp(start, 10, start.plusSeconds(60)).holdEndAt).isEqualTo(start.plusSeconds(600))
-        // Bright after the longest hold changes nothing.
-        assertThat(SunriseRamp(start, 10, start.plusSeconds(600 + 7200)).holdEndAt).isEqualTo(start.plusSeconds(600 + 3600))
-    }
-    @Test fun backlightFadesToTheHandbackLevelOverAMinute() {
-        val r = SunriseRamp(start, 10, start.plusSeconds(900))
-        val fadeStart = 600L + 300
-        assertThat(r.backlight(start.plusSeconds(fadeStart), 0.2f)).isEqualTo(1f)
-        assertThat(r.backlight(start.plusSeconds(fadeStart + 30), 0.2f)).isWithin(1e-5f).of(0.6f)
-        assertThat(r.backlight(start.plusSeconds(fadeStart + 60), 0.2f)).isWithin(1e-6f).of(0.2f)
-        assertThat(r.backlight(start.plusSeconds(fadeStart + 60), 0f)).isWithin(1e-6f).of(MIN_BACKLIGHT)
+        assertThat(r.backlight(start.plusSeconds(600), 0.3f)).isWithin(1e-6f).of(0.3f)
+        assertThat(r.backlight(start.plusSeconds(600), 5f)).isEqualTo(1f)
     }
     @Test fun rampMinutesClamped() {
         assertThat(SunriseRamp(start, 1).rampMinutes).isEqualTo(5)
@@ -73,7 +54,7 @@ class BrightnessTest {
     @Test fun nightIsMinimum() {
         assertThat(BacklightPolicy.brightness(NightMode.NIGHT, true, 0.7f)).isEqualTo(MIN_BACKLIGHT)
         assertThat(BacklightPolicy.brightness(NightMode.NIGHT, false, 0.7f)).isEqualTo(MIN_BACKLIGHT)
-        assertThat(MIN_BACKLIGHT).isWithin(1e-9f).of(1f / 254f)
+        assertThat(MIN_BACKLIGHT).isWithin(1e-9f).of(1f / 255f)
     }
     @Test fun dayWithSensorFollowsSystem() {
         assertThat(BacklightPolicy.brightness(NightMode.DAY, true, 0.7f)).isEqualTo(-1f)

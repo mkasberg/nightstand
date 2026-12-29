@@ -14,7 +14,6 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -27,8 +26,6 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.mkasberg.nightstand.alarm.AlarmIntents
-import com.mkasberg.nightstand.alarm.AlarmTakeover
-import com.mkasberg.nightstand.alarm.AlarmTakeovers
 import com.mkasberg.nightstand.brightness.SunriseRamp
 import com.mkasberg.nightstand.brightness.WindowBrightness
 import com.mkasberg.nightstand.system.LightSensorMonitor
@@ -63,9 +60,6 @@ class MainActivity : ComponentActivity() {
      */
     var ringingAlarmId: String? by mutableStateOf(null)
         private set
-
-    /** The alarm that has the ringing screen: [ringingAlarmId], or one that is snoozed (see [AlarmTakeovers]). */
-    private val alarmTakeover = MutableStateFlow<AlarmTakeover?>(null)
 
     private val onClockScreen = MutableStateFlow(true)
     private val activeRamp = MutableStateFlow<SunriseRamp?>(null)
@@ -125,7 +119,7 @@ class MainActivity : ComponentActivity() {
                     onPreviewSound = container.soundPreview::toggle,
                     onStopPreview = container.soundPreview::stop,
                 ),
-                alarm = alarmTakeover.collectAsState().value,
+                ringingAlarmId = ringingAlarmId,
                 clockViewModel = clockViewModel,
                 onClockScreen = { onClockScreen.value = it },
             )
@@ -147,36 +141,21 @@ class MainActivity : ComponentActivity() {
 
     private fun observeRinging() {
         lifecycleScope.launch { container.alarmRinger.ringingAlarmId.collect { ringingAlarmId = it } }
-        lifecycleScope.launch {
-            // Re-checked every 15 s so a snooze whose ring never came stops holding the screen.
-            val ticker = flow { while (true) { emit(Unit); delay(15_000) } }
-            combine(
-                container.alarmRinger.ringingAlarmId,
-                container.runtimeStateRepository.state,
-                container.alarmRepository.alarms,
-                ticker,
-            ) { ringing, state, alarms, _ ->
-                AlarmTakeovers.current(ringing, state, alarms.mapTo(HashSet()) { it.id }, container.clock.instant())
-            }.distinctUntilChanged().collect { alarmTakeover.value = it }
-        }
     }
 
-    /**
-     * Feeds a running (persisted) sunrise ramp to the clock; resumes one after a process restart. The clock
-     * records when the room gets bright, which shortens the hold; that arrives here as a new saved state.
-     */
+    /** Feeds a running (persisted) sunrise ramp to the clock; resumes one after a process restart. */
     private fun observeSunrise() {
         lifecycleScope.launch {
             container.runtimeStateRepository.state.map { it.sunrise }.distinctUntilChanged().collect { saved ->
-                val ramp = saved?.let { SunriseRamp(it.startAt, it.rampMinutes, it.brightAt) }
+                val ramp = saved?.let { SunriseRamp(it.startAt, it.rampMinutes) }
                 val now = container.clock.instant()
                 if (ramp == null || ramp.isFinished(now)) {
                     setRamp(null)
                 } else {
                     setRamp(ramp)
-                    // collect never suspends here long: end the sunrise when its hold and fade are over.
+                    // collect never suspends here long: end the ramp when it is over.
                     launch {
-                        delay(ramp.finishAt.toEpochMilli() - container.clock.millis() + 500)
+                        delay(ramp.startAt.plusSeconds(ramp.rampMinutes * 60L).toEpochMilli() - container.clock.millis() + 500)
                         if (activeRamp.value === ramp) setRamp(null)
                     }
                 }
@@ -215,7 +194,7 @@ class MainActivity : ComponentActivity() {
                         val ui = clockViewModel.uiState.value
                         val mode = when {
                             ui == null -> "?"
-                            ui.sunriseActive -> "SUNRISE"
+                            ui.sunriseOverlayAlpha > 0f -> "SUNRISE"
                             ui.night -> "NIGHT"
                             else -> "DAY"
                         }
@@ -235,15 +214,13 @@ class MainActivity : ComponentActivity() {
         super.onStop()
     }
 
-    /** Sets the window backlight from night mode, the sunrise ramp and the screen being shown (clock, ringing or settings). */
+    /** Sets the window backlight from night mode, the sunrise ramp and the screen being shown. */
     private suspend fun applyBrightness() {
         val ticker = flow { while (true) { emit(Unit); delay(1_000) } }
-        val screen = combine(onClockScreen, alarmTakeover) { onClock, alarm -> onClock to (alarm != null) }
-        combine(clockViewModel.uiState, container.settingsRepository.settings, screen, activeRamp, ticker) { ui, s, (onClock, ringing), ramp, _ ->
+        combine(clockViewModel.uiState, container.settingsRepository.settings, onClockScreen, activeRamp, ticker) { ui, s, onClock, ramp, _ ->
             WindowBrightness.value(
                 onClockScreen = onClock,
                 night = ui?.night == true,
-                ringing = ringing,
                 sensorAvailable = light.available,
                 fixedBrightness = s.fallbackBrightness,
                 ramp = ramp,

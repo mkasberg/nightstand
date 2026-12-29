@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -31,11 +32,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.mkasberg.nightstand.format.TimeText
-import com.mkasberg.nightstand.ui.clock.ClockGlow
-import com.mkasberg.nightstand.ui.clock.HaloText
-import com.mkasberg.nightstand.ui.clock.TextGlow
 import com.mkasberg.nightstand.ui.clock.TimeLine
-import com.mkasberg.nightstand.ui.clock.softScrim
 import com.mkasberg.nightstand.ui.components.NsIcon
 import com.mkasberg.nightstand.ui.components.NsIconView
 import com.mkasberg.nightstand.ui.theme.OutfitFamily
@@ -63,19 +60,13 @@ data class RingingUiState(
     val title: String,
     val time: TimeText,
     val snoozeMinutes: Int,
-    /** "6:39 AM" while the alarm is snoozed until then; null while it rings. */
-    val snoozedUntil: String? = null,
 )
 
 private val RingShadow = Shadow(Color.Black.copy(alpha = 0.45f), Offset(0f, 1.5f), 4f)
 private val DismissBg = Color(0xFFF2A65A)
 private val DismissInk = Color(0xFF2A1606)
 
-/**
- * The ringing screen, shown while an alarm rings and while it is snoozed. Snoozed, the Snooze button becomes
- * a card saying when it rings again, and Dismiss cancels the snooze. Ringing keeps its own colors; it does not
- * follow the menu accent.
- */
+/** The ringing screen. Ringing keeps its own colors; it does not follow the menu accent. */
 @Composable
 fun RingingScreen(
     state: RingingUiState,
@@ -90,50 +81,41 @@ fun RingingScreen(
         } else {
             Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF1E2233), Color(0xFF3A2D3F)))))
         }
-        // No full-screen darkening: like the clock, the picture keeps its full brightness (the alarm's sunrise
-        // has just brought the screen up to it) and the text reads by its glow and a soft dark area behind it.
+        Box(Modifier.fillMaxSize().background(Color(0xFF06060C).copy(alpha = 0.5f)))
         Column(
-            Modifier.align(Alignment.TopCenter).padding(top = 38.pd).softScrim(alpha = 0.3f),
+            Modifier.align(Alignment.TopCenter).fillMaxWidth().padding(top = 38.pd),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.pd)) {
                 NsIconView(NsIcon.BELL, Color.White, size = 20.pd)
-                HaloText(
+                Text(
                     state.title,
-                    TextStyle(color = Color.White, fontSize = 20.ps, fontWeight = FontWeight.Medium, shadow = RingShadow),
-                    TextGlow,
+                    style = TextStyle(color = Color.White, fontSize = 20.ps, fontWeight = FontWeight.Medium, shadow = RingShadow),
                     maxLines = 1,
                 )
             }
-            TimeLine(state.time, 150.0, Color.White, Modifier.padding(top = 10.pd), shadow = RingShadow, glow = ClockGlow, lineHeightEm = 0.9)
+            TimeLine(state.time, 150.0, Color.White, Modifier.padding(top = 10.pd), shadow = RingShadow, lineHeightEm = 0.9)
         }
         Row(
             Modifier.align(Alignment.BottomCenter).padding(bottom = 58.pd),
             horizontalArrangement = Arrangement.spacedBy(28.pd),
         ) {
-            val snoozedUntil = state.snoozedUntil
-            if (snoozedUntil == null) {
-                BigButton(
-                    "Snooze", "${state.snoozeMinutes} minutes", onSnooze,
-                    bg = Color.Black.copy(alpha = 0.32f), fg = Color.White, border = Color.White.copy(alpha = 0.38f),
-                )
-            } else {
-                // Not a button: snoozing again would only push the alarm later.
-                BigButton("Snoozed", "Rings at $snoozedUntil", null, bg = Color.Black.copy(alpha = 0.42f), fg = Color.White, border = Color.White.copy(alpha = 0.22f))
-            }
+            BigButton(
+                "Snooze", "${state.snoozeMinutes} minutes", onSnooze,
+                bg = Color.White.copy(alpha = 0.16f), fg = Color.White, border = Color.White.copy(alpha = 0.38f),
+            )
             BigButton("Dismiss", "Stop alarm", onDismiss, bg = DismissBg, fg = DismissInk, border = null)
         }
-        HaloText(
-            if (state.snoozedUntil == null) "Volume buttons also snooze" else "Dismiss to cancel the snooze",
-            TextStyle(color = Color.White.copy(alpha = 0.85f), fontSize = 14.ps, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center, shadow = RingShadow),
-            TextGlow,
-            Modifier.align(Alignment.BottomCenter).padding(bottom = 18.pd),
+        Text(
+            "Volume buttons also snooze",
+            Modifier.align(Alignment.BottomCenter).padding(bottom = 18.pd).fillMaxWidth(),
+            style = TextStyle(color = Color.White.copy(alpha = 0.78f), fontSize = 14.ps, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center),
         )
     }
 }
 
 @Composable
-private fun BigButton(label: String, sub: String, onClick: (() -> Unit)?, bg: Color, fg: Color, border: Color?) {
+private fun BigButton(label: String, sub: String, onClick: () -> Unit, bg: Color, fg: Color, border: Color?) {
     val shape = RoundedCornerShape(28.pd)
     Column(
         Modifier
@@ -142,7 +124,7 @@ private fun BigButton(label: String, sub: String, onClick: (() -> Unit)?, bg: Co
             .clip(shape)
             .background(bg)
             .then(if (border != null) Modifier.border(1.5.dp, border, shape) else Modifier)
-            .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier),
+            .clickable(role = Role.Button, onClick = onClick),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {

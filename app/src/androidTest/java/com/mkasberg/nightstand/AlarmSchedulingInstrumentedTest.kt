@@ -40,10 +40,8 @@ class AlarmSchedulingInstrumentedTest {
 
     @After fun cleanUp() = clean()
 
-    /** An alarm whose system alarm (its sunrise's start) goes off in about a minute. */
     private fun inAMinute(id: String, wake: WakeMethod = Alarm().wake): Alarm {
-        val lead = com.mkasberg.nightstand.alarm.NextAlarmCalculator.leadTime(Alarm(wake = wake))
-        val t = ZonedDateTime.now(container.clock).plusMinutes(1).plus(lead)
+        val t = ZonedDateTime.now(container.clock).plusMinutes(1)
         return Alarm(id = id, hour = t.hour, minute = t.minute, wake = wake, schedule = AlarmSchedule.Repeating())
     }
 
@@ -96,7 +94,7 @@ class AlarmSchedulingInstrumentedTest {
         assertThat(manager.nextAlarmClock).isNotNull()
     }
 
-    @Test fun firingASunriseAlarmStartsTheRampAndClearsOverrides() = runBlocking {
+    @Test fun firingASunriseAlarmStartsTheRampAndForcesDay() = runBlocking {
         val alarm = inAMinute("a5", WakeMethod.Sunrise(10)).copy(schedule = AlarmSchedule.OneTime(LocalDate.now()))
         container.alarmRepository.add(alarm)
         val outcome = container.alarmRinger.fire("a5", isSnooze = false)
@@ -104,7 +102,7 @@ class AlarmSchedulingInstrumentedTest {
         val state = container.runtimeStateRepository.get()
         assertThat(state.sunrise).isNotNull()
         assertThat(state.sunrise!!.rampMinutes).isEqualTo(10)
-        assertThat(state.nightOverride).isNull() // only the light decides after a sunrise (SPEC)
+        assertThat(state.nightOverride).isNotNull()
         assertThat(container.alarmRepository.getAll().single().enabled).isFalse()
     }
 }
