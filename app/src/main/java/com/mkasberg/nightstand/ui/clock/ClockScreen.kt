@@ -201,10 +201,10 @@ private fun EndSunriseButton(onClick: () -> Unit, modifier: Modifier = Modifier)
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.pd),
     ) {
-        NsIconView(NsIcon.SUNRISE, Color.White.copy(alpha = 0.85f), size = 20.pd)
+        NsIconView(NsIcon.SUNRISE, Color.White.copy(alpha = 0.85f), size = 24.pd)
         Text(
             "End Sunrise",
-            style = TextStyle(color = Color.White.copy(alpha = 0.85f), fontSize = 20.ps, fontWeight = FontWeight.Medium),
+            style = TextStyle(color = Color.White.copy(alpha = 0.85f), fontSize = 24.ps, fontWeight = FontWeight.Medium),
             maxLines = 1,
         )
     }

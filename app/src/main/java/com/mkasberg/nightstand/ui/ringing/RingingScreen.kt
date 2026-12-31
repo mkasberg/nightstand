@@ -97,15 +97,15 @@ fun RingingScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.pd)) {
-                NsIconView(NsIcon.BELL, Color.White, size = 20.pd)
+                NsIconView(NsIcon.BELL, Color.White, size = 24.pd)
                 HaloText(
                     state.title,
-                    TextStyle(color = Color.White, fontSize = 20.ps, fontWeight = FontWeight.Medium, shadow = RingShadow),
+                    TextStyle(color = Color.White, fontSize = 24.ps, fontWeight = FontWeight.Medium, shadow = RingShadow),
                     TextGlow,
                     maxLines = 1,
                 )
             }
-            TimeLine(state.time, 150.0, Color.White, Modifier.padding(top = 10.pd), shadow = RingShadow, glow = ClockGlow, lineHeightEm = 0.9)
+            TimeLine(state.time, 150.0, Color.White, Modifier.padding(top = 6.pd), shadow = RingShadow, glow = ClockGlow, lineHeightEm = 0.9)
         }
         Row(
             Modifier.align(Alignment.BottomCenter).padding(bottom = 58.pd),
@@ -125,7 +125,7 @@ fun RingingScreen(
         }
         HaloText(
             if (state.snoozedUntil == null) "Volume buttons also snooze" else "Dismiss to cancel the snooze",
-            TextStyle(color = Color.White.copy(alpha = 0.85f), fontSize = 14.ps, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center, shadow = RingShadow),
+            TextStyle(color = Color.White.copy(alpha = 0.85f), fontSize = 18.ps, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center, shadow = RingShadow),
             TextGlow,
             Modifier.align(Alignment.BottomCenter).padding(bottom = 18.pd),
         )
@@ -147,6 +147,6 @@ private fun BigButton(label: String, sub: String, onClick: (() -> Unit)?, bg: Co
         verticalArrangement = Arrangement.Center,
     ) {
         Text(label, style = TextStyle(color = fg, fontFamily = OutfitFamily, fontWeight = FontWeight.Bold, fontSize = 34.ps))
-        Text(sub, Modifier.padding(top = 2.pd), style = TextStyle(color = fg.copy(alpha = 0.8f), fontSize = 16.ps, fontWeight = FontWeight.Medium))
+        Text(sub, Modifier.padding(top = 2.pd), style = TextStyle(color = fg.copy(alpha = 0.8f), fontSize = 22.ps, fontWeight = FontWeight.Medium))
     }
 }
