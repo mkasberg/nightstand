@@ -1,5 +1,6 @@
 package com.mkasberg.nightstand.ui.ringing
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -33,6 +34,8 @@ import androidx.compose.ui.unit.dp
 import com.mkasberg.nightstand.format.TimeText
 import com.mkasberg.nightstand.ui.clock.ClockGlow
 import com.mkasberg.nightstand.ui.clock.HaloText
+import com.mkasberg.nightstand.ui.clock.OverlayButtonBg
+import com.mkasberg.nightstand.ui.clock.OverlayButtonBorder
 import com.mkasberg.nightstand.ui.clock.TextGlow
 import com.mkasberg.nightstand.ui.clock.TimeLine
 import com.mkasberg.nightstand.ui.clock.softScrim
@@ -115,11 +118,11 @@ fun RingingScreen(
             if (snoozedUntil == null) {
                 BigButton(
                     "Snooze", "${state.snoozeMinutes} minutes", onSnooze,
-                    bg = Color.Black.copy(alpha = 0.32f), fg = Color.White, border = Color.White.copy(alpha = 0.38f),
+                    bg = OverlayButtonBg, fg = Color.White, border = OverlayButtonBorder,
                 )
             } else {
                 // Not a button: snoozing again would only push the alarm later.
-                BigButton("Snoozed", "Rings at $snoozedUntil", null, bg = Color.Black.copy(alpha = 0.42f), fg = Color.White, border = Color.White.copy(alpha = 0.22f))
+                BigButton("Snoozed", "Rings at $snoozedUntil", null, bg = Color.Black.copy(alpha = 0.42f), fg = Color.White, border = BorderStroke(1.5.dp, Color.White.copy(alpha = 0.22f)))
             }
             BigButton("Dismiss", "Stop alarm", onDismiss, bg = DismissBg, fg = DismissInk, border = null)
         }
@@ -133,7 +136,7 @@ fun RingingScreen(
 }
 
 @Composable
-private fun BigButton(label: String, sub: String, onClick: (() -> Unit)?, bg: Color, fg: Color, border: Color?) {
+private fun BigButton(label: String, sub: String, onClick: (() -> Unit)?, bg: Color, fg: Color, border: BorderStroke?) {
     val shape = RoundedCornerShape(28.pd)
     Column(
         Modifier
@@ -141,7 +144,7 @@ private fun BigButton(label: String, sub: String, onClick: (() -> Unit)?, bg: Co
             .height(118.pd)
             .clip(shape)
             .background(bg)
-            .then(if (border != null) Modifier.border(1.5.dp, border, shape) else Modifier)
+            .then(if (border != null) Modifier.border(border, shape) else Modifier)
             .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
