@@ -1,7 +1,9 @@
 package com.mkasberg.nightstand.ui.clock
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -97,6 +99,10 @@ private val TextShadow = Shadow(Color.Black.copy(alpha = 0.45f), Offset(0f, 1.5f
  */
 internal val ClockGlow = Shadow(Color.Black.copy(alpha = 0.5f), Offset.Zero, 32f)
 internal val TextGlow = Shadow(Color.Black.copy(alpha = 0.6f), Offset.Zero, 12f)
+
+/** A button over the picture (Snooze, End Sunrise): dark enough for its text on a bright picture, with a light outline. */
+internal val OverlayButtonBg = Color.Black.copy(alpha = 0.52f)
+internal val OverlayButtonBorder = BorderStroke(1.5.dp, Color.White.copy(alpha = 0.38f))
 
 /**
  * [Text] with a second shadow: Compose allows one shadow per style, so with a [glow] the text is drawn twice,
@@ -195,7 +201,8 @@ private fun EndSunriseButton(onClick: () -> Unit, modifier: Modifier = Modifier)
         modifier
             .padding(bottom = 18.pd)
             .clip(RoundedCornerShape(50))
-            .background(Color.Black.copy(alpha = 0.45f))
+            .background(OverlayButtonBg)
+            .border(OverlayButtonBorder, RoundedCornerShape(50))
             .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 18.pd, vertical = 10.pd),
         verticalAlignment = Alignment.CenterVertically,
