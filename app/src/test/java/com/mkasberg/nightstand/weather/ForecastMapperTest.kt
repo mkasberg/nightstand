@@ -10,13 +10,13 @@ import java.time.OffsetDateTime
 class ForecastMapperTest {
     /** A 12-hour period starting at [start] (Denver local time, e.g. "2026-11-24T06:00"); [hours] long. */
     private fun p(
-        name: String, day: Boolean, t: Int, short: String, detail: String = "$short. High around $t.", unit: String = "F",
+        name: String, day: Boolean, t: Int, short: String, unit: String = "F",
         start: String = "2026-11-24T06:00", hours: Long = 12,
     ): NwsPeriod {
         val s = OffsetDateTime.parse("$start:00-07:00")
         return NwsPeriod(
             name = name, startTime = s.toString(), endTime = s.plusHours(hours).toString(), isDaytime = day,
-            temperature = t, temperatureUnit = unit, shortForecast = short, detailedForecast = detail,
+            temperature = t, temperatureUnit = unit, shortForecast = short,
         )
     }
 
@@ -26,7 +26,7 @@ class ForecastMapperTest {
 
     // Tuesday Nov 24 through Thursday night.
     private val morning = listOf(
-        p("Today", true, 54, "Sunny", "Sunny, with a high near 54. West wind 5 to 10 mph. Gusts could be higher near the foothills."),
+        p("Today", true, 54, "Sunny"),
         p("Tonight", false, 28, "Partly Cloudy", start = "2026-11-24T18:00"),
         p("Wednesday", true, 58, "Mostly Sunny", start = "2026-11-25T06:00"),
         p("Wednesday Night", false, 34, "Mostly Clear", start = "2026-11-25T18:00"),
@@ -44,7 +44,7 @@ class ForecastMapperTest {
         assertThat(f.tomorrow.high).isEqualTo(58)
         assertThat(f.tomorrow.low).isEqualTo(34)
         assertThat(f.tomorrow.icon).isEqualTo(WeatherIcon.SUNNY)
-        assertThat(f.tomorrow.description).isEqualTo("Mostly Sunny")
+        assertThat(f.tomorrow.shortForecast).isEqualTo("Mostly Sunny")
     }
 
     @Test fun eveningFirstPeriodIsTonightHasNoHigh() {
@@ -146,30 +146,9 @@ class ForecastMapperTest {
         assertThat(f.tomorrow.low).isNull()
     }
 
-    @Test fun todayDescriptionKeepsWholeSentencesWithin90() {
-        val f = ForecastMapper.map(morning, TemperatureUnit.F, sevenAm)!!
-        assertThat(f.today.description).isEqualTo("Sunny, with a high near 54. West wind 5 to 10 mph.")
-        assertThat(f.today.description.length).isAtMost(90)
-    }
-
-    @Test fun descriptionTrimming() {
-        assertThat(ForecastMapper.trimDescription("One. Two. Three.", 90)).isEqualTo("One. Two.")
-        assertThat(ForecastMapper.trimDescription("Short.", 90)).isEqualTo("Short.")
-        assertThat(ForecastMapper.trimDescription("", 90)).isEqualTo("")
-        val long = "A very long first sentence that keeps going and going and going well beyond the available room for it to fit."
-        val t = ForecastMapper.trimDescription(long, 50)
-        assertThat(t.length).isAtMost(50)
-        assertThat(t).endsWith("…")
-        assertThat(ForecastMapper.trimDescription("First sentence here. " + "x".repeat(100) + ".", 40)).isEqualTo("First sentence here.")
-        assertThat(ForecastMapper.trimDescription("No period at all", 90)).isEqualTo("No period at all")
-        assertThat(ForecastMapper.trimDescription("Sunny.  High   near 54.", 90)).isEqualTo("Sunny. High near 54.")
-    }
-
-    @Test fun tomorrowDescriptionIsOneShortLine() {
+    @Test fun tomorrowIconUsesTheFirstPartOfItsForecast() {
         val long = morning.toMutableList().also { it[2] = p("Wednesday", true, 58, "Slight Chance Showers And Thunderstorms then Mostly Sunny and Breezy and Cool", start = "2026-11-25T06:00") }
         val f = ForecastMapper.map(long, TemperatureUnit.F, sevenAm)!!
-        assertThat(f.tomorrow.description.length).isAtMost(ForecastMapper.TOMORROW_DESCRIPTION_MAX)
-        assertThat(f.tomorrow.description).doesNotContain("\n")
         assertThat(f.tomorrow.icon).isEqualTo(WeatherIcon.THUNDERSTORM)
     }
 

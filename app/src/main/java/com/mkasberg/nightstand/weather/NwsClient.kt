@@ -24,7 +24,6 @@ data class NwsPeriod(
     val temperature: Int,
     val temperatureUnit: String = "F",
     val shortForecast: String = "",
-    val detailedForecast: String = "",
 )
 
 /** A temperature in the unit its source reported it in. */

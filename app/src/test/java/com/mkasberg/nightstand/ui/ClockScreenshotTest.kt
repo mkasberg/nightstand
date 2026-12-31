@@ -33,20 +33,14 @@ class ClockScreenshotTest {
         ),
     )
 
-    /** One-line forecasts: the clock must sit exactly where it does in [day12HourWithWeatherAndAlarm]. */
-    @Test
-    fun dayShortWeatherDescription() = show(
-        ClockUiState(Fixtures.time12(7, 15), date, nextAlarm = "Wed 6:30 AM", forecast = Fixtures.shortForecast),
-    )
-
     @Test
     fun day24HourNoWeather() = show(
         ClockUiState(Fixtures.time24(19, 5), date, nextAlarm = null, forecast = null), bg = "magic-island-sunset",
     )
 
     @Test
-    fun dayLongWeatherDescription() = show(
-        ClockUiState(Fixtures.time12(12, 38), date, nextAlarm = "Wed 06:30 AM", forecast = Fixtures.longForecast),
+    fun dayWidestTimeAndWeather() = show(
+        ClockUiState(Fixtures.time12(12, 38), date, nextAlarm = "Wed 06:30 AM", forecast = Fixtures.wideForecast),
         bg = "moraine-lake-sunrise",
     )
 
