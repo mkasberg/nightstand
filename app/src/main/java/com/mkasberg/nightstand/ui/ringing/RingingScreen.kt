@@ -122,7 +122,7 @@ fun RingingScreen(
                 )
             } else {
                 // Not a button: snoozing again would only push the alarm later.
-                BigButton("Snoozed", "Rings at $snoozedUntil", null, bg = Color.Black.copy(alpha = 0.42f), fg = Color.White, border = BorderStroke(1.5.dp, Color.White.copy(alpha = 0.22f)))
+                BigButton("Snoozed", "Rings at $snoozedUntil", null, bg = Color.Black.copy(alpha = 0.59f), fg = Color.White, border = BorderStroke(1.5.dp, Color.White.copy(alpha = 0.22f)))
             }
             BigButton("Dismiss", "Stop alarm", onDismiss, bg = DismissBg, fg = DismissInk, border = null)
         }
