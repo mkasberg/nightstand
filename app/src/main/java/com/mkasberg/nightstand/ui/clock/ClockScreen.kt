@@ -373,10 +373,10 @@ private fun NextAlarmRow(state: ClockUiState, color: Color, shadow: Shadow?, mod
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.pd),
     ) {
-        NsIconView(if (state.nextAlarmSunrise) NsIcon.SUNRISE else NsIcon.BELL, color, size = 24.pd)
+        NsIconView(if (state.nextAlarmSunrise) NsIcon.SUNRISE else NsIcon.BELL, color, size = 26.pd)
         HaloText(
             text,
-            TextStyle(color = color, fontSize = 24.ps, fontWeight = FontWeight.Medium, shadow = shadow), glow,
+            TextStyle(color = color, fontSize = 26.ps, fontWeight = FontWeight.Medium, shadow = shadow), glow,
             maxLines = 1,
         )
     }
@@ -422,7 +422,7 @@ private fun WeatherAndClock(state: ClockUiState, modifier: Modifier = Modifier) 
 private val WEATHER_TOP = 24.pd
 private val WEATHER_START = 28.pd
 /** Least space between the bottom of the weather and the clock's line box (the digits sit lower). */
-private val CLOCK_GAP = 10.pd
+private val CLOCK_GAP = 3.pd
 
 /** Today's weather with tomorrow's, smaller, below it. */
 @Composable
@@ -452,7 +452,7 @@ private fun DayBlock(
             HaloText(
                 label.uppercase(),
                 TextStyle(
-                    color = color, fontSize = (if (large) 21 else 20).ps, fontWeight = FontWeight.SemiBold,
+                    color = color, fontSize = (if (large) 23 else 22).ps, fontWeight = FontWeight.SemiBold,
                     letterSpacing = (if (large) 0.12 else 0.06).em, shadow = shadow,
                 ),
                 glow,
@@ -478,7 +478,7 @@ private fun DayBlock(
                     "${day.high?.toString() ?: "—"}°/${day.low?.toString() ?: "—"}°",
                     TextStyle(
                         color = color, fontFamily = OutfitFamily, fontWeight = FontWeight.Medium,
-                        fontSize = (if (large) 28 else 23).ps, fontFeatureSettings = "tnum", shadow = shadow,
+                        fontSize = (if (large) 30 else 25).ps, fontFeatureSettings = "tnum", shadow = shadow,
                     ),
                     glow,
                     Modifier.alpha(0.8f),
