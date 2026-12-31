@@ -14,7 +14,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.job
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Before
@@ -127,7 +129,8 @@ class RepositoriesTest {
 
     @Test fun dataSurvivesNewDataStoreOverSameFile() = runBlocking<Unit> {
         AlarmRepository(store).add(Alarm(id = "p"))
-        scope.cancel()
+        // Wait for the old store to release the file: opening it twice at once throws.
+        scope.coroutineContext.job.cancelAndJoin()
         scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         assertThat(AlarmRepository(newStore()).getAll().map { it.id }).containsExactly("p")
     }
