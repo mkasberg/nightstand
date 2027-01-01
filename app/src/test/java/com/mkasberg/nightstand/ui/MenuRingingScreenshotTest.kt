@@ -65,7 +65,7 @@ class MenuRingingScreenshotTest {
     fun ringing() {
         val bg = Fixtures.background("kearsarge-pinnacles-stars")
         paparazzi.snapshot {
-            NightstandTheme { RingingScreen(RingingUiState("Work days · Blippy Trance", Fixtures.time12(6, 30), 9), bg, {}, {}) }
+            NightstandTheme { RingingScreen(RingingUiState("Work days", Fixtures.time12(6, 30), 9), bg, {}, {}) }
         }
     }
 
@@ -74,7 +74,7 @@ class MenuRingingScreenshotTest {
     fun ringingBrightPicture() {
         val bg = Fixtures.background("maldives-beach")
         paparazzi.snapshot {
-            NightstandTheme { RingingScreen(RingingUiState("Work days · Blippy Trance", Fixtures.time12(6, 30), 9), bg, {}, {}) }
+            NightstandTheme { RingingScreen(RingingUiState("Work days", Fixtures.time12(6, 30), 9), bg, {}, {}) }
         }
     }
 
@@ -83,7 +83,7 @@ class MenuRingingScreenshotTest {
     fun ringingHoliday() {
         val bg = Fixtures.background(Holiday.ALL_SAINTS)
         paparazzi.snapshot {
-            NightstandTheme { RingingScreen(RingingUiState("Work days · Blippy Trance", Fixtures.time12(6, 30), 9), bg, {}, {}) }
+            NightstandTheme { RingingScreen(RingingUiState("Work days", Fixtures.time12(6, 30), 9), bg, {}, {}) }
         }
     }
 
@@ -92,7 +92,7 @@ class MenuRingingScreenshotTest {
         val bg = Fixtures.background("kearsarge-pinnacles-stars")
         paparazzi.snapshot {
             NightstandTheme {
-                RingingScreen(RingingUiState("Work days · Blippy Trance", Fixtures.time12(6, 34), 9, snoozedUntil = "6:39 AM"), bg, {}, {})
+                RingingScreen(RingingUiState("Work days", Fixtures.time12(6, 34), 9, snoozedUntil = "6:39 AM"), bg, {}, {})
             }
         }
     }

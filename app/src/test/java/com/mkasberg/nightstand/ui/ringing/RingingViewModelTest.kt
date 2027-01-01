@@ -20,9 +20,14 @@ class RingingViewModelTest {
 
     @Test fun ringingShowsTheTitleAndCurrentTime() {
         val ui = RingingViewModel.toUi(alarm, Settings(), RuntimeState(), ringAt.plusSeconds(60), clock)
-        assertThat(ui.title).isEqualTo("Work days · Bit Quest")
+        assertThat(ui.title).isEqualTo("Work days")
         assertThat(ui.time).isEqualTo(TimeText("6:31", "AM"))
         assertThat(ui.snoozedUntil).isNull()
+    }
+
+    @Test fun anAlarmWithoutALabelIsTitledAlarm() {
+        val ui = RingingViewModel.toUi(alarm.copy(label = ""), Settings(), RuntimeState(), ringAt, clock)
+        assertThat(ui.title).isEqualTo("Alarm")
     }
 
     @Test fun snoozedShowsWhenItRingsAgainAndTheClockMovesOn() {

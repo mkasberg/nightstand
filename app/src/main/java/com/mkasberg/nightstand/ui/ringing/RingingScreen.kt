@@ -62,7 +62,7 @@ object NoOpAlarmController : AlarmController {
 
 @Immutable
 data class RingingUiState(
-    /** "Work days · Blippy Trance": the alarm label and what is playing. */
+    /** "Work days": the alarm label, or "Alarm" if it has none. */
     val title: String,
     val time: TimeText,
     val snoozeMinutes: Int,
