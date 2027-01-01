@@ -356,8 +356,11 @@ private fun BoxScope.NightClock(state: ClockUiState) {
     Box(Modifier.fillMaxSize().drift(state.drift), contentAlignment = Alignment.Center) {
         TimeLine(state.time, 250.0, red, letterSpacing = -0.01, lineHeightEm = 1.0)
     }
-    // Same icon and font as by day, in the night red at full strength (no shadow on black).
-    NextAlarmIndicator(state, red, shadow = null, alpha = 1f)
+    // Bigger and bolder than by day: dim red on black is hard to read at small sizes. No shadow on black.
+    NextAlarmIndicator(
+        state, red, shadow = null, alpha = 1f,
+        sizePx = 38.0, weight = FontWeight.Bold, iconStroke = 2.5f,
+    )
 }
 
 /**
@@ -365,25 +368,45 @@ private fun BoxScope.NightClock(state: ClockUiState) {
  * [color] at [alpha]. Drifts with the clock text. Draws nothing when [ClockUiState.nextAlarm] is null.
  */
 @Composable
-private fun BoxScope.NextAlarmIndicator(state: ClockUiState, color: Color, shadow: Shadow?, alpha: Float, glow: Shadow? = null) {
+private fun BoxScope.NextAlarmIndicator(
+    state: ClockUiState,
+    color: Color,
+    shadow: Shadow?,
+    alpha: Float,
+    glow: Shadow? = null,
+    sizePx: Double = 26.0,
+    weight: FontWeight = FontWeight.Medium,
+    iconStroke: Float = 2f,
+) {
     NextAlarmRow(
         state, color, shadow,
         Modifier.align(Alignment.TopEnd).padding(top = 26.pd, end = 30.pd).drift(state.drift).alpha(alpha), glow,
+        sizePx, weight, iconStroke,
     )
 }
 
 @Composable
-private fun NextAlarmRow(state: ClockUiState, color: Color, shadow: Shadow?, modifier: Modifier, glow: Shadow?) {
+private fun NextAlarmRow(
+    state: ClockUiState,
+    color: Color,
+    shadow: Shadow?,
+    modifier: Modifier,
+    glow: Shadow?,
+    /** Size of the text and the icon. */
+    sizePx: Double = 26.0,
+    weight: FontWeight = FontWeight.Medium,
+    iconStroke: Float = 2f,
+) {
     val text = state.nextAlarm ?: return
     Row(
         modifier,
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.pd),
     ) {
-        NsIconView(if (state.nextAlarmSunrise) NsIcon.SUNRISE else NsIcon.BELL, color, size = 26.pd)
+        NsIconView(if (state.nextAlarmSunrise) NsIcon.SUNRISE else NsIcon.BELL, color, size = sizePx.pd, strokeWidth = iconStroke)
         HaloText(
             text,
-            TextStyle(color = color, fontSize = 26.ps, fontWeight = FontWeight.Medium, shadow = shadow), glow,
+            TextStyle(color = color, fontSize = sizePx.ps, fontWeight = weight, shadow = shadow), glow,
             maxLines = 1,
         )
     }
